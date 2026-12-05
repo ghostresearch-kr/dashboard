@@ -4511,7 +4511,9 @@ def _stock_consensus(t):
             eps = {}
     if kr and _FNGUIDE_OK:
         try:
-            fg = fetch_fnguide_consensus(kr.group(1))
+            with _FNG_LOCK:
+                fg = fetch_fnguide_consensus(kr.group(1))
+                time.sleep(0.6)
             if fg:
                 for y, d in fg.items():
                     eps[y] = d
@@ -5986,8 +5988,20 @@ def _fnguide_page(code):
     return html
 
 
-def fetch_fnguide_consensus(code):
-    html = _fnguide_page(code)
+_FNG_WHY = {}
+_FNG_LOCK = threading.Lock()          # FnGuide 요청은 한 번에 하나씩
+
+
+def fetch_fnguide_consensus(code, tries=2):
+    html = ''
+    for k in range(tries):
+        html = _fnguide_page(code)
+        if 'snpBandChartPER' in html:
+            break
+        time.sleep(1.5)                   # 막혔거나 빈 화면이면 잠깐 쉬고 한 번 더
+    if 'snpBandChartPER' not in html:
+        _FNG_WHY[code] = '페이지 못 받음' if 'snapshot.init' not in html else 'PER 밴드 없음'
+        return {}
     out = {}
     for key, field in (('snpBandChartPER', 'eps'), ('snpBandChartPBR', 'bps')):
         m = re.search(key + r'\s*:\s*(\{"header".*?\]\})\s*,\s*\w+\s*:', html, re.S)
@@ -6019,7 +6033,10 @@ def fetch_fnguide_consensus(code):
                 v = base + (pts[last_ym] - base) * 12 / mon
             if v is not None:
                 out.setdefault(str(y), {'fe': f'{y}-12', 'src': 'FnGuide', 'n': 0})[field] = round(v, 2)
-    return {y: d for y, d in out.items() if d.get('eps') is not None}
+    res = {y: d for y, d in out.items() if d.get('eps') is not None}
+    if not res:
+        _FNG_WHY[code] = '추정치 없음'
+    return res
 
 
 def _kr_coverage_tickers():
@@ -6047,10 +6064,16 @@ def push_site_kr_consensus():
         except Exception as e:
             errs.append(f'{t}: {e!r}')
             return None
-    res = _parallel(one, tickers, 4, 180)
+    res = {}
+    for t in tickers:                     # 한꺼번에 여러 개 요청하면 FnGuide가 빈 화면을 줘서 한 종목씩
+        res[t] = one(t)
+        time.sleep(0.6)
     stocks = {t: v for t, v in res.items() if v}
     if errs:
         print(f"  [사이트] FnGuide 오류 {len(errs)}건 (예: {errs[0][:200]})")
+    miss = [f"{t[:6]}({_FNG_WHY.get(t[:6], '?')})" for t in tickers if t not in stocks]
+    if miss:
+        print(f"  [사이트] FnGuide 못 받은 종목: {', '.join(miss)}")
     if not stocks:
         print("  [사이트] FnGuide 컨센서스를 하나도 받지 못함 → 전송 안 함")
         return False
