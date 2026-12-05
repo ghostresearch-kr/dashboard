@@ -130,16 +130,18 @@ def yahoo():
 
 
 
-def sa(path):
-    s, h = get('https://stockanalysis.com' + path)
-    t = strip(h)
-    i = t.find('Fiscal Year')
-    j = t.find('EPS', i)
-    return f'status {s} len {len(h)}\n{t[i:i+260]}\n...{t[j:j+260]}'
+def nv_annual(code):
+    s, h = get(f'https://m.stock.naver.com/api/stock/{code}/finance/annual')
+    j = json.loads(h)
+    fi = j.get('financeInfo') or {}
+    titles = [(t.get('key'), t.get('title'), t.get('isConsensus')) for t in fi.get('trTitleList', [])]
+    rows = {r.get('title'): {k: (v or {}).get('value') for k, v in (r.get('columns') or {}).items()}
+            for r in fi.get('rowList', []) if r.get('title') in ('EPS', 'PER', 'BPS', 'PBR', '당기순이익', '지배주주순이익')}
+    return f'status {s}\ntitles {titles}\n' + json.dumps(rows, ensure_ascii=False)[:1500]
 
 
-for n, f in (('sa_kr', lambda: sa('/quote/krx/005930/forecast/')), ('sa_kq', lambda: sa('/quote/krx/448710/forecast/')),
-             ('sa_hk', lambda: sa('/quote/hkg/9992/forecast/')), ('sa_us', lambda: sa('/stocks/goog/forecast/'))):
+for n, f in (('nv_annual_005930', lambda: nv_annual('005930')), ('nv_annual_448710', lambda: nv_annual('448710')),
+             ('nv_annual_012450', lambda: nv_annual('012450'))):
     probe(n, f)
 
 open('probe_result.txt', 'w', encoding='utf-8').write('\n'.join(out))
