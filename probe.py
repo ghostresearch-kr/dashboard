@@ -130,39 +130,16 @@ def yahoo():
 
 
 
-def naver_m_stock():
-    s, h = get('https://m.stock.naver.com/api/stock/005930/integration')
-    j = json.loads(h)
-    keep = {k: v for k, v in j.items() if k in ('totalInfos', 'consensusInfo')}
-    return f'status {s}\n' + json.dumps(keep, ensure_ascii=False)[:2500]
+def sa(path):
+    s, h = get('https://stockanalysis.com' + path)
+    t = strip(h)
+    i = t.find('Fiscal Year')
+    j = t.find('EPS', i)
+    return f'status {s} len {len(h)}\n{t[i:i+260]}\n...{t[j:j+260]}'
 
 
-def naver_m_list():
-    s, h = get('https://m.stock.naver.com/api/stocks/marketValue/KOSPI?page=1&pageSize=5')
-    return f'status {s}\n{h[:1500]}'
-
-
-def yahoo_more():
-    spec = importlib.util.spec_from_file_location('dash', 'start-dashboard.py')
-    d = importlib.util.module_from_spec(spec); spec.loader.exec_module(d)
-    y = d.YahooSession(); res = []
-    for sym in ('EWY', '069500.KS', '229200.KS', '9992.HK', '448710.KQ'):
-        url = (f'https://query2.finance.yahoo.com/v10/finance/quoteSummary/{sym}?modules=summaryDetail,topHoldings,earningsTrend'
-               f'&crumb={urllib.parse.quote(y.crumb or "")}')
-        try:
-            r = y.fetch(url)['quoteSummary']['result'][0]
-            eh = (r.get('topHoldings') or {}).get('equityHoldings') or {}
-            tr = [(x.get('period'), x.get('endDate'), (x.get('earningsEstimate') or {}).get('avg', {}).get('raw'),
-                   (x.get('earningsEstimate') or {}).get('numberOfAnalysts', {}).get('raw'))
-                  for x in (r.get('earningsTrend') or {}).get('trend', [])]
-            res.append(f"{sym} trailingPE {(r.get('summaryDetail') or {}).get('trailingPE')} "
-                       f"E/P {eh.get('priceToEarnings')} B/P {eh.get('priceToBook')} trend {tr}")
-        except Exception as e:
-            res.append(f'{sym} ERR {e!r}')
-    return '\n'.join(res)
-
-
-for n, f in (('naver_m_stock', naver_m_stock), ('naver_m_list', naver_m_list), ('yahoo_more', yahoo_more)):
+for n, f in (('sa_kr', lambda: sa('/quote/krx/005930/forecast/')), ('sa_kq', lambda: sa('/quote/krx/448710/forecast/')),
+             ('sa_hk', lambda: sa('/quote/hkg/9992/forecast/')), ('sa_us', lambda: sa('/stocks/goog/forecast/'))):
     probe(n, f)
 
 open('probe_result.txt', 'w', encoding='utf-8').write('\n'.join(out))
