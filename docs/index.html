@@ -1642,7 +1642,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
         lines:[{k:'cloudSh', nm:'Cloud 비중', c:'#0D1117'}], now:[['cloudOp', 'mB'], ['cloudSh', 'pp']]},
       {title:'FCF 추이', bars:[{k:'fcf', nm:'FCF ($B)', div:1000, sign:true}],
         lines:[{k:'ocf', nm:'영업현금흐름', c:'#9AA3B2', div:1000, ax:'y'}, {k:'capex', nm:'CAPEX', c:'#FF8A3D', div:1000, ax:'y'}], now:[['fcf', 'mB'], ['capex', 'mB', 'CAPEX ']]},
-      {title:'RPO 추이와 성장률', bars:[{k:'rpo', nm:'RPO ($B)', hi:true, f:'b'}], lines:[{k:'rpoY', nm:'YoY', c:'#FF8A3D'}, {k:'rpoQ', nm:'QoQ', c:'#2563D9'}], now:[['rpo', 'b'], ['rpoY', 'p']]},
+      {title:'RPO 추이와 성장률', stack:true, bars:[{k:'rpo', nm:'RPO ($B)', hi:true, f:'b', split:{at:'3Q26', parts:[['Others', 361, '#0D1117'], ['Anthropic', 200, '#B4232D']]}}], lines:[{k:'rpoY', nm:'YoY', c:'#FF8A3D'}, {k:'rpoQ', nm:'QoQ', c:'#2563D9'}], now:[['rpo', 'b'], ['rpoY', 'p']]},
       {title:'Gemini 토큰 처리량', full:true, from:'1Q24', bars:[{k:'tok', nm:'월간 토큰 (조)', hi:true, f:'n'}], lines:[{k:'api', nm:'API 분당 토큰 (억)', c:'#FF8A3D', r2:true, f:'eok'}], now:[['api', 'eok', 'API ']]}
     ],
     raw: [
@@ -1755,7 +1755,12 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
       const data = pick(b.k, b.div);
       const bg = b.sign ? data.map(v => v != null && v < 0 ? '#2563D9' : '#0D1117')
         : b.c ? b.c : data.map((v, i) => i === n - 1 ? '#0D1117' : '#C9CED6');
-      ds.push({type:'bar', label:b.nm, data, backgroundColor:bg, borderRadius:4, maxBarThickness:34, yAxisID:'y', stack: spec.stack ? 's' : undefined, order:2, _f: b.f || (b.div ? 'B' : 'n')});
+      const sp = b.split, si = sp ? L.indexOf(sp.at) : -1;
+      if (si >= 0){ data[si] = sp.parts[0][1]; if (Array.isArray(bg)) bg[si] = sp.parts[0][2]; }
+      ds.push({type:'bar', label:b.nm, data, backgroundColor:bg, borderRadius:4, maxBarThickness:34, yAxisID:'y', stack: spec.stack ? 's' : undefined, order:2, _f: b.f || (b.div ? 'B' : 'n'),
+        _lab: si >= 0 ? {[si]: sp.parts[0][0]} : null});
+      if (si >= 0) sp.parts.slice(1).forEach(([nm, v, c]) => ds.push({type:'bar', label:nm, data: L.map((q, i) => i === si ? v : null), backgroundColor:c,
+        borderRadius:4, maxBarThickness:34, yAxisID:'y', stack:'s', order:2, _f: b.f || 'n'}));
     });
     spec.lines.forEach(l => {
       ds.push({type:'line', label:l.nm, data:pick(l.k, l.div), borderColor:l.c, backgroundColor: l.fill ? 'rgba(255,138,61,0.10)' : l.c, fill: !!l.fill,
@@ -1766,7 +1771,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     const useY1 = ds.some(x => x.yAxisID === 'y1'), r2 = spec.lines.some(l => l.r2);
     return new Chart(el, {data:{labels:L, datasets:ds},
       options:{responsive:true, maintainAspectRatio:false, animation:false, interaction:{mode:'index', intersect:false},
-        plugins:{legend:{display:false}, tooltip:{...TIP, callbacks:{label: x => x.parsed.y == null ? null : ` ${x.dataset.label}  ${tipVal(x.parsed.y, x.dataset._f)}`}}},
+        plugins:{legend:{display:false}, tooltip:{...TIP, callbacks:{label: x => x.parsed.y == null ? null : ` ${(x.dataset._lab && x.dataset._lab[x.dataIndex]) || x.dataset.label}  ${tipVal(x.parsed.y, x.dataset._f)}`}}},
         scales:{x:{grid:{display:false}, ticks:{...TICK, maxRotation:0, autoSkip:true, autoSkipPadding:6}, stacked:!!spec.stack},
           y:{position:'left', stacked:!!spec.stack, grid:{color:'rgba(13,17,23,0.05)'}, border:{display:false},
             ticks:{...TICK, callback: v => spec.pctL ? v + '%' : v.toLocaleString('ko-KR')}},
@@ -1778,7 +1783,8 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     if (sp.kind === 'waterfall') return `<span><i style="background:#9AA3B2"></i>가동</span><span><i style="background:#FF8A3D"></i>증설 예정</span><span><i style="background:#0D1117"></i>합계 (${sp.unit})</span>`;
     if (sp.kind === 'group'){ const from = d.q.indexOf(sp.from), L = d.q.slice(from), n = L.length;
       return L.map((q, i) => { const t = n > 1 ? i / (n - 1) : 1, g = Math.round(214 - t * 201); return `<span><i style="background:${i === n - 1 ? '#0D1117' : `rgb(${g},${g + 4},${g + 9})`}"></i>${q}</span>`; }).join(''); }
-    return sp.bars.map(b => `<span><i style="background:${b.c || (b.sign ? '#0D1117' : '#C9CED6')}"></i>${b.nm}</span>`).join('')
+    return sp.bars.map(b => `<span><i style="background:${b.c || (b.sign ? '#0D1117' : '#C9CED6')}"></i>${b.nm}</span>`
+        + (b.split ? b.split.parts.map(([nm, , c]) => `<span><i style="background:${c}"></i>${nm} (${b.split.at})</span>`).join('') : '')).join('')
       + sp.lines.map(l => `<span><i class="ln" style="background:${l.c}${(l.w || 2) > 2 ? ';height:4px' : ''}"></i>${l.nm}</span>`).join('');
   }
   function chartNow(c, sp){
