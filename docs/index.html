@@ -201,10 +201,9 @@ button{font-family:inherit}
 .drv-c .cv{position:relative;height:250px}
 .sig{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;color:var(--text2);letter-spacing:-.01em;white-space:nowrap}
 .sig .sl{width:20px;height:20px;border-radius:50%;background:var(--ink);display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:3;opacity:.11}
-.wm .sig{font-size:22px;gap:10px;color:var(--ink)}
-.wm .sl{width:40px;height:40px}
-.wm .sl svg{width:22px;height:26px}
+.wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:3;opacity:.13}
+.wm .sl{width:68px;height:68px;border-radius:50%;background:var(--ink);display:flex;align-items:center;justify-content:center}
+.wm .sl svg{width:38px;height:44px}
 .drv-raw{position:relative}
 .drv-raw{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
 .drv-raw .hd{padding:16px 20px 12px;display:flex;justify-content:space-between;align-items:center}
@@ -1654,6 +1653,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
   }];
   let drvSel = null, drvCharts = [];
   const SIG = '<span class="sig"><span class="sl"><svg viewBox="-4 -4 128 148" width="11" height="13" aria-hidden="true"><path d="M10,60 A50,50 0 0 1 110,60 L110,120 A16.667,16.667 0 0 1 76.667,120 A16.667,16.667 0 0 1 43.333,120 A16.667,16.667 0 0 1 10,120 Z" fill="#F2F4F8"/><ellipse cx="40" cy="62" rx="7" ry="10" fill="#0D1117"/><line x1="87" y1="72" x2="102" y2="88" stroke="#FF8A3D" stroke-width="9" stroke-linecap="round"/><circle cx="77" cy="61" r="15" fill="#0D1117" stroke="#FF8A3D" stroke-width="6"/></svg></span>GhostResearch</span>';
+  const WM = '<div class="wm">' + SIG.replace(/^<span class="sig">/, '').replace(/GhostResearch<\/span>$/, '') + '</div>';
   const lastIdx = a => { for (let i = a.length - 1; i >= 0; i--) if (a[i] != null) return i; return -1; };
   function dfmt(v, f){
     if (v == null || !isFinite(v)) return '–';
@@ -1716,7 +1716,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
       const lg = sp.bars.map(b => `<span><i style="background:${b.c || (b.sign ? '#0D1117' : '#C9CED6')}"></i>${b.nm}</span>`).join('')
         + sp.lines.map(l => `<span><i class="ln" style="background:${l.c}"></i>${l.nm}</span>`).join('');
       return `<section class="drv-c${sp.full ? ' full' : ''}"><div class="hd"><h3>${sp.title}</h3><span class="now">${d.q[lastIdx(d[sp.now[0][0]])]} · ${nowTxt}</span></div>
-        <div class="lg3">${lg}</div><div class="cv"><canvas id="drvc${n}"></canvas><div class="wm">${SIG}</div></div></section>`;
+        <div class="lg3">${lg}</div><div class="cv"><canvas id="drvc${n}"></canvas>${WM}</div></section>`;
     }).join('');
     const head = d.q.map((q, i) => `<th class="${i === li ? 'last' : ''}">${q}</th>`).join('');
     const body = c.raw.map(([sec, rows]) => `<tr class="sec"><td>${sec}</td>${d.q.map(() => '<td></td>').join('')}</tr>`
@@ -1726,7 +1726,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
       <div class="drv-kpi">${kpi}</div>
       <div class="drv-grid">${charts}</div>
       <section class="drv-raw"><div class="hd"><h3>RAW DATA</h3><span class="chip">$M</span></div>
-        <div class="sc"><table class="drt"><thead><tr><th>항목</th>${head}</tr></thead><tbody>${body}</tbody></table></div><div class="wm">${SIG}</div></section>`;
+        <div class="sc"><table class="drt"><thead><tr><th>항목</th>${head}</tr></thead><tbody>${body}</tbody></table></div>${WM}</section>`;
     document.getElementById('drvBack').addEventListener('click', () => renderDrv(null));
     const sc = view.querySelector('.drv-raw .sc'); sc.scrollLeft = sc.scrollWidth;
     if (typeof Chart !== 'undefined') c.charts.forEach((sp, n) => drvCharts.push(drvChart(c, sp, document.getElementById('drvc' + n))));
