@@ -5599,10 +5599,19 @@ SITE_PATH = 'docs/data/kr-market.json'
 _SITE_TOKEN_FILE = os.path.join(_SCRIPT_DIR, 'github_token.txt')
 
 
+def _dedupe_token(tok):
+    """붙여넣기가 여러 번 들어간 토큰(같은 문자열 반복)을 하나로"""
+    tok = ''.join(tok.split())
+    for n in range(20, len(tok) // 2 + 1):
+        if len(tok) % n == 0 and tok[:n] * (len(tok) // n) == tok:
+            return tok[:n]
+    return tok
+
+
 def _site_token():
     try:
         with open(_SITE_TOKEN_FILE, encoding='utf-8-sig') as f:
-            tok = f.read().strip().strip('"').strip()
+            tok = _dedupe_token(f.read().strip().strip('"').strip())
         return tok or None
     except OSError:
         return None
@@ -5715,6 +5724,7 @@ if __name__ == '__main__':
             tok = getpass.getpass('  토큰: ').strip()
         except Exception:
             tok = input('  토큰: ').strip()
+        tok = _dedupe_token(tok)
         if tok:
             _safe_write_text(_SITE_TOKEN_FILE, tok + '\n')
             print("  → github_token.txt 저장 완료. 바로 전송해 봅니다...\n")
