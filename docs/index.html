@@ -201,8 +201,11 @@ button{font-family:inherit}
 .drv-c .cv{position:relative;height:250px}
 .sig{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;color:var(--text2);letter-spacing:-.01em;white-space:nowrap}
 .sig .sl{width:20px;height:20px;border-radius:50%;background:var(--ink);display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.drv-c .ft{display:flex;justify-content:flex-end;margin-top:2px}
-.drv-raw .hd .r{display:flex;align-items:center;gap:10px}
+.wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:3;opacity:.11}
+.wm .sig{font-size:22px;gap:10px;color:var(--ink)}
+.wm .sl{width:40px;height:40px}
+.wm .sl svg{width:22px;height:26px}
+.drv-raw{position:relative}
 .drv-raw{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
 .drv-raw .hd{padding:16px 20px 12px;display:flex;justify-content:space-between;align-items:center}
 .drv-raw h3{font-size:16px;font-weight:800}
@@ -1713,7 +1716,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
       const lg = sp.bars.map(b => `<span><i style="background:${b.c || (b.sign ? '#0D1117' : '#C9CED6')}"></i>${b.nm}</span>`).join('')
         + sp.lines.map(l => `<span><i class="ln" style="background:${l.c}"></i>${l.nm}</span>`).join('');
       return `<section class="drv-c${sp.full ? ' full' : ''}"><div class="hd"><h3>${sp.title}</h3><span class="now">${d.q[lastIdx(d[sp.now[0][0]])]} · ${nowTxt}</span></div>
-        <div class="lg3">${lg}</div><div class="cv"><canvas id="drvc${n}"></canvas></div><div class="ft">${SIG}</div></section>`;
+        <div class="lg3">${lg}</div><div class="cv"><canvas id="drvc${n}"></canvas><div class="wm">${SIG}</div></div></section>`;
     }).join('');
     const head = d.q.map((q, i) => `<th class="${i === li ? 'last' : ''}">${q}</th>`).join('');
     const body = c.raw.map(([sec, rows]) => `<tr class="sec"><td>${sec}</td>${d.q.map(() => '<td></td>').join('')}</tr>`
@@ -1722,8 +1725,8 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
         <div class="r"><span class="chip">${d.q[li]} 실적 기준</span><button type="button" class="btn" id="drvBack">기업 목록</button></div></div>
       <div class="drv-kpi">${kpi}</div>
       <div class="drv-grid">${charts}</div>
-      <section class="drv-raw"><div class="hd"><h3>RAW DATA</h3><div class="r"><span class="chip">$M</span>${SIG}</div></div>
-        <div class="sc"><table class="drt"><thead><tr><th>항목</th>${head}</tr></thead><tbody>${body}</tbody></table></div></section>`;
+      <section class="drv-raw"><div class="hd"><h3>RAW DATA</h3><span class="chip">$M</span></div>
+        <div class="sc"><table class="drt"><thead><tr><th>항목</th>${head}</tr></thead><tbody>${body}</tbody></table></div><div class="wm">${SIG}</div></section>`;
     document.getElementById('drvBack').addEventListener('click', () => renderDrv(null));
     const sc = view.querySelector('.drv-raw .sc'); sc.scrollLeft = sc.scrollWidth;
     if (typeof Chart !== 'undefined') c.charts.forEach((sp, n) => drvCharts.push(drvChart(c, sp, document.getElementById('drvc' + n))));
