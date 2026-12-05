@@ -1,14 +1,16 @@
-### naver_m_stock OK (1.1s)
-status 200
-{"totalInfos": [{"code": "lastClosePrice", "key": "전일", "value": "201,000"}, {"code": "openPrice", "key": "시가", "value": "206,000", "compareToPreviousPrice": {"code": "2", "text": "상승", "name": "RISING"}}, {"code": "highPrice", "key": "고가", "value": "212,000", "compareToPreviousPrice": {"code": "2", "text": "상승", "name": "RISING"}}, {"code": "lowPrice", "key": "저가", "value": "188,400", "compareToPreviousPrice": {"code": "5", "text": "하락", "name": "FALLING"}}, {"code": "accumulatedTradingVolume", "key": "거래량", "value": "41,271,796"}, {"code": "accumulatedTradingValue", "key": "대금", "value": "8조 2,149억"}, {"code": "marketValue", "key": "시총", "value": "1,116조 546억"}, {"code": "foreignRate", "key": "외인소진율", "value": "46.06%"}, {"code": "highPriceOf52Weeks", "key": "52주 최고", "value": "380,000"}, {"code": "lowPriceOf52Weeks", "key": "52주 최저", "value": "102,700"}, {"code": "per", "key": "PER", "value": "6.00배", "valueDesc": "2026.09."}, {"code": "eps", "key": "EPS", "value": "31,809원", "valueDesc": "2026.09."}, {"code": "cnsPer", "key": "추정PER", "value": "4.20배"}, {"code": "cnsEps", "key": "추정EPS", "value": "45,487원"}, {"code": "pbr", "key": "PBR", "value": "2.05배", "valueDesc": "2026.09."}, {"code": "bps", "key": "BPS", "value": "92,903원", "valueDesc": "2026.09."}, {"code": "dividendYieldRatio", "key": "배당수익률", "value": "2.94%", "valueDesc": "2025.12."}, {"code": "dividend", "key": "주당배당금", "value": "5,913원", "valueDesc": "2025.12."}], "consensusInfo": {"itemCode": "005930", "createDate": "2026-12-03", "recommMean": "4.00", "priceTargetMean": "458,182"}}
+### sa_kr OK (0.1s)
+status 200 len 151107
+Fiscal Year FY 2021 FY 2022 FY 2023 FY 2024 FY 2025 FY 2026E FY 2027E FY 2028E Period Ending Dec 31, 2021 Dec 31, 2022 Dec 31, 2023 Dec 31, 2024 Dec 31, 2025 Dec 31, 2026 Dec 31, 2027 Dec 31, 2028 Revenue 279.60T 302.23T 258.94T 300.87T 333.61T 722.58T Upgrade
+...EPS - - - - 6,605.00 47,598.71 Upgrade Upgrade EPS Growth - - - - 33.43% 620.65% Upgrade Upgrade Forward PE 11.78 15.09 23.04 12.23 10.17 3.97 Upgrade Upgrade Dividend / Share 1,444.00 1,444.00 1,444.00 1,446.00 1,668.00 10,902.57 Upgrade Upgrade Dividend Grow
 
-### naver_m_list OK (0.7s)
-status 200
-{"stockListSortType":"MARKET_VALUE","stockListCategoryType":"KOSPI","stocks":[{"stockType":"domestic","stockEndType":"stock","itemCode":"005930","reutersCode":"005930","stockName":"삼성전자","sosok":"0","closePrice":"190,900","compareToPreviousClosePrice":"-10,100","compareToPreviousPrice":{"code":"5","text":"하락","name":"FALLING"},"fluctuationsRatio":"-5.02","accumulatedTradingVolume":"26,062,392","accumulatedTradingValue":"5,167,137","accumulatedTradingValueKrwHangeul":"5조 1,671억원","localTradedAt":"2026-12-04T20:20:23+09:00","marketValue":"11,160,546","marketValueHangeul":"1,116조 546억원","nav":"N/A","threeMonthEarningRate":"N/A","marketStatus":"CLOSE","tradeStopType":{"code":"1","text":"운영.Trading","name":"TRADING"},"tradableStatus":"tradable","tradableStatusCode":"ok","tradableStatusUpdatedAt":"2026-12-04T08:01:49.876+09:00","stockExchangeType":{"code":"KS","zoneId":"Asia/Seoul","nationType":"KOR","delayTime":0,"startTime":"0900","endTime":"1530","closePriceSendTime":"1630","nameKor":"코스피","nameEng":"KOSPI","stockType":"domestic","nationCode":"KOR","nationName":"대한민국","name":"KOSPI"},"endUrl":"https://m.stock.naver.com/domestic/stock/005930","newPcUrl":"https://stock.naver.com/domestic/stock/005930","overMarketPriceInfo":{"tradingSessionType":"AFTER_MARKET","overMarketStatus":"CLOSE","overPrice":"190,900","compareToPreviousPrice":{"code":"5","text":"하락","name":"FALLING"},"compareToPreviousClosePrice":"-10,100","fluctuationsRatio":"-5.02","localTradedAt":"2026-12-04T20:00:00+09:0
+### sa_kq FAIL (0.2s): <HTTPError 404: 'Not Found'>
 
-### yahoo_more OK (0.6s)
-EWY trailingPE {'raw': 6.9006205, 'fmt': '6.90'} E/P {'raw': 0.14776, 'fmt': '0.15'} B/P {'raw': 0.71185, 'fmt': '0.71'} trend []
-069500.KS trailingPE None E/P None B/P None trend []
-229200.KS trailingPE None E/P None B/P None trend []
-9992.HK trailingPE {'raw': 11.909909, 'fmt': '11.91'} E/P None B/P None trend [('0q', '2026-09-30', None, None), ('+1q', '2026-12-31', None, None), ('0y', '2026-12-31', 7.10649, 13), ('+1y', '2027-12-31', 8.08164, 13)]
-448710.KQ trailingPE None E/P None B/P None trend [('0q', '2026-12-31', None, None), ('+1q', None, None, None), ('0y', '2026-12-31', 1585.0, 1), ('+1y', '2027-12-31', 1768.0, 1)]
+### sa_hk OK (0.3s)
+status 200 len 172091
+Fiscal Year FY 2021 FY 2022 FY 2023 FY 2024 FY 2025 FY 2026E FY 2027E FY 2028E Period Ending Dec 31, 2021 Dec 31, 2022 Dec 31, 2023 Dec 31, 2024 Dec 31, 2025 Dec 31, 2026 Dec 31, 2027 Dec 31, 2028 Revenue 4.49B 4.62B 6.30B 13.04B 37.12B 31.65B Upgrade Upgrade 
+...EPS - - - - 9.81 7.11 Upgrade Upgrade EPS Growth - - - - 284.14% -27.59% Upgrade Upgrade Forward PE 31.95 25.69 19.85 32.78 14.42 15.83 Upgrade Upgrade Dividend / Share 0.15 0.09 0.28 0.81 2.38 1.81 Upgrade Upgrade Dividend Growth 2.01% -42.91% 224.25% 188.76%
+
+### sa_us OK (0.0s)
+status 200 len 173811
+Fiscal Year FY 2021 FY 2022 FY 2023 FY 2024 FY 2025 FY 2026E FY 2027E FY 2028E Period Ending Dec 31, 2021 Dec 31, 2022 Dec 31, 2023 Dec 31, 2024 Dec 31, 2025 Dec 31, 2026 Dec 31, 2027 Dec 31, 2028 Revenue 257.64B 282.84B 307.39B 350.02B 402.84B 499.64B Upgrade
+...EPS - - - - 10.81 12.87 Upgrade Upgrade EPS Growth - - - - 34.45% 19.05% Upgrade Upgrade Forward PE - - - - - 21.89 Upgrade Upgrade Dividend / Share - - - 0.60 0.83 0.88 Upgrade Upgrade Dividend Growth - - - - 38.33% 6.12% Upgrade Upgrade Free Cash Flow - - - 
