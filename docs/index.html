@@ -1070,7 +1070,6 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     {t:'278470.KS', name:'에이피알',          domain:'',                    r:'N'},
     {t:'082920.KQ', name:'비츠로셀',          domain:'vitzrocell.com',      r:'N'},
     {t:'484590.KQ', name:'삼양컴텍',          domain:'samyangct.com',       r:'N'},
-    {t:'484870.KS', name:'엠앤씨솔루션',      domain:'mncsolution.com',     r:'N'},
     {t:'010820.KS', name:'퍼스텍',            domain:'',                    r:'N'},
     {t:'071970.KS', name:'HD현대마린엔진',    domain:'hd.com',              r:'N'},
     {t:'443060.KS', name:'HD현대마린솔루션',  domain:'hd.com',              r:'N'},
@@ -1128,6 +1127,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     {r:'N',  nm:'Neutral',     ds:'시장 비중'},
     {r:'UW', nm:'Underweight', ds:'비중 축소'},
   ];
+  const COV_RETIRED = ['484870.KS'];   // 커버리지에서 뺀 종목 (브라우저에 저장된 목록에서도 지운다)
   let COV = (() => {
     if (window.STATIC) return COV_DEFAULT.map(x => ({...x}));
     let removed = [];
@@ -1136,7 +1136,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
       const v = JSON.parse(localStorage.getItem(COV_KEY));
       if (Array.isArray(v)){
         COV_DEFAULT.forEach(d => { if (!v.some(x => x.t === d.t) && !removed.includes(d.t)) v.push({...d}); });
-        return v;
+        return v.filter(x => !COV_RETIRED.includes(x.t));
       }
     } catch(e) {}
     const base = COV_DEFAULT.map(x => ({...x}));
