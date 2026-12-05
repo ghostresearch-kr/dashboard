@@ -1627,9 +1627,10 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
   bindOpen('valTbl');
 
   // ---------- 주가 Driver ----------
-  // 단위: 금액 $M, RPO $B, 월간 토큰 T(조), API 토큰 억/분, MAU 백만
+  // 금액 단위: GOOG $M (RPO $B, 월간 토큰 조, API 토큰 억/분, MAU 백만) · 삼양식품 억원 (엔화 100엔=950원, CAPA 억 개)
+  const DRV_PEER = [['SY', '삼양식품', '#FF8A3D', 3], ['NI', '닛신', '#0D1117', 2], ['TO', '도요스이산', '#2563D9', 2], ['NS', '농심', '#9AA3B2', 2]];
   const DRIVERS = [{
-    t:'GOOG', name:'Alphabet', domain:'google.com',
+    t:'GOOG', code:'GOOG', name:'Alphabet', domain:'google.com', unit:'$M',
     d: {"q":["1Q23","2Q23","3Q23","4Q23","1Q24","2Q24","3Q24","4Q24","1Q25","2Q25","3Q25","4Q25","1Q26","2Q26","3Q26"],"rev":[69787,74604,76693,86310,80539,84742,88268,96469,90234,96428,102346,113828,109896,119796,127577],"op":[17415,21838,21343,23697,25472,27425,28521,30972,30606,31271,31228,35934,39696,40770,40576],"search":[40359,42628,44026,48020,46156,48509,49385,54034,50702,54190,56567,63073,60399,63271,63350],"yt":[6693,7665,7952,9200,8090,8663,8921,10473,8927,9796,10261,11383,9883,11055,11207],"network":[7496,7850,7669,8297,7413,7444,7548,7954,7256,7354,7354,7828,6971,7303,7455],"subs":[7413,8142,8339,10794,8739,9312,10656,11633,10379,11203,12870,13758,12384,12911,14289],"cloud":[7454,8031,8411,9192,9574,10347,11353,11955,12260,13624,15157,17664,20028,24768,30709],"svcOp":[21737,23454,23937,26730,27897,29674,30856,32836,32682,33063,33527,40132,40589,39544,39157],"cloudOp":[191,395,266,864,900,1172,1947,2093,2177,2826,3594,5313,6598,8814,11121],"ocf":[23509,28666,30656,18915,28848,26640,30698,39113,36150,27747,48414,52402,42790,39069,42290],"capex":[6289,6888,8055,11019,12012,13186,13061,14276,17197,22466,23953,27851,35674,45439,51355],"fcf":[17220,21778,22601,7896,16836,13454,17637,24837,18953,5281,24461,24551,7116,-6370,-9065],"rpo":[61.7,60.6,64.9,74.1,72.5,78.8,86.8,93.2,92.4,108.2,157.7,242.8,460,514,561],"tok":[null,null,null,null,10,90,160,300,480,980,1300,null,null,3200,null],"api":[null,null,null,null,null,null,null,null,null,null,80.0,100.0,160.0,220.0,320.0],"mau":[null,null,null,null,null,null,90,350,400,450,650,750,1050,950,1000],"revY":[2.6,7.1,11.0,13.5,15.4,13.6,15.1,11.8,12.0,13.8,15.9,18.0,21.8,24.2,24.7],"opY":[-13.3,12.3,24.6,30.5,46.3,25.6,33.6,30.7,20.2,14.0,9.5,16.0,29.7,30.4,29.9],"opm":[25.0,29.3,27.8,27.5,31.6,32.4,32.3,32.1,33.9,32.4,30.5,31.6,36.1,34.0,31.8],"cloudY":[28.1,28.0,22.5,25.7,28.4,28.8,35.0,30.1,28.1,31.7,33.5,47.8,63.4,81.8,102.6],"cloudOpm":[2.6,4.9,3.2,9.4,9.4,11.3,17.1,17.5,17.8,20.7,23.7,30.1,32.9,35.6,36.2],"cloudSh":[0.9,1.7,1.1,3.1,3.1,3.8,5.9,6.0,6.2,7.9,9.7,11.7,14.0,18.2,22.1],"rpoQ":[-4.0,-1.8,7.1,14.2,-2.2,8.7,10.2,7.4,-0.9,17.1,45.7,54.0,89.5,11.7,9.1],"rpoY":[22.2,18.4,23.9,15.2,17.5,30.0,33.7,25.8,27.4,37.3,81.7,160.5,397.8,375.0,255.7]},
     hl: [['매출 YoY', 'revY', 'p'], ['영업이익 YoY', 'opY', 'p'], ['GCP YoY', 'cloudY', 'p'], ['GCP 이익 비중', 'cloudSh', 'pp'],
          ['FCF', 'fcf', 'mB'], ['RPO', 'rpo', 'b'], ['API 토큰/분', 'api', 'eok']],
@@ -1641,8 +1642,8 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
         lines:[{k:'cloudSh', nm:'Cloud 비중', c:'#0D1117'}], now:[['cloudOp', 'mB'], ['cloudSh', 'pp']]},
       {title:'FCF 추이', bars:[{k:'fcf', nm:'FCF ($B)', div:1000, sign:true}],
         lines:[{k:'ocf', nm:'영업현금흐름', c:'#9AA3B2', div:1000, ax:'y'}, {k:'capex', nm:'CAPEX', c:'#FF8A3D', div:1000, ax:'y'}], now:[['fcf', 'mB'], ['capex', 'mB', 'CAPEX ']]},
-      {title:'RPO 추이와 성장률', bars:[{k:'rpo', nm:'RPO ($B)', hi:true}], lines:[{k:'rpoY', nm:'YoY', c:'#FF8A3D'}, {k:'rpoQ', nm:'QoQ', c:'#2563D9'}], now:[['rpo', 'b'], ['rpoY', 'p']]},
-      {title:'Gemini 토큰 처리량', full:true, from:'1Q24', bars:[{k:'tok', nm:'월간 토큰 (조)', hi:true}], lines:[{k:'api', nm:'API 분당 토큰 (억)', c:'#FF8A3D', r2:true}], now:[['api', 'eok', 'API ']]}
+      {title:'RPO 추이와 성장률', bars:[{k:'rpo', nm:'RPO ($B)', hi:true, f:'b'}], lines:[{k:'rpoY', nm:'YoY', c:'#FF8A3D'}, {k:'rpoQ', nm:'QoQ', c:'#2563D9'}], now:[['rpo', 'b'], ['rpoY', 'p']]},
+      {title:'Gemini 토큰 처리량', full:true, from:'1Q24', bars:[{k:'tok', nm:'월간 토큰 (조)', hi:true, f:'n'}], lines:[{k:'api', nm:'API 분당 토큰 (억)', c:'#FF8A3D', r2:true, f:'eok'}], now:[['api', 'eok', 'API ']]}
     ],
     raw: [
       ['손익', [['매출액', 'rev', 'm'], ['YoY', 'revY', 'p', 1], ['영업이익', 'op', 'm'], ['YoY', 'opY', 'p', 1], ['OPM', 'opm', 'pp', 1]]],
@@ -1652,57 +1653,139 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
       ['RPO ($B)', [['RPO', 'rpo', 'b1'], ['QoQ', 'rpoQ', 'p', 1], ['YoY', 'rpoY', 'p', 1]]],
       ['Gemini', [['월간 토큰 처리량 (조)', 'tok', 'n'], ['API 분당 토큰 (억)', 'api', 'n'], ['MAU (백만)', 'mau', 'n']]]
     ]
+  }, {
+    t:'003230.KS', code:'003230', name:'삼양식품', domain:'samyangfoods.com', unit:'억원',
+    d: {"q":["1Q23","2Q23","3Q23","4Q23","1Q24","2Q24","3Q24","4Q24","1Q25","2Q25","3Q25","4Q25","1Q26","2Q26","3Q26"],"rev":[2456.0,2854.0,3352.0,3267,3857,4244,4389,4809,5290,5531,6320,6376,7144,7703,7918],"revY":[21.5,11.8,58.5,36.1,57.1,48.7,30.9,47.2,37.2,30.3,44.0,32.6,35.0,39.3,25.3],"gp":[704.0,1008.0,1172.0,1284.0,1635,1924,1911,1782,2449,2555,2612,2913.0,3029,3706,3690],"gpm":[28.7,35.3,34.9,39.3,42.4,45.3,43.5,37.1,46.3,46.2,41.3,45.7,42.4,48.1,46.6],"op":[239.0,441.0,434.0,362.0,801,895,873,877,1340,1202,1309,1392,1771,1762,1962],"opY":[-2.6,61.2,124.7,88.6,235.7,103.2,101.0,142.1,67.3,34.3,49.9,58.7,32.2,46.6,49.9],"opm":[9.7,15.4,13.0,11.1,20.8,21.1,19.9,18.2,25.3,21.7,20.7,21.8,24.8,22.9,24.8],"exp":[1550,1865,2345,2174,2859,3219,3328,3658,4104,4246,4949,4940,5657,6175,6337],"expY":[15.8,2.4,74.5,42.9,84.5,72.6,41.9,68.3,43.5,31.9,48.7,35.0,37.8,45.4,28.0],"expSh":[63.1,65.4,69.9,66.5,74.1,75.8,75.8,76.1,77.6,76.8,78.3,77.5,79.2,80.2,80.0],"dom":[787,810,792,902,686,677,700,739,702,797,831,986,883,734,833],"sauce":[84,89,104,104,91,131,88,121,167,191,184,164,206,328,234],"sauceY":[null,null,null,null,8.3,47.2,-15.4,16.3,83.5,45.8,109.1,35.5,23.4,71.7,27.2],"etc":[159.0,223.0,281.0,-123.0,328,295,378,412,449,433,494,442,398,466,514],"capa":[["Wonju",9.7,"15Line, Cup + Pouch"],["Iksan",3.6,"6Line Pouch"],["Miryang 1",7.5,"4Line, 1H22 Completed"],["Miryang 2",8.3,"6 Line, 1H25 Completed"],["China",11.3,"8 Line, 1H27 Completed"],["Vietnam",11.3,"8 Line, 1H29 Completed"]],"cSY":[1550,1865,2345,2174,2859,3219,3328,3658,4104,4246,4949,4940,5657,6175,6337],"cTO":[4699.0,4509.0,5567.0,4547.0,6393.0,5554.0,5669.0,5485.0,5518.0,5291.0,5713.0,6202.0,6368.0,6115.0,6511.0],"cNI":[5814,5672.0,6802,6574,6678.0,6707.0,7002.0,6783.0,7106.0,5833,6888.0,7144,7505,7058.0,7904],"cNS":[2618,2388,2326,1756,2435,2570,2050,2405,2502,2385,2384,2558,2599,2919,2697],"oSY":[239.0,441.0,434.0,362.0,801,895,873,877,1340,1202,1309,1392,1771,1762,1962],"oTO":[770.0,874.0,1141.0,967.0,1418.0,1361.0,1421.0,1297.0,1195.0,1209.0,1537.0,1597.0,1699.0,1609.0,1783.0],"oNI":[599.0,731.0,883.0,618.0,579.0,703.0,674.0,504.0,713.0,342.0,446.0,542.0,513.0,428.0,424.0],"oNS":[248,219,175,152,224,241,176,79,149,113,115,78,224,261,22],"mSY":[9.7,15.4,13.0,11.1,20.8,21.1,19.9,18.2,25.3,21.7,20.7,21.8,24.8,22.9,24.8],"mTO":[16.4,19.4,20.5,21.3,22.2,24.5,25.1,23.6,21.7,22.9,26.9,25.8,26.7,26.3,27.4],"mNI":[12.1,15.6,15.4,11.1,10.4,12.7,11.6,8.9,11.9,7.1,7.8,9.2,8.2,7.3,6.4],"mNS":[9.5,9.2,7.5,8.7,9.2,9.4,8.6,3.3,6.0,4.7,4.8,3.0,8.6,8.9,0.8],"rKR":[null,null,null,null,null,null,null,null,1050,1129,1215,1286,1294,1245,1311],"rUS":[null,null,null,null,null,null,null,null,1327,1320,1555,1750,1855,2036,2125],"rCN":[null,null,null,null,null,null,null,null,1220,1256,1846,1482,1664,1810,2089],"rEU":[null,null,null,null,null,null,null,null,246,501,525,559,623,806,869],"rJP":[null,null,null,null,null,null,null,null,74,87,80,99,99,112,111],"rID":[null,null,null,null,null,null,null,null,46,69,64,58,76,103,51],"rETC":[null,null,null,null,null,null,null,null,1050,1169,1035,1143,1382,1266,1237]},
+    hl: [['매출 YoY', 'revY', 'p'], ['영업이익 YoY', 'opY', 'p'], ['OPM', 'opm', 'pp'], ['GPM', 'gpm', 'pp'],
+         ['라면 수출 YoY', 'expY', 'p'], ['수출 비중', 'expSh', 'pp'], ['소스 YoY', 'sauceY', 'p']],
+    charts: [
+      {title:'매출액 성장률', bars:[{k:'rev', nm:'매출액 (억원)', hi:true, f:'w'}], lines:[{k:'revY', nm:'YoY', c:'#FF8A3D'}], now:[['rev', 'w'], ['revY', 'p']]},
+      {title:'영업이익 성장률', bars:[{k:'op', nm:'영업이익 (억원)', hi:true, f:'w'}], lines:[{k:'opY', nm:'YoY', c:'#FF8A3D'}], now:[['op', 'w'], ['opY', 'p']]},
+      {title:'OPM', bars:[], pctL:true, lines:[{k:'opm', nm:'OPM', c:'#FF8A3D', ax:'y', fill:true}, {k:'gpm', nm:'GPM', c:'#9AA3B2', ax:'y', dash:true}], now:[['opm', 'pp'], ['gpm', 'pp', 'GPM ']]},
+      {title:'지역별 매출액', kind:'group', from:'1Q25', f:'w',
+        cats:[['대한민국', 'rKR'], ['미국', 'rUS'], ['중국', 'rCN'], ['유럽', 'rEU'], ['일본', 'rJP'], ['인도네시아', 'rID'], ['기타', 'rETC']],
+        now:[['rUS', 'w', '미국 '], ['rCN', 'w', '중국 ']]},
+      {title:'라면 수출 매출액', bars:[{k:'exp', nm:'라면 수출 (억원)', hi:true, f:'w'}], lines:[{k:'expY', nm:'YoY', c:'#FF8A3D'}, {k:'expSh', nm:'수출 비중', c:'#0D1117', dash:true}], now:[['exp', 'w'], ['expY', 'p']]},
+      {title:'소스 매출액', bars:[{k:'sauce', nm:'소스 (억원)', hi:true, f:'w'}], lines:[{k:'sauceY', nm:'YoY', c:'#FF8A3D'}], now:[['sauce', 'w'], ['sauceY', 'p']]},
+      {title:'공장별 CAPA', kind:'waterfall', k:'capa', unit:'억 개',
+        names:{'Wonju':'원주', 'Iksan':'익산', 'Miryang 1':'밀양 1', 'Miryang 2':'밀양 2', 'China':'중국', 'Vietnam':'베트남'}},
+      {title:'경쟁사와 매출액 추이', bars:[], lines: DRV_PEER.map(([s, nm, c, w]) => ({k:'c' + s, nm, c, w, ax:'y', f:'w'})), now:[['cSY', 'w', '삼양 '], ['cNI', 'w', '닛신 ']]},
+      {title:'경쟁사와 영업이익 추이', bars:[], lines: DRV_PEER.map(([s, nm, c, w]) => ({k:'o' + s, nm, c, w, ax:'y', f:'w'})), now:[['oSY', 'w', '삼양 '], ['oTO', 'w', '도요 ']]},
+      {title:'경쟁사와 OPM 추이', bars:[], pctL:true, lines: DRV_PEER.map(([s, nm, c, w]) => ({k:'m' + s, nm, c, w, ax:'y'})), now:[['mSY', 'pp', '삼양 '], ['mTO', 'pp', '도요 ']]}
+    ],
+    raw: [
+      ['손익', [['매출액', 'rev', 'm'], ['YoY', 'revY', 'p', 1], ['매출총이익', 'gp', 'm'], ['GPM', 'gpm', 'pp', 1], ['영업이익', 'op', 'm'], ['YoY', 'opY', 'p', 1], ['OPM', 'opm', 'pp', 1]]],
+      ['제품별 매출', [['라면 수출', 'exp', 'm'], ['YoY', 'expY', 'p', 1], ['수출 비중', 'expSh', 'pp', 1], ['라면 내수', 'dom', 'm'], ['소스', 'sauce', 'm'], ['YoY', 'sauceY', 'p', 1], ['상품·기타', 'etc', 'm']]],
+      ['지역별 매출', [['대한민국', 'rKR', 'm'], ['미국', 'rUS', 'm'], ['중국', 'rCN', 'm'], ['유럽', 'rEU', 'm'], ['일본', 'rJP', 'm'], ['인도네시아', 'rID', 'm'], ['기타', 'rETC', 'm']]],
+      ['해외 라면 매출', [['삼양식품 라면 수출', 'cSY', 'm'], ['닛신 해외', 'cNI', 'm'], ['도요스이산 해외 라면', 'cTO', 'm'], ['농심 해외 법인', 'cNS', 'm']]],
+      ['해외 라면 영업이익', [['삼양식품 (전사)', 'oSY', 'm'], ['닛신 미국·중국', 'oNI', 'm'], ['도요스이산 해외 라면', 'oTO', 'm'], ['농심 해외 법인', 'oNS', 'm']]],
+      ['해외 라면 OPM', [['삼양식품 (전사)', 'mSY', 'pp'], ['닛신 미국·중국', 'mNI', 'pp'], ['도요스이산 해외 라면', 'mTO', 'pp'], ['농심 해외 법인', 'mNS', 'pp']]]
+    ]
   }];
   let drvSel = null, drvCharts = [];
   const SIG = '<span class="sig"><span class="sl"><svg viewBox="-4 -4 128 148" width="11" height="13" aria-hidden="true"><path d="M10,60 A50,50 0 0 1 110,60 L110,120 A16.667,16.667 0 0 1 76.667,120 A16.667,16.667 0 0 1 43.333,120 A16.667,16.667 0 0 1 10,120 Z" fill="#F2F4F8"/><ellipse cx="40" cy="62" rx="7" ry="10" fill="#0D1117"/><line x1="87" y1="72" x2="102" y2="88" stroke="#FF8A3D" stroke-width="9" stroke-linecap="round"/><circle cx="77" cy="61" r="15" fill="#0D1117" stroke="#FF8A3D" stroke-width="6"/></svg></span>GhostResearch</span>';
   const WM = '<div class="wm">' + SIG.replace(/^<span class="sig">/, '').replace(/GhostResearch<\/span>$/, '') + '<b>GhostResearch</b></div>';
-  const lastIdx = a => { for (let i = a.length - 1; i >= 0; i--) if (a[i] != null) return i; return -1; };
+  const lastIdx = a => { if (!Array.isArray(a)) return -1; for (let i = a.length - 1; i >= 0; i--) if (a[i] != null) return i; return -1; };
   function dfmt(v, f){
     if (v == null || !isFinite(v)) return '–';
     if (f === 'p') return sgn(v) + Math.abs(v).toFixed(1) + '%';
     if (f === 'pp') return v.toFixed(1) + '%';
     if (f === 'mB') return (v < 0 ? '−$' : '$') + (Math.abs(v) / 1000).toFixed(1) + 'B';
+    if (f === 'B') return (v < 0 ? '−$' : '$') + Math.abs(v).toFixed(1) + 'B';
     if (f === 'b') return '$' + v.toFixed(0) + 'B';
     if (f === 'b1') return v.toFixed(1);
     if (f === 'eok') return v.toLocaleString('ko-KR') + '억';
+    if (f === 'w') return (v < 0 ? '−' : '') + Math.abs(Math.round(v)).toLocaleString('ko-KR') + '억';
     if (f === 'm') return (v < 0 ? '−' : '') + Math.abs(Math.round(v)).toLocaleString('en-US');
     return v.toLocaleString('ko-KR');
   }
   const dcls = (v, f) => (f === 'p' && v != null) ? (v > 0 ? 'pos' : v < 0 ? 'neg' : '') : (v != null && v < 0 ? 'neg' : '');
+  const valCls = (v, f) => f === 'p' ? (v >= 0 ? 'cu' : 'cd') : ((f === 'mB' || f === 'w') && v < 0 ? 'cd' : '');
   function renderDrvList(){
     document.getElementById('drvList').innerHTML = DRIVERS.map(c => {
       const ini = esc(c.name.charAt(0)), li = lastIdx(c.d.rev);
       return `<button type="button" class="drv-co" data-t="${c.t}">
-        <div class="h"><div class="lg">${logoHTML(c, ini)}</div><div><b>${esc(c.name)}</b><small>${c.t}</small></div><span class="chip">${c.d.q[li]}</span></div>
-        <div class="m">${c.hl.slice(0, 3).map(([nm, k, f]) => { const i = lastIdx(c.d[k]); return `<div><span>${nm}</span><b class="${f === 'p' ? (c.d[k][i] >= 0 ? 'cu' : 'cd') : ''}">${dfmt(c.d[k][i], f)}</b></div>`; }).join('')}</div>
+        <div class="h"><div class="lg">${logoHTML(c, ini)}</div><div><b>${esc(c.name)}</b><small>${c.code}</small></div><span class="chip">${c.d.q[li]}</span></div>
+        <div class="m">${c.hl.slice(0, 3).map(([nm, k, f]) => { const i = lastIdx(c.d[k]); return `<div><span>${nm}</span><b class="${valCls(c.d[k][i], f)}">${dfmt(c.d[k][i], f)}</b></div>`; }).join('')}</div>
       </button>`;
     }).join('');
   }
+  const TICK = {font:{size:10}, color:'#9AA3B2'};
+  const TIP = {backgroundColor:'#0D1117', padding:9, boxWidth:8, boxHeight:8};
+  const tipVal = (v, f) => f === 'p' ? v.toFixed(1) + '%' : f ? dfmt(v, f) : v.toLocaleString('ko-KR');
+  // 막대 위에 값을 적는다 (CAPA)
+  const barLabels = {id:'barLabels', afterDatasetsDraw(ch, a, o){
+    if (!o || !o.on) return;
+    const {ctx} = ch, meta = ch.getDatasetMeta(0);
+    ctx.save(); ctx.font = "700 12px Pretendard, 'Noto Sans KR', sans-serif"; ctx.fillStyle = '#0D1117'; ctx.textAlign = 'center';
+    meta.data.forEach((b, i) => { const r = ch.data.datasets[0].data[i]; const v = Array.isArray(r) ? r[1] - r[0] : r; ctx.fillText(v.toFixed(1), b.x, Math.min(b.y, b.base) - 6); });
+    ctx.restore();
+  }};
   function drvChart(c, spec, el){
-    const d = c.d, from = spec.from ? d.q.indexOf(spec.from) : 0, L = d.q.slice(from);
+    const d = c.d;
+    if (spec.kind === 'waterfall'){
+      const items = d[spec.k], labels = [], data = [], col = [], notes = [];
+      let acc = 0;
+      items.forEach(([nm, v, note]) => {
+        const m = /1H(\d\d)\s*Completed/i.exec(note || ''), yr = m ? 2000 + +m[1] : null, plan = yr && yr > 2026;
+        labels.push((spec.names[nm] || nm) + (plan ? ` ('${m[1]})` : '')); data.push([acc, acc + v]); acc += v;
+        col.push(plan ? '#FF8A3D' : '#9AA3B2'); notes.push(note);
+      });
+      labels.push('합계'); data.push([0, acc]); col.push('#0D1117'); notes.push('');
+      return new Chart(el, {type:'bar', data:{labels, datasets:[{data, backgroundColor:col, borderRadius:4, maxBarThickness:56}]},
+        plugins:[barLabels],
+        options:{responsive:true, maintainAspectRatio:false, animation:false, layout:{padding:{top:18}},
+          plugins:{legend:{display:false}, barLabels:{on:true}, tooltip:{...TIP, displayColors:false,
+            callbacks:{label: x => { const r = x.raw; return ` ${(r[1] - r[0]).toFixed(1)}${spec.unit}${notes[x.dataIndex] ? ' · ' + notes[x.dataIndex] : ''}`; }}}},
+          scales:{x:{grid:{display:false}, ticks:{...TICK, maxRotation:0, autoSkip:false}},
+            y:{beginAtZero:true, grid:{color:'rgba(13,17,23,0.05)'}, border:{display:false}, ticks:TICK}}}});
+    }
+    const from = spec.from ? d.q.indexOf(spec.from) : 0, L = d.q.slice(from);
+    if (spec.kind === 'group'){
+      const n = L.length, shade = i => { const t = n > 1 ? i / (n - 1) : 1; const g = Math.round(214 - t * 201); return i === n - 1 ? '#0D1117' : `rgb(${g},${g + 4},${g + 9})`; };
+      const ds = L.map((q, i) => ({label:q, data: spec.cats.map(([, k]) => d[k][from + i]), backgroundColor: shade(i), borderRadius:3, maxBarThickness:14}));
+      return new Chart(el, {type:'bar', data:{labels: spec.cats.map(x => x[0]), datasets:ds},
+        options:{responsive:true, maintainAspectRatio:false, animation:false, interaction:{mode:'index', intersect:false},
+          plugins:{legend:{display:false}, tooltip:{...TIP, callbacks:{label: x => x.parsed.y == null ? null : ` ${x.dataset.label}  ${dfmt(x.parsed.y, spec.f)}`}}},
+          scales:{x:{grid:{display:false}, ticks:{...TICK, maxRotation:0}}, y:{grid:{color:'rgba(13,17,23,0.05)'}, border:{display:false}, ticks:TICK}}}});
+    }
     const pick = (k, div) => d[k].slice(from).map(v => v == null ? null : (div ? v / div : v));
     const n = L.length, ds = [];
     spec.bars.forEach(b => {
       const data = pick(b.k, b.div);
       const bg = b.sign ? data.map(v => v != null && v < 0 ? '#2563D9' : '#0D1117')
         : b.c ? b.c : data.map((v, i) => i === n - 1 ? '#0D1117' : '#C9CED6');
-      ds.push({type:'bar', label:b.nm, data, backgroundColor:bg, borderRadius:4, maxBarThickness:34, yAxisID:'y', stack: spec.stack ? 's' : undefined, order:2, _f:b.div ? 'B' : null});
+      ds.push({type:'bar', label:b.nm, data, backgroundColor:bg, borderRadius:4, maxBarThickness:34, yAxisID:'y', stack: spec.stack ? 's' : undefined, order:2, _f: b.f || (b.div ? 'B' : 'n')});
     });
-    const pctR = spec.lines.some(l => !l.ax && !l.r2);
     spec.lines.forEach(l => {
-      ds.push({type:'line', label:l.nm, data:pick(l.k, l.div), borderColor:l.c, backgroundColor:l.c, borderWidth:2, borderDash:l.dash ? [5, 4] : undefined,
-        pointRadius:2.5, pointHoverRadius:4, tension:0.25, spanGaps:true, yAxisID:l.ax || 'y1', order:1, _f:l.div ? 'B' : (l.r2 ? 'eok' : 'p')});
+      ds.push({type:'line', label:l.nm, data:pick(l.k, l.div), borderColor:l.c, backgroundColor: l.fill ? 'rgba(255,138,61,0.10)' : l.c, fill: !!l.fill,
+        borderWidth: l.w || 2, borderDash:l.dash ? [5, 4] : undefined,
+        pointRadius: (l.w || 2) > 2 ? 3 : 2.5, pointBackgroundColor:l.c, pointHoverRadius:4, tension:0.25, spanGaps:true, yAxisID:l.ax || 'y1', order:1,
+        _f: l.f || (l.div ? 'B' : 'p')});
     });
-    const tick = {font:{size:10}, color:'#9AA3B2'};
+    const useY1 = ds.some(x => x.yAxisID === 'y1'), r2 = spec.lines.some(l => l.r2);
     return new Chart(el, {data:{labels:L, datasets:ds},
       options:{responsive:true, maintainAspectRatio:false, animation:false, interaction:{mode:'index', intersect:false},
-        plugins:{legend:{display:false}, tooltip:{backgroundColor:'#0D1117', padding:9, boxWidth:8, boxHeight:8,
-          callbacks:{label: x => { const v = x.parsed.y; if (v == null) return null; const f = x.dataset._f;
-            return ` ${x.dataset.label}  ${f === 'B' ? (v < 0 ? '−$' : '$') + Math.abs(v).toFixed(1) + 'B' : f === 'p' ? v.toFixed(1) + '%' : f === 'eok' ? v.toLocaleString('ko-KR') + '억' : v.toLocaleString('ko-KR')}`; }}}},
-        scales:{x:{grid:{display:false}, ticks:{...tick, maxRotation:0, autoSkip:true, autoSkipPadding:6}, stacked:!!spec.stack},
-          y:{position:'left', stacked:!!spec.stack, grid:{color:'rgba(13,17,23,0.05)'}, border:{display:false}, ticks:tick},
-          y1:{position:'right', display:pctR || spec.lines.some(l => l.r2), grid:{display:false}, border:{display:false},
-            ticks:{...tick, callback: v => spec.lines.some(l => l.r2) ? v.toLocaleString('ko-KR') : v + '%'}}}}});
+        plugins:{legend:{display:false}, tooltip:{...TIP, callbacks:{label: x => x.parsed.y == null ? null : ` ${x.dataset.label}  ${tipVal(x.parsed.y, x.dataset._f)}`}}},
+        scales:{x:{grid:{display:false}, ticks:{...TICK, maxRotation:0, autoSkip:true, autoSkipPadding:6}, stacked:!!spec.stack},
+          y:{position:'left', stacked:!!spec.stack, grid:{color:'rgba(13,17,23,0.05)'}, border:{display:false},
+            ticks:{...TICK, callback: v => spec.pctL ? v + '%' : v.toLocaleString('ko-KR')}},
+          y1:{position:'right', display:useY1, grid:{display:false}, border:{display:false},
+            ticks:{...TICK, callback: v => r2 ? v.toLocaleString('ko-KR') : v + '%'}}}}});
+  }
+  function chartLegend(c, sp){
+    const d = c.d;
+    if (sp.kind === 'waterfall') return `<span><i style="background:#9AA3B2"></i>가동</span><span><i style="background:#FF8A3D"></i>증설 예정</span><span><i style="background:#0D1117"></i>합계 (${sp.unit})</span>`;
+    if (sp.kind === 'group'){ const from = d.q.indexOf(sp.from), L = d.q.slice(from), n = L.length;
+      return L.map((q, i) => { const t = n > 1 ? i / (n - 1) : 1, g = Math.round(214 - t * 201); return `<span><i style="background:${i === n - 1 ? '#0D1117' : `rgb(${g},${g + 4},${g + 9})`}"></i>${q}</span>`; }).join(''); }
+    return sp.bars.map(b => `<span><i style="background:${b.c || (b.sign ? '#0D1117' : '#C9CED6')}"></i>${b.nm}</span>`).join('')
+      + sp.lines.map(l => `<span><i class="ln" style="background:${l.c}${(l.w || 2) > 2 ? ';height:4px' : ''}"></i>${l.nm}</span>`).join('');
+  }
+  function chartNow(c, sp){
+    const d = c.d;
+    if (sp.kind === 'waterfall'){ const tot = d[sp.k].reduce((a, x) => a + x[1], 0); return `합계 <b>${tot.toFixed(1)}${sp.unit}</b>`; }
+    const i0 = lastIdx(d[sp.now[0][0]]);
+    return `${d.q[i0]} · ` + sp.now.map(([k, f, pre]) => { const i = lastIdx(d[k]); return `${pre || ''}<b>${dfmt(d[k][i], f)}</b>`; }).join(' · ');
   }
   function renderDrv(t){
     const c = DRIVERS.find(x => x.t === t); drvSel = c ? t : null;
@@ -1712,22 +1795,17 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     list.style.display = 'none'; view.style.display = 'flex';
     const d = c.d, li = lastIdx(d.rev), ini = esc(c.name.charAt(0));
     const kpi = c.hl.map(([nm, k, f]) => { const i = lastIdx(d[k]); const pi = i - 1;
-      return `<div class="k"><span>${nm}</span><b class="${f === 'p' ? (d[k][i] >= 0 ? 'cu' : 'cd') : (f === 'mB' && d[k][i] < 0 ? 'cd' : '')}">${dfmt(d[k][i], f)}</b><small>${d.q[i] || ''}${pi >= 0 && d[k][pi] != null ? ' · 전분기 ' + dfmt(d[k][pi], f) : ''}</small></div>`; }).join('');
-    const charts = c.charts.map((sp, n) => {
-      const nowTxt = (sp.now || []).map(([k, f, pre]) => { const i = lastIdx(d[k]); return `${pre || ''}<b>${dfmt(d[k][i], f)}</b>`; }).join(' · ');
-      const lg = sp.bars.map(b => `<span><i style="background:${b.c || (b.sign ? '#0D1117' : '#C9CED6')}"></i>${b.nm}</span>`).join('')
-        + sp.lines.map(l => `<span><i class="ln" style="background:${l.c}"></i>${l.nm}</span>`).join('');
-      return `<section class="drv-c${sp.full ? ' full' : ''}"><div class="hd"><h3>${sp.title}</h3><span class="now">${d.q[lastIdx(d[sp.now[0][0]])]} · ${nowTxt}</span></div>
-        <div class="lg3">${lg}</div><div class="cv"><canvas id="drvc${n}"></canvas>${WM}</div></section>`;
-    }).join('');
+      return `<div class="k"><span>${nm}</span><b class="${valCls(d[k][i], f)}">${dfmt(d[k][i], f)}</b><small>${d.q[i] || ''}${pi >= 0 && d[k][pi] != null ? ' · 전분기 ' + dfmt(d[k][pi], f) : ''}</small></div>`; }).join('');
+    const charts = c.charts.map((sp, n) => `<section class="drv-c${sp.full ? ' full' : ''}"><div class="hd"><h3>${sp.title}</h3><span class="now">${chartNow(c, sp)}</span></div>
+        <div class="lg3">${chartLegend(c, sp)}</div><div class="cv"><canvas id="drvc${n}"></canvas>${WM}</div></section>`).join('');
     const head = d.q.map((q, i) => `<th class="${i === li ? 'last' : ''}">${q}</th>`).join('');
     const body = c.raw.map(([sec, rows]) => `<tr class="sec"><td>${sec}</td>${d.q.map(() => '<td></td>').join('')}</tr>`
       + rows.map(([nm, k, f, sub]) => `<tr><td class="${sub ? 'sub' : ''}">${nm}</td>${d[k].map((v, i) => `<td class="${dcls(v, f)}${i === li ? ' last' : ''}">${dfmt(v, f)}</td>`).join('')}</tr>`).join('')).join('');
-    view.innerHTML = `<div class="drv-hd"><div class="lg">${logoHTML(c, ini)}</div><h2>${esc(c.name)}<small>${c.t}</small></h2>
+    view.innerHTML = `<div class="drv-hd"><div class="lg">${logoHTML(c, ini)}</div><h2>${esc(c.name)}<small>${c.code}</small></h2>
         <div class="r"><span class="chip">${d.q[li]} 실적 기준</span><button type="button" class="btn" id="drvBack">기업 목록</button></div></div>
       <div class="drv-kpi">${kpi}</div>
       <div class="drv-grid">${charts}</div>
-      <section class="drv-raw"><div class="hd"><h3>RAW DATA</h3><span class="chip">$M</span></div>
+      <section class="drv-raw"><div class="hd"><h3>RAW DATA</h3><span class="chip">${c.unit}</span></div>
         <div class="sc"><table class="drt"><thead><tr><th>항목</th>${head}</tr></thead><tbody>${body}</tbody></table></div>${WM}</section>`;
     document.getElementById('drvBack').addEventListener('click', () => renderDrv(null));
     const sc = view.querySelector('.drv-raw .sc'); sc.scrollLeft = sc.scrollWidth;
