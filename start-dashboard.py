@@ -6008,17 +6008,22 @@ def fetch_fnguide_consensus(code, tries=2):
         if not m:
             continue
         j = json.loads(m.group(1))
-        nm = {h.get('ID'): h.get('NM', '') for h in j.get('header') or []}
-        try:
-            mult = float(str(nm.get('VAL1', '')).rstrip('x'))
-        except ValueError:
+        # 밴드 배수 중 가장 큰 선을 쓴다 (맨 아래 선이 0.00x 인 종목이 있고, 큰 배수일수록 반올림 오차가 작다)
+        cols = []
+        for h in j.get('header') or []:
+            if str(h.get('ID', '')).startswith('VAL'):
+                try:
+                    cols.append((float(str(h.get('NM', '')).rstrip('x')), h['ID']))
+                except ValueError:
+                    pass
+        cols = [c for c in cols if c[0] > 0]
+        if not cols:
             continue
-        if not mult:
-            continue
+        mult, col = max(cols)
         pts = {}
         for row in j.get('data') or []:
-            if row.get('VAL1') is not None and row.get('TRD_DT'):
-                pts[row['TRD_DT'][:7]] = row['VAL1'] / mult
+            if row.get(col) is not None and row.get('TRD_DT'):
+                pts[row['TRD_DT'][:7]] = row[col] / mult
         if not pts:
             continue
         this_year = datetime.date.today().year
@@ -6156,17 +6161,16 @@ if __name__ == '__main__':
         sys.exit(0)
     elif '--test-fnguide' in sys.argv:
         os.chdir(os.path.dirname(os.path.abspath(__file__)))
-        try:
-            html = _fnguide_page('005930')
-            i = _FNGUIDE_URL_OK['i']
-            print(f"  사용한 주소: {_FNGUIDE_URLS[i].format(code='005930') if i is not None else '없음 (모든 형식 실패)'} · {len(html)}자")
-            print(f"  snpBandChartPER 있음: {'snpBandChartPER' in html} · 제목: "
-                  f"{(re.search(r'<title>(.*?)</title>', html, re.S) or [None, '?'])[1].strip()[:80]}")
-            _safe_write_text(os.path.join(_SCRIPT_DIR, 'fnguide_test.html'), html)
-            print("  받은 화면을 fnguide_test.html 로 저장했어요.")
-            print(f"  계산 결과: {fetch_fnguide_consensus('005930')}")
-        except Exception as e:
-            print(f"  실패: {e!r}")
+        for code in ('005930', '000660', '329180'):
+            try:
+                html = _fnguide_page(code)
+                _safe_write_text(os.path.join(_SCRIPT_DIR, f'fnguide_{code}.html'), html)
+                cons = fetch_fnguide_consensus(code)
+                calc = ', '.join(f"{y}: {d.get('eps')}" for y, d in cons.items()) or '없음'
+                print(f"  {code}: {len(html)}자 · 밴드 {'snpBandChartPER' in html} · 계산 {calc} → fnguide_{code}.html 저장")
+            except Exception as e:
+                print(f"  {code}: 실패 {e!r}")
+            time.sleep(0.6)
         try:
             input('\n  Enter를 누르면 창이 닫힙니다...')
         except Exception:
