@@ -166,6 +166,56 @@ button{font-family:inherit}
 .vt .na{color:#B7BDC7;font-weight:600}
 .vt .tag{font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px}
 @media(max-width:1100px){.vmk{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* 주가 Driver */
+.drv-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px}
+.drv-co{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:18px 20px;display:flex;flex-direction:column;gap:14px;cursor:pointer;text-align:left;font:inherit;color:inherit;transition:border-color .15s,transform .15s}
+.drv-co:hover{border-color:var(--ink);transform:translateY(-1px)}
+.drv-co .h{display:flex;align-items:center;gap:12px}
+.drv-co .h b{display:block;font-size:17px;font-weight:800}
+.drv-co .h small{font-size:12px;color:var(--text3);font-weight:600}
+.drv-co .h .chip{margin-left:auto}
+.drv-co .m{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.drv-co .m div{background:#F6F7F9;border-radius:10px;padding:8px 10px;min-width:0}
+.drv-co .m span{display:block;font-size:11px;color:var(--text2);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.drv-co .m b{font-size:15px;font-weight:800;white-space:nowrap}
+.drv-hd{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.drv-hd .lg{width:52px;height:52px}
+.drv-hd h2{font-size:24px;font-weight:800;letter-spacing:-.01em}
+.drv-hd h2 small{font-size:14px;color:var(--text3);font-weight:700;margin-left:6px}
+.drv-hd .r{margin-left:auto;display:flex;gap:8px;align-items:center}
+.drv-kpi{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px}
+.drv-kpi .k{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:14px 16px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.drv-kpi .k span{font-size:12px;color:var(--text2);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.drv-kpi .k b{font-size:21px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+.drv-kpi .k small{font-size:11px;color:var(--text3);font-weight:600;white-space:nowrap}
+.drv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.drv-c{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:16px 20px 12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.drv-c.full{grid-column:1/-1}
+.drv-c .hd{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.drv-c h3{font-size:16px;font-weight:800}
+.drv-c .now{font-size:13px;font-weight:700;color:var(--text2);white-space:nowrap}
+.drv-c .now b{color:var(--ink);font-weight:800}
+.drv-c .lg3{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;font-weight:700;color:var(--text2)}
+.drv-c .lg3 i{display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.drv-c .lg3 i.ln{height:3px;border-radius:2px;vertical-align:2px}
+.drv-c .cv{position:relative;height:250px}
+.drv-raw{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
+.drv-raw .hd{padding:16px 20px 12px;display:flex;justify-content:space-between;align-items:center}
+.drv-raw h3{font-size:16px;font-weight:800}
+.drv-raw .sc{overflow-x:auto}
+.drt{border-collapse:separate;border-spacing:0;font-size:12.5px;width:max-content;min-width:100%}
+.drt th,.drt td{padding:7px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line2)}
+.drt thead th{font-size:12px;color:var(--text2);font-weight:700;background:#F6F7F9;position:sticky;top:0}
+.drt th:first-child,.drt td:first-child{position:sticky;left:0;background:#fff;text-align:left;z-index:1;font-weight:700;min-width:170px;box-shadow:1px 0 0 var(--line2)}
+.drt thead th:first-child{background:#F6F7F9;z-index:2}
+.drt tr.sec td{background:#FAFBFC;font-weight:800;color:var(--ink);font-size:12px}
+.drt tr.sec td:first-child{background:#FAFBFC}
+.drt td.sub{color:var(--text2);font-weight:600;padding-left:22px}
+.drt td.last,.drt th.last{background:#FFF7F0}
+.drt td.neg{color:var(--down)}
+.drt td.pos{color:var(--up)}
+@media(max-width:1100px){.drv-kpi{grid-template-columns:repeat(4,minmax(0,1fr))}.drv-grid{grid-template-columns:1fr}}
+@media(max-width:600px){.drv-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* 히트맵 · RS */
 .sel{appearance:auto;font-family:inherit;font-size:13px;font-weight:700;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;padding:7px 10px;cursor:pointer}
 .ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -380,6 +430,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     <button type="button" role="tab" data-tab="coverage">커버리지</button>
     <button type="button" role="tab" data-tab="macro">매크로</button>
     <button type="button" role="tab" data-tab="val">밸류에이션</button>
+    <button type="button" role="tab" data-tab="drv">주가 Driver</button>
     <button type="button" role="tab" data-tab="hm">히트맵</button>
     <button type="button" role="tab" data-tab="rs">RS</button>
   </nav>
@@ -494,6 +545,12 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
         <button type="button" data-r="UW">Underweight</button>
       </div></div>
     <div class="tbl" id="valTbl"></div>
+  </main>
+
+  <main class="pane" id="tab-drv">
+    <section class="title"><h1>주가 Driver</h1></section>
+    <div id="drvList" class="drv-list"></div>
+    <div id="drvView" style="display:none;flex-direction:column;gap:22px"></div>
   </main>
 
   <main class="pane" id="tab-hm">
@@ -1140,6 +1197,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     if (name === 'macro') loadMacro();
     if (name === 'val') loadVal();
     if (name === 'hm') loadHm();
+    if (name === 'drv') loadDrv();
     if (name === 'rs') loadRs();
     try { history.replaceState(null, '', '#' + name); } catch(e) {}
   }
@@ -1559,6 +1617,114 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     renderValTbl();
   }, true);
   bindOpen('valTbl');
+
+  // ---------- 주가 Driver ----------
+  // 단위: 금액 $M, RPO $B, 월간 토큰 T(조), API 토큰 억/분, MAU 백만
+  const DRIVERS = [{
+    t:'GOOG', name:'Alphabet', domain:'google.com',
+    d: {"q":["2Q22","3Q22","4Q22","1Q23","2Q23","3Q23","4Q23","1Q24","2Q24","3Q24","4Q24","1Q25","2Q25","3Q25","4Q25","1Q26","2Q26","3Q26"],"rev":[69685,69092,76048,69787,74604,76693,86310,80539,84742,88268,96469,90234,96428,102346,113828,109896,119796,127577],"op":[19453,17135,18160,17415,21838,21343,23697,25472,27425,28521,30972,30606,31271,31228,35934,39696,40770,40576],"search":[40689,39539,42604,40359,42628,44026,48020,46156,48509,49385,54034,50702,54190,56567,63073,60399,63271,63350],"yt":[7340,7071,7963,6693,7665,7952,9200,8090,8663,8921,10473,8927,9796,10261,11383,9883,11055,11207],"network":[8259,7872,8475,7496,7850,7669,8297,7413,7444,7548,7954,7256,7354,7354,7828,6971,7303,7455],"subs":[6553,6895,8796,7413,8142,8339,10794,8739,9312,10656,11633,10379,11203,12870,13758,12384,12911,14289],"cloud":[6276,6868,7315,7454,8031,8411,9192,9574,10347,11353,11955,12260,13624,15157,17664,20028,24768,30709],"svcOp":[21621,18883,20222,21737,23454,23937,26730,27897,29674,30856,32836,32682,33063,33527,40132,40589,39544,39157],"cloudOp":[-590,-440,-186,191,395,266,864,900,1172,1947,2093,2177,2826,3594,5313,6598,8814,11121],"ocf":[19422,23353,23614,23509,28666,30656,18915,28848,26640,30698,39113,36150,27747,48414,52402,42790,39069,42290],"capex":[6828,7276,7595,6289,6888,8055,11019,12012,13186,13061,14276,17197,22466,23953,27851,35674,45439,51355],"fcf":[12594,16077,16019,17220,21778,22601,7896,16836,13454,17637,24837,18953,5281,24461,24551,7116,-6370,-9065],"rpo":[51.2,52.4,64.3,61.7,60.6,64.9,74.1,72.5,78.8,86.8,93.2,92.4,108.2,157.7,242.8,460,514,561],"tok":[null,null,null,null,null,null,null,10,90,160,300,480,980,1300,null,null,3200,null],"api":[null,null,null,null,null,null,null,null,null,null,null,null,null,80.0,100.0,160.0,220.0,320.0],"mau":[null,null,null,null,null,null,null,null,null,90,350,400,450,650,750,1050,950,1000],"revY":[null,null,null,null,7.1,11.0,13.5,15.4,13.6,15.1,11.8,12.0,13.8,15.9,18.0,21.8,24.2,24.7],"opY":[null,null,null,null,12.3,24.6,30.5,46.3,25.6,33.6,30.7,20.2,14.0,9.5,16.0,29.7,30.4,29.9],"opm":[27.9,24.8,23.9,25.0,29.3,27.8,27.5,31.6,32.4,32.3,32.1,33.9,32.4,30.5,31.6,36.1,34.0,31.8],"cloudY":[null,null,null,null,28.0,22.5,25.7,28.4,28.8,35.0,30.1,28.1,31.7,33.5,47.8,63.4,81.8,102.6],"cloudOpm":[-9.4,-6.4,-2.5,2.6,4.9,3.2,9.4,9.4,11.3,17.1,17.5,17.8,20.7,23.7,30.1,32.9,35.6,36.2],"cloudSh":[-2.8,-2.4,-0.9,0.9,1.7,1.1,3.1,3.1,3.8,5.9,6.0,6.2,7.9,9.7,11.7,14.0,18.2,22.1],"rpoQ":[null,2.3,22.7,-4.0,-1.8,7.1,14.2,-2.2,8.7,10.2,7.4,-0.9,17.1,45.7,54.0,89.5,11.7,9.1],"rpoY":[null,null,null,null,18.4,23.9,15.2,17.5,30.0,33.7,25.8,27.4,37.3,81.7,160.5,397.8,375.0,255.7]},
+    hl: [['매출 YoY', 'revY', 'p'], ['영업이익 YoY', 'opY', 'p'], ['GCP YoY', 'cloudY', 'p'], ['GCP 이익 비중', 'cloudSh', 'pp'],
+         ['FCF', 'fcf', 'mB'], ['RPO', 'rpo', 'b'], ['API 토큰/분', 'api', 'eok']],
+    charts: [
+      {title:'매출액 성장률', bars:[{k:'rev', nm:'매출액 ($B)', div:1000, hi:true}], lines:[{k:'revY', nm:'YoY', c:'#FF8A3D'}], now:[['rev', 'mB'], ['revY', 'p']]},
+      {title:'영업이익 성장률', bars:[{k:'op', nm:'영업이익 ($B)', div:1000, hi:true}], lines:[{k:'opY', nm:'YoY', c:'#FF8A3D'}, {k:'opm', nm:'OPM', c:'#9AA3B2', dash:true}], now:[['op', 'mB'], ['opY', 'p']]},
+      {title:'GCP 성장률', bars:[{k:'cloud', nm:'GCP 매출 ($B)', div:1000, hi:true}], lines:[{k:'cloudY', nm:'YoY', c:'#FF8A3D'}], now:[['cloud', 'mB'], ['cloudY', 'p']]},
+      {title:'GCP 영업이익 기여비중', stack:true, bars:[{k:'svcOp', nm:'Services 영업이익 ($B)', div:1000, c:'#D5DAE1'}, {k:'cloudOp', nm:'Cloud 영업이익 ($B)', div:1000, c:'#FF8A3D'}],
+        lines:[{k:'cloudSh', nm:'Cloud 비중', c:'#0D1117'}], now:[['cloudOp', 'mB'], ['cloudSh', 'pp']]},
+      {title:'FCF 추이', bars:[{k:'fcf', nm:'FCF ($B)', div:1000, sign:true}],
+        lines:[{k:'ocf', nm:'영업현금흐름', c:'#9AA3B2', div:1000, ax:'y'}, {k:'capex', nm:'CAPEX', c:'#FF8A3D', div:1000, ax:'y'}], now:[['fcf', 'mB'], ['capex', 'mB', 'CAPEX ']]},
+      {title:'RPO 추이와 성장률', bars:[{k:'rpo', nm:'RPO ($B)', hi:true}], lines:[{k:'rpoY', nm:'YoY', c:'#FF8A3D'}, {k:'rpoQ', nm:'QoQ', c:'#2563D9'}], now:[['rpo', 'b'], ['rpoY', 'p']]},
+      {title:'Gemini 토큰 처리량', full:true, from:'1Q24', bars:[{k:'tok', nm:'월간 토큰 (조)', hi:true}], lines:[{k:'api', nm:'API 분당 토큰 (억)', c:'#FF8A3D', r2:true}], now:[['api', 'eok', 'API ']]}
+    ],
+    raw: [
+      ['손익', [['매출액', 'rev', 'm'], ['YoY', 'revY', 'p', 1], ['영업이익', 'op', 'm'], ['YoY', 'opY', 'p', 1], ['OPM', 'opm', 'pp', 1]]],
+      ['부문 매출', [['Google Search', 'search', 'm'], ['YouTube 광고', 'yt', 'm'], ['Google Network', 'network', 'm'], ['구독·플랫폼·기기', 'subs', 'm'], ['Google Cloud', 'cloud', 'm'], ['YoY', 'cloudY', 'p', 1]]],
+      ['부문 영업이익', [['Google Services', 'svcOp', 'm'], ['Google Cloud', 'cloudOp', 'm'], ['Cloud OPM', 'cloudOpm', 'pp', 1], ['Cloud 기여비중', 'cloudSh', 'pp', 1]]],
+      ['현금흐름', [['영업현금흐름', 'ocf', 'm'], ['CAPEX', 'capex', 'm'], ['FCF', 'fcf', 'm']]],
+      ['RPO ($B)', [['RPO', 'rpo', 'b1'], ['QoQ', 'rpoQ', 'p', 1], ['YoY', 'rpoY', 'p', 1]]],
+      ['Gemini', [['월간 토큰 처리량 (조)', 'tok', 'n'], ['API 분당 토큰 (억)', 'api', 'n'], ['MAU (백만)', 'mau', 'n']]]
+    ]
+  }];
+  let drvSel = null, drvCharts = [];
+  const lastIdx = a => { for (let i = a.length - 1; i >= 0; i--) if (a[i] != null) return i; return -1; };
+  function dfmt(v, f){
+    if (v == null || !isFinite(v)) return '–';
+    if (f === 'p') return sgn(v) + Math.abs(v).toFixed(1) + '%';
+    if (f === 'pp') return v.toFixed(1) + '%';
+    if (f === 'mB') return (v < 0 ? '−$' : '$') + (Math.abs(v) / 1000).toFixed(1) + 'B';
+    if (f === 'b') return '$' + v.toFixed(0) + 'B';
+    if (f === 'b1') return v.toFixed(1);
+    if (f === 'eok') return v.toLocaleString('ko-KR') + '억';
+    if (f === 'm') return (v < 0 ? '−' : '') + Math.abs(Math.round(v)).toLocaleString('en-US');
+    return v.toLocaleString('ko-KR');
+  }
+  const dcls = (v, f) => (f === 'p' && v != null) ? (v > 0 ? 'pos' : v < 0 ? 'neg' : '') : (v != null && v < 0 ? 'neg' : '');
+  function renderDrvList(){
+    document.getElementById('drvList').innerHTML = DRIVERS.map(c => {
+      const ini = esc(c.name.charAt(0)), li = lastIdx(c.d.rev);
+      return `<button type="button" class="drv-co" data-t="${c.t}">
+        <div class="h"><div class="lg">${logoHTML(c, ini)}</div><div><b>${esc(c.name)}</b><small>${c.t}</small></div><span class="chip">${c.d.q[li]}</span></div>
+        <div class="m">${c.hl.slice(0, 3).map(([nm, k, f]) => { const i = lastIdx(c.d[k]); return `<div><span>${nm}</span><b class="${f === 'p' ? (c.d[k][i] >= 0 ? 'cu' : 'cd') : ''}">${dfmt(c.d[k][i], f)}</b></div>`; }).join('')}</div>
+      </button>`;
+    }).join('');
+  }
+  function drvChart(c, spec, el){
+    const d = c.d, from = spec.from ? d.q.indexOf(spec.from) : 0, L = d.q.slice(from);
+    const pick = (k, div) => d[k].slice(from).map(v => v == null ? null : (div ? v / div : v));
+    const n = L.length, ds = [];
+    spec.bars.forEach(b => {
+      const data = pick(b.k, b.div);
+      const bg = b.sign ? data.map(v => v != null && v < 0 ? '#2563D9' : '#0D1117')
+        : b.c ? b.c : data.map((v, i) => i === n - 1 ? '#0D1117' : '#C9CED6');
+      ds.push({type:'bar', label:b.nm, data, backgroundColor:bg, borderRadius:4, maxBarThickness:34, yAxisID:'y', stack: spec.stack ? 's' : undefined, order:2, _f:b.div ? 'B' : null});
+    });
+    const pctR = spec.lines.some(l => !l.ax && !l.r2);
+    spec.lines.forEach(l => {
+      ds.push({type:'line', label:l.nm, data:pick(l.k, l.div), borderColor:l.c, backgroundColor:l.c, borderWidth:2, borderDash:l.dash ? [5, 4] : undefined,
+        pointRadius:2.5, pointHoverRadius:4, tension:0.25, spanGaps:true, yAxisID:l.ax || 'y1', order:1, _f:l.div ? 'B' : (l.r2 ? 'eok' : 'p')});
+    });
+    const tick = {font:{size:10}, color:'#9AA3B2'};
+    return new Chart(el, {data:{labels:L, datasets:ds},
+      options:{responsive:true, maintainAspectRatio:false, animation:false, interaction:{mode:'index', intersect:false},
+        plugins:{legend:{display:false}, tooltip:{backgroundColor:'#0D1117', padding:9, boxWidth:8, boxHeight:8,
+          callbacks:{label: x => { const v = x.parsed.y; if (v == null) return null; const f = x.dataset._f;
+            return ` ${x.dataset.label}  ${f === 'B' ? (v < 0 ? '−$' : '$') + Math.abs(v).toFixed(1) + 'B' : f === 'p' ? v.toFixed(1) + '%' : f === 'eok' ? v.toLocaleString('ko-KR') + '억' : v.toLocaleString('ko-KR')}`; }}}},
+        scales:{x:{grid:{display:false}, ticks:{...tick, maxRotation:0, autoSkip:true, autoSkipPadding:6}, stacked:!!spec.stack},
+          y:{position:'left', stacked:!!spec.stack, grid:{color:'rgba(13,17,23,0.05)'}, border:{display:false}, ticks:tick},
+          y1:{position:'right', display:pctR || spec.lines.some(l => l.r2), grid:{display:false}, border:{display:false},
+            ticks:{...tick, callback: v => spec.lines.some(l => l.r2) ? v.toLocaleString('ko-KR') : v + '%'}}}}});
+  }
+  function renderDrv(t){
+    const c = DRIVERS.find(x => x.t === t); drvSel = c ? t : null;
+    const list = document.getElementById('drvList'), view = document.getElementById('drvView');
+    drvCharts.forEach(ch => ch.destroy()); drvCharts = [];
+    if (!c){ list.style.display = ''; view.style.display = 'none'; renderDrvList(); return; }
+    list.style.display = 'none'; view.style.display = 'flex';
+    const d = c.d, li = lastIdx(d.rev), ini = esc(c.name.charAt(0));
+    const kpi = c.hl.map(([nm, k, f]) => { const i = lastIdx(d[k]); const pi = i - 1;
+      return `<div class="k"><span>${nm}</span><b class="${f === 'p' ? (d[k][i] >= 0 ? 'cu' : 'cd') : (f === 'mB' && d[k][i] < 0 ? 'cd' : '')}">${dfmt(d[k][i], f)}</b><small>${d.q[i] || ''}${pi >= 0 && d[k][pi] != null ? ' · 전분기 ' + dfmt(d[k][pi], f) : ''}</small></div>`; }).join('');
+    const charts = c.charts.map((sp, n) => {
+      const nowTxt = (sp.now || []).map(([k, f, pre]) => { const i = lastIdx(d[k]); return `${pre || ''}<b>${dfmt(d[k][i], f)}</b>`; }).join(' · ');
+      const lg = sp.bars.map(b => `<span><i style="background:${b.c || (b.sign ? '#0D1117' : '#C9CED6')}"></i>${b.nm}</span>`).join('')
+        + sp.lines.map(l => `<span><i class="ln" style="background:${l.c}"></i>${l.nm}</span>`).join('');
+      return `<section class="drv-c${sp.full ? ' full' : ''}"><div class="hd"><h3>${sp.title}</h3><span class="now">${d.q[lastIdx(d[sp.now[0][0]])]} · ${nowTxt}</span></div>
+        <div class="lg3">${lg}</div><div class="cv"><canvas id="drvc${n}"></canvas></div></section>`;
+    }).join('');
+    const head = d.q.map((q, i) => `<th class="${i === li ? 'last' : ''}">${q}</th>`).join('');
+    const body = c.raw.map(([sec, rows]) => `<tr class="sec"><td>${sec}</td>${d.q.map(() => '<td></td>').join('')}</tr>`
+      + rows.map(([nm, k, f, sub]) => `<tr><td class="${sub ? 'sub' : ''}">${nm}</td>${d[k].map((v, i) => `<td class="${dcls(v, f)}${i === li ? ' last' : ''}">${dfmt(v, f)}</td>`).join('')}</tr>`).join('')).join('');
+    view.innerHTML = `<div class="drv-hd"><div class="lg">${logoHTML(c, ini)}</div><h2>${esc(c.name)}<small>${c.t}</small></h2>
+        <div class="r"><span class="chip">${d.q[li]} 실적 기준</span><button type="button" class="btn" id="drvBack">기업 목록</button></div></div>
+      <div class="drv-kpi">${kpi}</div>
+      <div class="drv-grid">${charts}</div>
+      <section class="drv-raw"><div class="hd"><h3>RAW DATA</h3><span class="chip">$M</span></div>
+        <div class="sc"><table class="drt"><thead><tr><th>항목</th>${head}</tr></thead><tbody>${body}</tbody></table></div></section>`;
+    document.getElementById('drvBack').addEventListener('click', () => renderDrv(null));
+    const sc = view.querySelector('.drv-raw .sc'); sc.scrollLeft = sc.scrollWidth;
+    if (typeof Chart !== 'undefined') c.charts.forEach((sp, n) => drvCharts.push(drvChart(c, sp, document.getElementById('drvc' + n))));
+  }
+  document.getElementById('drvList').addEventListener('click', e => { const b = e.target.closest('.drv-co'); if (b){ renderDrv(b.dataset.t); window.scrollTo(0, 0); } });
+  function loadDrv(){ if (!drvSel) renderDrv(null); }
 
   // ---------- 히트맵 ----------
   let HM = null, hmLoaded = 0;
