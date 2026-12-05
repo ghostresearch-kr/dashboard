@@ -395,7 +395,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     <section class="title">
       <h1>매크로 지표</h1>
     </section>
-    <div class="bar-row"><h2>투자 심리 <span class="hint" style="font-size:12px;color:var(--text3);font-weight:600">· 카드를 누르면 큰 차트</span></h2>
+    <div class="bar-row"><h2>투자 심리</h2>
       <div class="seg" id="macSeg" role="group" aria-label="매크로 차트 기간">
         <button type="button" data-d="63">3개월</button>
         <button type="button" data-d="252" class="on">1년</button>
@@ -412,7 +412,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     <section class="title"><h1>밸류에이션</h1></section>
     <div class="bar-row"><h2>시장 밸류에이션</h2><span class="chip" id="valAsof">불러오는 중…</span></div>
     <section class="vmk" id="valIdx"></section>
-    <div class="bar-row"><h2>커버리지 컨센서스 PER <span class="hint" style="font-size:12px;color:var(--text3);font-weight:600">· 제목을 누르면 정렬 · 종목을 누르면 차트</span></h2>
+    <div class="bar-row"><h2>커버리지 컨센서스 PER</h2>
       <div class="seg" id="valSeg" role="group" aria-label="등급 선택">
         <button type="button" data-r="" class="on">전체</button>
         <button type="button" data-r="OW">Overweight</button>
@@ -420,7 +420,6 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
         <button type="button" data-r="UW">Underweight</button>
       </div></div>
     <div class="tbl" id="valTbl"></div>
-    <p class="note" id="valNote"></p>
   </main>
 
   <main class="pane" id="tab-coverage">
@@ -1342,7 +1341,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
       if (d.fper == null) kv.push(['선행 PER', '–']);
       const pts = dates.filter(x => VALH[x] && VALH[x][k] && VALH[x][k].per);
       const ch = pts.length >= 3 ? `<div class="vcv"><canvas data-vc="${k}"></canvas></div>`
-        : `<div class="wait">기록 시작 ${pts.length ? dateKo(pts[0]) : '오늘'} · 매일 쌓여서 추이 차트가 생겨요</div>`;
+        : '';
       return `<article class="vc"><div class="nm">${nm}</div>
         <div class="big"><span class="k">PER</span><span class="v">${d.per != null ? xf(d.per, 1) : '–'}</span><span class="x">배</span></div>
         <div class="kv">${kv.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>
@@ -1418,12 +1417,9 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     ]);
     if (VAL && VAL.asOf) {
       const d = VAL.asOf.slice(0, 16).replace('T', ' ');
-      document.getElementById('valAsof').textContent = `${d.slice(5, 7)}/${d.slice(8, 10)} ${d.slice(11)} 기준 · 가격은 최신 시세`;
+      document.getElementById('valAsof').textContent = `${d.slice(5, 7)}/${d.slice(8, 10)} ${d.slice(11)} 기준`;
     } else document.getElementById('valAsof').textContent = window.STATIC ? '데이터 준비 중' : '서버를 새 버전으로 다시 켰는지 확인해 주세요';
     renderValIdx(); renderValTbl();
-    document.getElementById('valNote').textContent =
-      `PER = 현재가 ÷ 해당 연도 컨센서스 EPS. 결산월이 1~5월인 종목은 전년도로 맞췄어요(예: 엔비디아 2028년 1월 결산 → ${yl2(VY + 1)}). ` +
-      `국내 종목 ${yl2(VY + 2)}는 무료로 공개된 컨센서스가 없어 비어 있어요. 셀에 마우스를 올리면 EPS·추정 기관 수가 보여요.`;
   }
   function yl2(y){ return String(y).slice(2) + 'E'; }
   document.getElementById('valSeg').addEventListener('click', e => {
