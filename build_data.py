@@ -168,9 +168,14 @@ def main():
     status['history'] = n
 
     # 6) 한국 증시 수급 지표 / 투자자별 매매동향 / 외국인 보유 비중
-    for name, fn, lim in (('kr-market', lambda: dash.fetch_kr_market_indicators(force=True), 300),
-                          ('kr-investor', lambda: dash.fetch_kr_investor_trend(force=True), 240),
-                          ('kr-foreign', lambda: dash.fetch_kr_foreign_ownership(force=True), 300)):
+    # 수급 지표(kr-market)는 금융투자협회가 해외 접속을 막아서 PC가 올린다 (start-dashboard.py --collect)
+    jobs = [('kr-investor', lambda: dash.fetch_kr_investor_trend(force=True), 240),
+            ('kr-foreign', lambda: dash.fetch_kr_foreign_ownership(force=True), 300)]
+    if os.environ.get('KR_MARKET_FROM_PC') != '1':
+        jobs.insert(0, ('kr-market', lambda: dash.fetch_kr_market_indicators(force=True), 300))
+    else:
+        status['kr-market'] = os.path.exists(os.path.join(DATA, 'kr-market.json'))
+    for name, fn, lim in jobs:
         res = step(name, fn, lim)
         ok = has_data(res)
         if ok:

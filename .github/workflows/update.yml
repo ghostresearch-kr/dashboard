@@ -11,7 +11,7 @@ on:
   workflow_dispatch:          # Actions 탭에서 'Run workflow' 버튼으로 바로 실행
   push:
     branches: [main]
-    paths: ['docs/index.html', 'build_data.py', 'start-dashboard.py']
+    paths: ['docs/index.html', 'build_data.py', 'start-dashboard.py', 'docs/data/kr-market.json']
 
 permissions:
   contents: write
@@ -31,6 +31,7 @@ jobs:
       PYTHONIOENCODING: utf-8
       PYTHONUTF8: '1'
       PYTHONUNBUFFERED: '1'
+      KR_MARKET_FROM_PC: '1'   # 수급 지표는 PC가 올림 (금투협 해외 차단)
     steps:
       - uses: actions/checkout@v4
 

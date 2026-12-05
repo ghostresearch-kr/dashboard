@@ -5590,13 +5590,155 @@ def collect_once(force=False):
     return ok
 
 
+# ===== 공개 사이트(GitHub Pages)로 수급 지표 보내기 =====
+# 금융투자협회 사이트는 해외(GitHub 서버)에서 막혀서, 코스피/코스닥 신용잔고가 들어간
+# 수급 지표(kr-market)만은 이 PC가 받아 저장소에 올린다. 나머지 자료는 GitHub가 직접 수집.
+# 설정: 이 폴더에 github_token.txt (GitHub 토큰 한 줄). 저장소 바꾸려면 SITE_REPO 수정.
+SITE_REPO = 'ghostresearch-kr/dashboard'
+SITE_PATH = 'docs/data/kr-market.json'
+_SITE_TOKEN_FILE = os.path.join(_SCRIPT_DIR, 'github_token.txt')
+
+
+def _site_token():
+    try:
+        with open(_SITE_TOKEN_FILE, encoding='utf-8-sig') as f:
+            tok = f.read().strip().strip('"').strip()
+        return tok or None
+    except OSError:
+        return None
+
+
+def _gh_api(method, url, token, body=None):
+    req = urllib.request.Request(url, method=method,
+                                 data=json.dumps(body).encode('utf-8') if body is not None else None)
+    req.add_header('Authorization', f'Bearer {token}')
+    req.add_header('Accept', 'application/vnd.github+json')
+    req.add_header('X-GitHub-Api-Version', '2022-11-28')
+    req.add_header('User-Agent', 'ghostresearch-dashboard')
+    if body is not None:
+        req.add_header('Content-Type', 'application/json')
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.loads(r.read().decode('utf-8') or '{}')
+
+
+def push_site_kr_market():
+    """수급 지표를 받아 공개 사이트 저장소의 docs/data/kr-market.json 으로 올린다.
+       반환 True = 올림(또는 바뀐 게 없음), False = 실패/설정 없음"""
+    global yahoo
+    import base64
+    token = _site_token()
+    if not token:
+        print(f"  [사이트] github_token.txt 없음 → 공개 사이트 전송 건너뜀")
+        return False
+    os.chdir(_SCRIPT_DIR)
+    try:
+        if _port_in_use(PORT):      # 서버가 켜져 있으면 서버에게 받아온다 (캐시 충돌 방지)
+            with urllib.request.urlopen(f'http://127.0.0.1:{PORT}/api/kr-market?force=1', timeout=300) as r:
+                data = json.loads(r.read().decode('utf-8'))
+        else:
+            if yahoo is None:
+                yahoo = YahooSession()
+            data = fetch_kr_market_indicators(force=True)
+    except Exception as e:
+        print(f"  [사이트] 수급 지표 수집 실패: {e}")
+        return False
+    rows = (data or {}).get('series') or []
+    last = rows[-1] if rows else {}
+    if not (last.get('deposit') and (last.get('credit_kospi') or last.get('credit_kosdaq'))):
+        print("  [사이트] 수급 지표가 비었거나 코스피/코스닥 신용잔고가 없음 → 전송 안 함")
+        return False
+    text = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
+    url = f'https://api.github.com/repos/{SITE_REPO}/contents/{SITE_PATH}'
+    for attempt in (1, 2):
+        sha, same = None, False
+        try:
+            cur = _gh_api('GET', url + '?ref=main', token)
+            sha = cur.get('sha')
+            old = base64.b64decode(cur.get('content', '')).decode('utf-8', 'replace')
+            same = old.strip() == text.strip()
+        except urllib.error.HTTPError as e:
+            if e.code == 401:
+                print("  [사이트] 토큰이 틀렸거나 만료됨 → github_token.txt 확인")
+                return False
+            if e.code != 404:
+                print(f"  [사이트] 기존 파일 확인 실패: HTTP {e.code}")
+                return False
+        except Exception as e:
+            print(f"  [사이트] GitHub 연결 실패: {e}")
+            return False
+        if same:
+            print(f"  [사이트] 수급 지표 변동 없음 (기준일 {data.get('asOf')})")
+            return True
+        body = {'message': f"수급 지표 업데이트 {last.get('date', '')} (PC)",
+                'content': base64.b64encode(text.encode('utf-8')).decode('ascii'),
+                'branch': 'main'}
+        if sha:
+            body['sha'] = sha
+        try:
+            _gh_api('PUT', url, token, body)
+            print(f"  [사이트] 수급 지표 전송 완료 · 최신 {last.get('date')} → 몇 분 뒤 사이트 반영")
+            return True
+        except urllib.error.HTTPError as e:
+            if e.code in (409, 422) and attempt == 1:
+                time.sleep(3)        # 그사이 GitHub 쪽 자동 업데이트가 커밋함 → 다시 시도
+                continue
+            msg = {401: '토큰이 틀렸거나 만료됨', 403: '토큰 권한 부족(Contents 쓰기 필요)',
+                   404: '저장소를 찾을 수 없음(토큰의 저장소 선택 확인)'}.get(e.code, '')
+            print(f"  [사이트] 전송 실패: HTTP {e.code} {msg}")
+            return False
+        except Exception as e:
+            print(f"  [사이트] 전송 실패: {e}")
+            return False
+    return False
+
+
 if __name__ == '__main__':
     if '--test-rs' in sys.argv:
         os.chdir(os.path.dirname(os.path.abspath(__file__)))
         yahoo = YahooSession()
         rs_selftest()
     elif '--collect' in sys.argv:
-        sys.exit(0 if collect_once(force='--force' in sys.argv) else 1)
+        ok = collect_once(force='--force' in sys.argv)
+        if _site_token():
+            try:
+                push_site_kr_market()
+            except Exception as e:
+                print(f"  [사이트] 전송 중 오류: {e}")
+        sys.exit(0 if ok else 1)
+    elif '--setup-site' in sys.argv:
+        # 처음 한 번: GitHub 토큰 저장 + 바로 전송 테스트
+        os.chdir(os.path.dirname(os.path.abspath(__file__)))
+        import getpass
+        print("\n  공개 사이트 전송 설정 (저장소: " + SITE_REPO + ")")
+        print("  GitHub에서 만든 토큰을 붙여넣고 Enter (붙여넣어도 화면에는 안 보이는 게 정상)")
+        try:
+            tok = getpass.getpass('  토큰: ').strip()
+        except Exception:
+            tok = input('  토큰: ').strip()
+        if tok:
+            _safe_write_text(_SITE_TOKEN_FILE, tok + '\n')
+            print("  → github_token.txt 저장 완료. 바로 전송해 봅니다...\n")
+            yahoo = None
+            ok = push_site_kr_market()
+            print("\n  ✓ 설정 완료! 이제 매일 19:30 수집 때 자동으로 전송됩니다." if ok
+                  else "\n  ✗ 전송 실패 — 위 메시지를 확인하세요.")
+        else:
+            print("  토큰이 비어 있어 취소했습니다.")
+        try:
+            input('\n  Enter를 누르면 창이 닫힙니다...')
+        except Exception:
+            pass
+        sys.exit(0)
+    elif '--push-site' in sys.argv:
+        os.chdir(os.path.dirname(os.path.abspath(__file__)))
+        yahoo = None
+        ok = push_site_kr_market()
+        if '--pause' in sys.argv:
+            try:
+                input('\n  Enter를 누르면 창이 닫힙니다...')
+            except Exception:
+                pass
+        sys.exit(0 if ok else 1)
     elif '--post-supply' in sys.argv:
         os.chdir(os.path.dirname(os.path.abspath(__file__)))
         if '--log' in sys.argv:
