@@ -3,7 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>GhostResearch · 한국 증시 수급 체크</title>
+<title>GhostResearch</title>
+<meta property="og:title" content="GhostResearch">
+<meta property="og:site_name" content="GhostResearch">
+<meta property="og:type" content="website">
+<meta name="twitter:title" content="GhostResearch">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-14 -10 148 148'%3E%3Ccircle cx='60' cy='64' r='74' fill='%230D1117'/%3E%3Cpath d='M10,60 A50,50 0 0 1 110,60 L110,120 A16.667,16.667 0 0 1 76.667,120 A16.667,16.667 0 0 1 43.333,120 A16.667,16.667 0 0 1 10,120 Z' fill='%23F2F4F8'/%3E%3Cellipse cx='40' cy='62' rx='7' ry='10' fill='%230D1117'/%3E%3Cline x1='87' y1='72' x2='102' y2='88' stroke='%23FF8A3D' stroke-width='9' stroke-linecap='round'/%3E%3Ccircle cx='77' cy='61' r='15' fill='%230D1117' stroke='%23FF8A3D' stroke-width='6'/%3E%3Cpolyline points='68,67 74,60 79,64 86,55' fill='none' stroke='%23FF8A3D' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <!--
   한국 증시 수급 체크 (GhostResearch)
@@ -173,18 +177,45 @@ button{font-family:inherit}
 #hmBox .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:14px;font-weight:600}
 .gtip{position:fixed;background:rgba(13,17,23,.94);border-radius:10px;padding:9px 12px;font-size:12px;color:#F2F4F8;pointer-events:none;display:none;z-index:1000;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.25);line-height:1.6}
 .gtip .s{color:#9AA3B2;font-size:11px}
-.rs-strip{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:16px 20px 10px}
-.rs-grid{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:16px;align-items:start}
-.rs-sec{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:14px 18px}
-.rs-sec .hd,.rs-tbl .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
-.rs-sec h3,.rs-tbl h3{font-size:16px;font-weight:800}
-.rs-sec .row{display:flex;align-items:center;gap:8px;padding:3px 4px;border-radius:8px;cursor:pointer}
-.rs-sec .row:hover,.rs-sec .row.on{background:#F3F4F7}
-.rs-sec .nm{width:84px;flex-shrink:0;font-size:13px;font-weight:600;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rs-sec .bar{flex:1;height:12px;background:#EEF0F3;border-radius:6px;overflow:hidden}
-.rs-sec .bar span{display:block;height:100%;border-radius:6px}
-.rs-sec .v{width:26px;text-align:right;font-size:13px;font-weight:800}
-.rs-sec .m{width:28px;text-align:right;font-size:12px;color:var(--text3);font-weight:600}
+.rs-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.rs-sum .c{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 20px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:6px;min-width:0;cursor:pointer;transition:border-color .15s}
+.rs-sum .c:hover{border-color:#C9CED6}
+.rs-sum .k{font-size:13px;font-weight:700;color:var(--text2)}
+.rs-sum .n{font-size:22px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rs-sum .s{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--text2)}
+.rs-sum .pill{font-size:13px;font-weight:800;padding:2px 9px;border-radius:999px}
+.rs-div{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:16px 20px 12px}
+.rs-div .hd,.rs-tbl .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.rs-div h3,.rs-tbl h3{font-size:16px;font-weight:800}
+.lg2{display:flex;gap:14px;font-size:12px;font-weight:700;color:var(--text2)}
+.lg2 i{display:inline-block;vertical-align:-1px;margin-right:5px}
+.lg2 i.b{width:16px;height:10px;border-radius:3px;background:linear-gradient(90deg,#3B6FE0,#E5484D)}
+.lg2 i.o{width:10px;height:10px;border-radius:50%;border:2px solid #0D1117;background:#fff}
+.dv{--nw:104px;--rw:46px;position:relative}
+.dv .ax,.dv .r{display:grid;grid-template-columns:var(--nw) minmax(0,1fr) var(--rw);column-gap:12px;align-items:center}
+.dv .ax{font-size:11px;font-weight:700;color:var(--text3);height:20px}
+.dv .ax .t{position:relative;height:100%}
+.dv .ax .t span{position:absolute;top:2px;white-space:nowrap}
+.dv .r{height:28px;border-radius:8px;cursor:pointer}
+.dv .r:hover{background:#F6F7F9}
+.dv .r.on{background:#EEF1F6}
+.dv .r .nm{font-size:13px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:6px}
+.dv .r .nm small{font-size:11px;color:var(--text3);font-weight:600;margin-left:4px}
+.dv .tr{position:relative;height:100%}
+.dv .tr .bg{position:absolute;left:0;right:0;top:50%;height:12px;margin-top:-6px;border-radius:6px;background:#F1F3F6}
+.dv .tr .bar{position:absolute;top:50%;height:12px;margin-top:-6px}
+.dv .tr .dot{position:absolute;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;border:2px solid #0D1117;background:#fff;z-index:2}
+.dv .r .v{font-size:15px;font-weight:800;text-align:right;padding-right:6px}
+.dv .mid{position:absolute;top:20px;bottom:0;width:0;border-left:1px solid #C3C8D1;z-index:1;pointer-events:none}
+.dv .ixl{position:absolute;top:20px;bottom:0;width:0;border-left:1px dashed #9AA3B2;z-index:1;pointer-events:none}
+.rt .g{display:inline-flex;align-items:center;gap:7px}
+.rt .g i{display:block;width:46px;height:6px;border-radius:3px;background:#EEF0F3;overflow:hidden}
+.rt .g i b{display:block;height:100%;border-radius:3px}
+.rt .g em{font-style:normal;font-weight:800;min-width:20px;text-align:right}
+.rt .hp{display:inline-block;min-width:32px;text-align:center;padding:3px 0;border-radius:7px;font-weight:800;font-size:12px}
+.rt th.srt{cursor:pointer;user-select:none}
+.rt th.srt.on{color:var(--ink)}
+@media(max-width:900px){.rs-sum{grid-template-columns:repeat(2,minmax(0,1fr))}.dv{--nw:84px;--rw:38px}}
 .rs-tbl{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
 .rs-tbl .hd{padding:14px 18px 0}
 .rs-tbl .inp{font-family:inherit;font-size:13px;border:1px solid var(--line);border-radius:10px;padding:7px 10px;width:150px}
@@ -202,7 +233,7 @@ button{font-family:inherit}
 .rs-pg{display:flex;justify-content:space-between;align-items:center;padding:10px 18px;border-top:1px solid var(--line2);font-size:12px;color:var(--text2);font-weight:600}
 .rs-pg button{font-family:inherit;font-size:12px;font-weight:700;border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 10px;cursor:pointer}
 .rs-pg button:disabled{opacity:.4;cursor:default}
-@media(max-width:1100px){.rs-grid{grid-template-columns:1fr}#hmBox{height:620px}}
+@media(max-width:1100px){#hmBox{height:620px}}
 @media(max-width:600px){.vmk{grid-template-columns:1fr}}
 @media(max-width:1100px){.macs,.macs.four{grid-template-columns:repeat(2,minmax(0,1fr))}.mac-top{grid-template-columns:1fr}}
 @media(max-width:600px){.macs,.macs.four{grid-template-columns:1fr}.fg-cmp{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -485,32 +516,30 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
 
   <main class="pane" id="tab-rs">
     <section class="title"><h1>상대강도 (RS)</h1></section>
-    <div class="bar-row"><h2>섹터 RS</h2>
+    <div class="bar-row"><h2>한국 증시</h2>
       <div class="ctl">
         <select class="sel" id="rsMarket"><option value="ALL">전체 시장</option><option value="KOSPI">KOSPI</option><option value="KOSDAQ">KOSDAQ</option></select>
         <select class="sel" id="rsMinCap"><option value="0">시총 전체</option><option value="1000">시총 1,000억 이상</option><option value="2000" selected>시총 2,000억 이상</option><option value="10000">시총 1조 이상</option><option value="50000">시총 5조 이상</option></select>
-        <select class="sel" id="rsSector"><option value="ALL">전체 섹터</option></select>
-        <select class="sel" id="rsSort"><option value="rs">RS 종합순</option><option value="rs1m">RS 1M순</option><option value="rs3m">RS 3M순</option><option value="rs12m">RS 12M순</option><option value="cap">시가총액순</option></select>
         <label class="chip" style="cursor:pointer;display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="rsMine" style="accent-color:#FF8A3D">커버리지만</label>
         <span class="chip" id="rsAsof">불러오는 중…</span>
       </div></div>
-    <div class="lgd">
-      <span><i style="background:#8DB0F2"></i>1~19</span><span><i style="background:#3B6FE0"></i>20~39</span><span><i style="background:#9AA3B2"></i>40~59</span><span><i style="background:#E5484D"></i>60~79</span><span><i style="background:#B4232D"></i>80~99</span>
-      <span class="r" id="rsCount"></span>
-    </div>
-    <section class="rs-strip"><div id="rsStrip"></div></section>
-    <div class="rs-grid">
-      <section class="rs-sec"><div class="hd"><h3>섹터</h3><span class="chip" id="rsSecCount"></span></div><div id="rsBars"></div></section>
-      <section class="rs-tbl">
-        <div class="hd"><h3>종목 RS 랭킹</h3>
-          <div class="ctl"><input class="inp" id="rsSearch" placeholder="종목명 / 코드">
-            <select class="sel" id="rsSize"><option value="20">20개씩</option><option value="50" selected>50개씩</option><option value="100">100개씩</option></select></div></div>
-        <div style="overflow-x:auto;margin-top:10px"><table class="rt"><thead><tr>
-          <th style="width:40px">#</th><th>종목</th><th>섹터</th><th>현재가</th><th>등락</th><th>RS</th><th>1M</th><th>3M</th><th>6M</th><th>12M</th><th style="text-align:center">12M 추이</th><th>시가총액</th>
-        </tr></thead><tbody id="rsBody"></tbody></table></div>
-        <div class="rs-pg" id="rsPager"></div>
-      </section>
-    </div>
+    <div class="rs-sum" id="rsSum"></div>
+    <section class="rs-div">
+      <div class="hd"><h3>섹터 강도</h3>
+        <div class="lg2"><span><i class="b"></i>종합</span><span><i class="o"></i>1개월</span></div></div>
+      <div id="rsDiv"></div>
+    </section>
+    <section class="rs-tbl">
+      <div class="hd"><h3 id="rsTblTitle">종목 랭킹</h3>
+        <div class="ctl">
+          <select class="sel" id="rsSector"><option value="ALL">전체 섹터</option></select>
+          <input class="inp" id="rsSearch" placeholder="종목명 / 코드">
+          <select class="sel" id="rsSize"><option value="20">20개씩</option><option value="50" selected>50개씩</option><option value="100">100개씩</option></select></div></div>
+      <div style="overflow-x:auto;margin-top:10px"><table class="rt"><thead><tr id="rsHead">
+        <th style="width:40px">#</th><th>종목</th><th>섹터</th><th>현재가</th><th>등락</th><th data-k="rs" class="srt">RS</th><th data-k="rs1m" class="srt">1M</th><th data-k="rs3m" class="srt">3M</th><th data-k="rs6m" class="srt">6M</th><th data-k="rs12m" class="srt">12M</th><th style="text-align:center">12M 추이</th><th data-k="cap" class="srt">시가총액</th>
+      </tr></thead><tbody id="rsBody"></tbody></table></div>
+      <div class="rs-pg" id="rsPager"></div>
+    </section>
   </main>
   <div class="gtip" id="gtip"></div>
 
@@ -1632,7 +1661,9 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
   // ---------- RS ----------
   let RS = null, rsLoaded = 0, rsPage = 1;
   function rsColor(v){ return v == null ? '#C3C8D1' : v >= 80 ? '#B4232D' : v >= 60 ? '#E5484D' : v >= 40 ? '#9AA3B2' : v >= 20 ? '#3B6FE0' : '#8DB0F2'; }
-  const rsCell = v => v == null ? '<td class="na">–</td>' : `<td style="color:${rsColor(v)};font-weight:800">${v}</td>`;
+  let RS_SORT = 'rs';
+  const rsCell = v => { if (v == null) return '<td class="na">–</td>'; const [bg, fg] = RS_TINT(v); return `<td><span class="hp" style="background:${bg};color:${fg}">${v}</span></td>`; };
+  const rsGauge = v => { if (v == null) return '<td class="na">–</td>'; const [, fg] = RS_TINT(v); return `<td><span class="g"><i><b style="width:${v}%;background:${fg}"></b></i><em style="color:${fg}">${v}</em></span></td>`; };
   function rsMed(a){ const b = a.slice().sort((x, y) => x - y), n = b.length; return n ? Math.round(n % 2 ? b[(n - 1) / 2] : (b[n / 2 - 1] + b[n / 2]) / 2) : null; }
   function covCodes(){ return new Set(COV.map(x => (String(x.t).match(/^(\d{6})\.(KS|KQ)$/i) || [])[1]).filter(Boolean)); }
   function rsSectors(){
@@ -1647,34 +1678,52 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     return Object.values(g).filter(a => a.count >= 2).map(a => ({name: a.name, count: a.count, market_cap: a.cap, rs: rsMed(a.rs), rs1m: a.rs1.length ? rsMed(a.rs1) : null}))
       .sort((a, b) => (b.rs || 0) - (a.rs || 0));
   }
+  // 강도 색: 진할수록 강하거나 약함, 50 근처는 회색
+  const RS_TINT = v => v == null ? ['#F1F3F6', '#9AA3B2'] : v >= 80 ? ['#FBE3E5', '#B4232D'] : v >= 60 ? ['#FDEEEF', '#D92D3A']
+    : v >= 40 ? ['#F1F3F6', '#4B5563'] : v >= 20 ? ['#E9F0FC', '#2563D9'] : ['#DCE7FB', '#1E40AF'];
   function renderRsSectors(){
     const secs = rsSectors(), cur = document.getElementById('rsSector').value;
-    document.getElementById('rsSecCount').textContent = `${secs.length}개`;
-    document.getElementById('rsBars').innerHTML = secs.map(x => `<div class="row${cur === x.name ? ' on' : ''}" data-sec="${esc(x.name)}">
-        <span class="nm">${esc(x.name)}</span><span class="bar"><span style="width:${Math.max(1, x.rs)}%;background:${rsColor(x.rs)}"></span></span>
-        <span class="v" style="color:${rsColor(x.rs)}">${x.rs}</span><span class="m">${x.rs1m == null ? '–' : x.rs1m}</span></div>`).join('') || '<div class="na">–</div>';
-    // 축 하나에 전 섹터 (라벨이 겹치면 층을 쌓는다)
-    const box = document.getElementById('rsStrip'), wPx = box.clientWidth || 1000, PAD = 40, LANE = 22;
-    const ends = [];
-    const placed = secs.map(x => ({...x, x: Math.max(1, Math.min(99, x.rs || 1))})).sort((a, b) => a.x - b.x).map(x => {
-      const w = (String(x.name).length * 12.5 + 30) / wPx * 100; let lane = 0;
-      while (ends[lane] != null && x.x - w / 2 < ends[lane]) lane++;
-      ends[lane] = x.x + w / 2 + 0.6; return {...x, lane};
-    });
-    const H = PAD + Math.max(1, ends.length) * LANE + 8;
-    const ix = (RS.indices || []).filter(i => i.rs != null).map(i => ({...i, x: Math.max(1, Math.min(99, i.rs))})).sort((a, b) => a.x - b.x)
-      .map((i, n, arr) => `<div style="position:absolute;left:${i.x}%;top:0;bottom:4px;border-left:1px dashed #9AA3B2;z-index:1">
-          <span style="position:absolute;top:${n > 0 && i.x - arr[n - 1].x < 12 ? 12 : -2}px;${i.x > 88 ? 'right' : 'left'}:3px;font-size:11px;color:var(--text2);font-weight:700;white-space:nowrap;background:#fff;padding:0 3px">${esc(i.name)} ${i.rs}</span></div>`).join('');
-    box.innerHTML = `<div style="position:relative;height:${H}px">${ix}
-      <div style="position:absolute;left:0;right:0;top:${PAD - 12}px;height:6px;border-radius:3px;background:linear-gradient(90deg,#8DB0F2 0%,#3B6FE0 20%,#9AA3B2 50%,#E5484D 78%,#B4232D 100%);opacity:.5"></div>
-      ${placed.map(x => `<div style="position:absolute;left:${x.x}%;top:${PAD - 15}px;transform:translateX(-50%);width:11px;height:11px;border-radius:50%;background:${rsColor(x.rs)};border:2px solid #fff;z-index:5"></div>
-        <div class="rs-pt" data-sec="${esc(x.name)}" style="position:absolute;left:${x.x}%;top:${PAD + x.lane * LANE}px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;cursor:pointer;z-index:${10 + x.lane}">
-          <span style="font-size:12px;font-weight:700;color:var(--text2);white-space:nowrap;background:#fff;padding:0 4px;border-radius:4px">${esc(x.name)} <b style="color:${rsColor(x.rs)}">${x.rs}</b></span></div>`).join('')}</div>`;
+    // 요약 카드
+    const best = secs[0], worst = secs[secs.length - 1];
+    const mom = secs.filter(x => x.rs1m != null).slice().sort((a, b) => b.rs1m - a.rs1m)[0];
+    const base = rsList(true), strong = base.filter(x => x.rs >= 80).length;
+    const pill = v => { const [bg, fg] = RS_TINT(v); return `<span class="pill" style="background:${bg};color:${fg}">${v == null ? '–' : v}</span>`; };
+    const card = (k, x, v, sub) => x ? `<div class="c" data-sec="${esc(x.name)}"><span class="k">${k}</span><span class="n">${esc(x.name)}</span><span class="s">${pill(v)}${sub}</span></div>` : '';
+    document.getElementById('rsSum').innerHTML =
+        card('가장 강한 섹터', best, best && best.rs, best ? `1개월 ${best.rs1m == null ? '–' : best.rs1m}` : '')
+      + card('1개월 가장 강한 섹터', mom, mom && mom.rs1m, mom ? `종합 ${mom.rs}` : '')
+      + card('가장 약한 섹터', worst, worst && worst.rs, worst ? `1개월 ${worst.rs1m == null ? '–' : worst.rs1m}` : '')
+      + `<div class="c" data-sort="rs"><span class="k">RS 80 이상</span><span class="n">${strong.toLocaleString()}종목</span><span class="s">${pill(80)}전체 ${base.length.toLocaleString()}종목 중 ${base.length ? Math.round(strong / base.length * 100) : 0}%</span></div>`;
+    // 섹터 강도: 50(시장 중앙)에서 좌우로 뻗는 막대 + 1개월 점
+    const pos = x => `calc(var(--nw) + 12px + (100% - var(--nw) - var(--rw) - 24px) * ${Math.max(1, Math.min(99, x)) / 100})`;
+    const ix = (RS.indices || []).filter(i => i.rs != null);
+    const rows = secs.map(x => {
+      const v = Math.max(1, Math.min(99, x.rs || 1)), lo = Math.min(50, v), w = Math.abs(v - 50), [, fg] = RS_TINT(v);
+      const col = v >= 80 ? '#B4232D' : v >= 60 ? '#E5484D' : v >= 50 ? '#F2A0A6' : v >= 40 ? '#8DB0F2' : v >= 20 ? '#3B6FE0' : '#1E40AF';
+      const rad = v >= 50 ? '0 6px 6px 0' : '6px 0 0 6px';
+      return `<div class="r${cur === x.name ? ' on' : ''}" data-sec="${esc(x.name)}" data-c="${x.count}" data-rs="${x.rs}" data-m="${x.rs1m == null ? '' : x.rs1m}">
+        <span class="nm">${esc(x.name)}<small>${x.count}</small></span>
+        <span class="tr"><span class="bg"></span><span class="bar" style="left:${lo}%;width:${Math.max(w, 0.6)}%;background:${col};border-radius:${rad}"></span>
+          ${x.rs1m == null ? '' : `<span class="dot" style="left:${Math.max(1, Math.min(99, x.rs1m))}%"></span>`}</span>
+        <span class="v" style="color:${fg}">${x.rs}</span></div>`;
+    }).join('');
+    const ixTop = ix.map((i, n) => `<span style="left:${i.rs}%;transform:translateX(${n ? '2px' : 'calc(-100% - 2px)'})">${esc(i.name)} ${i.rs}</span>`).join('');
+    document.getElementById('rsDiv').innerHTML = `<div class="dv">
+      <div class="ax"><span></span><span class="t"><span style="left:0">◀ 약함</span>${ixTop || '<span style="left:50%;transform:translateX(-50%)">50</span>'}<span style="right:0">강함 ▶</span></span><span></span></div>
+      ${ix.length ? ix.map(i => `<span class="ixl" style="left:${pos(i.rs)}"></span>`).join('') : `<span class="mid" style="left:${pos(50)}"></span>`}
+      ${rows || '<div class="na" style="padding:20px">–</div>'}</div>`;
+    const t = document.getElementById('rsTblTitle');
+    t.textContent = cur === 'ALL' ? '종목 랭킹' : `${cur} 종목 랭킹`;
   }
-  function rsList(){
-    const market = document.getElementById('rsMarket').value, minCap = +document.getElementById('rsMinCap').value, sec = document.getElementById('rsSector').value;
-    const mine = document.getElementById('rsMine').checked ? covCodes() : null, q = document.getElementById('rsSearch').value.trim().toLowerCase();
-    const key = document.getElementById('rsSort').value, gv = x => key === 'cap' ? (x.market_cap || 0) : (x[key] == null ? -1 : x[key]);
+  document.getElementById('rsDiv').addEventListener('mousemove', e => {
+    const r = e.target.closest('.r'); if (!r){ tipOff(); return; }
+    tipAt(e, `<b>${esc(r.dataset.sec)}</b> <span class="s">${r.dataset.c}종목</span><br>종합 RS <b>${r.dataset.rs}</b> · 1개월 <b>${r.dataset.m || '–'}</b>`);
+  });
+  document.getElementById('rsDiv').addEventListener('mouseleave', tipOff);
+  function rsList(all){
+    const market = document.getElementById('rsMarket').value, minCap = +document.getElementById('rsMinCap').value, sec = all ? 'ALL' : document.getElementById('rsSector').value;
+    const mine = document.getElementById('rsMine').checked ? covCodes() : null, q = all ? '' : document.getElementById('rsSearch').value.trim().toLowerCase();
+    const key = RS_SORT, gv = x => key === 'cap' ? (x.market_cap || 0) : (x[key] == null ? -1 : x[key]);
     return RS.stocks.filter(x => (market === 'ALL' || x.market === market) && !(minCap > 0 && !(x.market_cap >= minCap)) && (sec === 'ALL' || x.sector === sec)
         && (!mine || mine.has(x.code)) && (!q || (x.name || '').toLowerCase().includes(q) || x.code.includes(q)))
       .sort((a, b) => gv(b) - gv(a) || (b.market_cap || 0) - (a.market_cap || 0));
@@ -1687,10 +1736,10 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
   function renderRsTable(){
     const list = rsList(), size = +document.getElementById('rsSize').value, pages = Math.max(1, Math.ceil(list.length / size));
     if (rsPage > pages) rsPage = pages;
+    document.querySelectorAll('#rsHead th.srt').forEach(th => th.classList.toggle('on', th.dataset.k === RS_SORT));
     const mine = covCodes();
-    document.getElementById('rsCount').textContent = `${list.length.toLocaleString()} / ${(RS.count || RS.stocks.length).toLocaleString()}종목`;
     const head = rsPage === 1 ? (RS.indices || []).map(i => `<tr class="ix"><td class="na">기준</td><td class="nm"><b>${esc(i.name)}</b></td><td></td><td></td><td></td>
-        ${rsCell(i.rs)}${rsCell(i.rs1m)}<td colspan="5" class="ixn">지수 ${i.rsIdx == null ? '–' : i.rsIdx} · 3M ${i.ret3m == null ? '–' : sgn(i.ret3m) + Math.abs(i.ret3m).toFixed(1) + '%'} · 12M ${i.ret12m == null ? '–' : sgn(i.ret12m) + Math.abs(i.ret12m).toFixed(1) + '%'}</td></tr>`).join('') : '';
+        ${rsGauge(i.rs)}${rsCell(i.rs1m)}<td colspan="5" class="ixn">지수 ${i.rsIdx == null ? '–' : i.rsIdx} · 3M ${i.ret3m == null ? '–' : sgn(i.ret3m) + Math.abs(i.ret3m).toFixed(1) + '%'} · 12M ${i.ret12m == null ? '–' : sgn(i.ret12m) + Math.abs(i.ret12m).toFixed(1) + '%'}</td></tr>`).join('') : '';
     document.getElementById('rsBody').innerHTML = head + list.slice((rsPage - 1) * size, rsPage * size).map((x, k) => {
       const t = x.code + (x.market === 'KOSDAQ' ? '.KQ' : '.KS'), cv = mine.has(x.code), click = !window.STATIC || cv;
       const ch = x.change_pct;
@@ -1700,7 +1749,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
         <td style="color:var(--text2)">${esc(x.sector || '')}</td>
         <td>${x.price ? Math.round(x.price).toLocaleString('ko-KR') : '–'}</td>
         <td class="${ch > 0 ? 'cu' : (ch < 0 ? 'cd' : 'cz')}">${ch == null ? '–' : sgn(ch) + Math.abs(ch).toFixed(2) + '%'}</td>
-        ${rsCell(x.rs)}${rsCell(x.rs1m)}${rsCell(x.rs3m)}${rsCell(x.rs6m)}${rsCell(x.rs12m)}
+        ${rsGauge(x.rs)}${rsCell(x.rs1m)}${rsCell(x.rs3m)}${rsCell(x.rs6m)}${rsCell(x.rs12m)}
         <td>${spark(x.spark, x.ret12m)}</td><td style="color:var(--text2)">${capTxt(x.market_cap)}</td></tr>`;
     }).join('');
     document.getElementById('rsPager').innerHTML = `<span>${list.length ? ((rsPage - 1) * size + 1).toLocaleString() : 0}–${Math.min(rsPage * size, list.length).toLocaleString()} / ${list.length.toLocaleString()}</span>
@@ -1718,11 +1767,13 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     const sel = document.getElementById('rsSector'); sel.value = sel.value === name ? 'ALL' : name;
     rsPage = 1; renderRsSectors(); renderRsTable();
   }
-  document.getElementById('rsBars').addEventListener('click', e => { const r = e.target.closest('[data-sec]'); if (r) pickSector(r.dataset.sec); });
-  document.getElementById('rsStrip').addEventListener('click', e => { const r = e.target.closest('[data-sec]'); if (r) pickSector(r.dataset.sec); });
+  document.getElementById('rsDiv').addEventListener('click', e => { const r = e.target.closest('[data-sec]'); if (r) pickSector(r.dataset.sec); });
+  document.getElementById('rsSum').addEventListener('click', e => { const c = e.target.closest('.c'); if (!c) return;
+    if (c.dataset.sec) pickSector(c.dataset.sec); else { RS_SORT = 'rs'; document.getElementById('rsSector').value = 'ALL'; rsPage = 1; renderRsSectors(); renderRsTable(); } });
+  document.getElementById('rsHead').addEventListener('click', e => { const th = e.target.closest('th.srt'); if (!th) return; RS_SORT = th.dataset.k; rsPage = 1; renderRsTable(); });
   document.getElementById('rsPager').addEventListener('click', e => { const b = e.target.closest('button[data-p]'); if (b && !b.disabled){ rsPage = +b.dataset.p; renderRsTable(); } });
-  ['rsMarket', 'rsMinCap'].forEach(id => document.getElementById(id).addEventListener('change', () => { rsPage = 1; renderRsSectors(); renderRsTable(); }));
-  ['rsSort', 'rsSize', 'rsMine'].forEach(id => document.getElementById(id).addEventListener('change', () => { rsPage = 1; renderRsTable(); }));
+  ['rsMarket', 'rsMinCap', 'rsMine'].forEach(id => document.getElementById(id).addEventListener('change', () => { rsPage = 1; renderRsSectors(); renderRsTable(); }));
+  document.getElementById('rsSize').addEventListener('change', () => { rsPage = 1; renderRsTable(); });
   document.getElementById('rsSector').addEventListener('change', () => { rsPage = 1; renderRsSectors(); renderRsTable(); });
   let rsQ = null;
   document.getElementById('rsSearch').addEventListener('input', () => { clearTimeout(rsQ); rsQ = setTimeout(() => { rsPage = 1; renderRsTable(); }, 200); });
