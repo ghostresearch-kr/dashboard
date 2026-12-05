@@ -5450,6 +5450,12 @@ def _post_supply_run(force=False, dry_run=False):
             print(f"  금투협 빠른 확인 실패 ({e}) → 전체 조회로 확인")
         if newest and newest <= last_sent:
             print(f"  금투협 최신 {newest} — 이미 보낸 기준일이라 종료")
+            # 텔레그램은 보냈는데 공개 사이트 전송이 빠졌던 날이면 지금 채운다
+            if not dry_run and _site_token():
+                remote = _site_remote_last_date()
+                if remote and remote < last_sent:
+                    print(f"  [사이트] 사이트 기준일 {remote} < {last_sent} → 사이트만 갱신")
+                    push_site_kr_market()
             return True
 
     payload = fetch_kr_market_indicators(force=True)
@@ -5469,6 +5475,13 @@ def _post_supply_run(force=False, dry_run=False):
             print(f"  밀린 기준일 {len(targets)}개 → 오래된 {skipped}개는 건너뛰고 최근 "
                   f"{_SUPPLY_MAX_CATCHUP}개만 전송")
             targets = targets[-_SUPPLY_MAX_CATCHUP:]
+
+    # 새 기준일이 나왔으니 공개 사이트에도 같은 자료를 올린다 (텔레그램 성공 여부와 무관)
+    if not dry_run and _site_token():
+        try:
+            push_site_kr_market(payload)
+        except Exception as e:
+            print(f"  [사이트] 전송 중 오류: {e}")
 
     cfg = _supply_read_json(_SUPPLY_CONFIG, {})
     token, chat_id = str(cfg.get('bot_token', '')).strip(), str(cfg.get('chat_id', '')).strip()
@@ -5630,8 +5643,23 @@ def _gh_api(method, url, token, body=None):
         return json.loads(r.read().decode('utf-8') or '{}')
 
 
-def push_site_kr_market():
-    """수급 지표를 받아 공개 사이트 저장소의 docs/data/kr-market.json 으로 올린다.
+def _site_remote_last_date():
+    """공개 사이트에 올라가 있는 수급 지표의 마지막 기준일 ('' = 없음/확인 실패)"""
+    import base64
+    token = _site_token()
+    if not token:
+        return ''
+    try:
+        cur = _gh_api('GET', f'https://api.github.com/repos/{SITE_REPO}/contents/{SITE_PATH}?ref=main', token)
+        rows = json.loads(base64.b64decode(cur.get('content', '')).decode('utf-8')).get('series') or []
+        return rows[-1].get('date', '') if rows else ''
+    except Exception:
+        return ''
+
+
+def push_site_kr_market(data=None):
+    """수급 지표를 공개 사이트 저장소의 docs/data/kr-market.json 으로 올린다.
+       data 를 주면 그걸 그대로 쓰고(텔레그램 전송 때 받은 자료 재사용), 없으면 새로 받는다.
        반환 True = 올림(또는 바뀐 게 없음), False = 실패/설정 없음"""
     global yahoo
     import base64
@@ -5641,7 +5669,9 @@ def push_site_kr_market():
         return False
     os.chdir(_SCRIPT_DIR)
     try:
-        if _port_in_use(PORT):      # 서버가 켜져 있으면 서버에게 받아온다 (캐시 충돌 방지)
+        if data is not None:
+            pass
+        elif _port_in_use(PORT):      # 서버가 켜져 있으면 서버에게 받아온다 (캐시 충돌 방지)
             with urllib.request.urlopen(f'http://127.0.0.1:{PORT}/api/kr-market?force=1', timeout=300) as r:
                 data = json.loads(r.read().decode('utf-8'))
         else:
