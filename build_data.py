@@ -176,7 +176,19 @@ def main():
     status['fear-greed'] = bool(fg and fg.get('score') is not None)
 
     # 5-2) 밸류에이션: 지수 PER/PBR + 커버리지 컨센서스 EPS, 지수는 날짜별 기록을 쌓는다
+    dash._FNGUIDE_OK = False        # FnGuide는 해외 접속 차단 → PC가 보낸 kr-consensus.json 으로 대신
     val = step('valuation', lambda: dash.fetch_valuation(tickers, force=True), 420)
+    cpath = os.path.join(DATA, 'kr-consensus.json')
+    if val and os.path.exists(cpath):
+        try:
+            kc = json.load(open(cpath, encoding='utf-8')).get('stocks') or {}
+            for t, years in kc.items():
+                if t in tickers:
+                    st = val['stocks'].setdefault(t, {'eps': {}})
+                    st.setdefault('eps', {}).update(years)     # 국내 종목은 FnGuide 값을 우선
+            print(f'  FnGuide 컨센서스 반영: {len(kc)}종목')
+        except Exception as e:
+            print(f'  FnGuide 컨센서스 반영 실패: {e}')
     if val and val.get('indices'):
         write_json(os.path.join(DATA, 'valuation.json'), val)
         hpath = os.path.join(DATA, 'valuation-history.json')

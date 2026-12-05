@@ -4509,6 +4509,14 @@ def _stock_consensus(t):
             eps = _eps_yahoo(t) if not kr else {}
         except Exception:
             eps = {}
+    if kr and _FNGUIDE_OK:
+        try:
+            fg = fetch_fnguide_consensus(kr.group(1))
+            if fg:
+                for y, d in fg.items():
+                    eps[y] = d
+        except Exception:
+            pass
     out = {'eps': eps}
     if kr:
         try:
@@ -5894,6 +5902,129 @@ def _site_remote_last_date():
         return ''
 
 
+def _site_put_json(path, data, message, label):
+    """공개 사이트 저장소의 파일 하나를 JSON으로 덮어쓴다 (내용이 같으면 그대로)"""
+    import base64
+    token = _site_token()
+    if not token:
+        return False
+    text = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
+    url = f'https://api.github.com/repos/{SITE_REPO}/contents/{path}'
+    for attempt in (1, 2):
+        sha, same = None, False
+        try:
+            cur = _gh_api('GET', url + '?ref=main', token)
+            sha = cur.get('sha')
+            old = base64.b64decode(cur.get('content', '')).decode('utf-8', 'replace')
+            same = old.strip() == text.strip()
+        except urllib.error.HTTPError as e:
+            if e.code == 401:
+                print("  [사이트] 토큰이 틀렸거나 만료됨 → github_token.txt 확인")
+                return False
+            if e.code != 404:
+                print(f"  [사이트] 기존 파일 확인 실패: HTTP {e.code}")
+                return False
+        except Exception as e:
+            print(f"  [사이트] GitHub 연결 실패: {e}")
+            return False
+        if same:
+            print(f"  [사이트] {label} 변동 없음")
+            return True
+        body = {'message': message, 'content': base64.b64encode(text.encode('utf-8')).decode('ascii'), 'branch': 'main'}
+        if sha:
+            body['sha'] = sha
+        try:
+            _gh_api('PUT', url, token, body)
+            print(f"  [사이트] {label} 전송 완료 → 몇 분 뒤 사이트 반영")
+            return True
+        except urllib.error.HTTPError as e:
+            if e.code in (409, 422) and attempt == 1:
+                time.sleep(3)
+                continue
+            msg = {401: '토큰이 틀렸거나 만료됨', 403: '토큰 권한 부족(Contents 쓰기 필요)',
+                   404: '저장소를 찾을 수 없음(토큰의 저장소 선택 확인)'}.get(e.code, '')
+            print(f"  [사이트] {label} 전송 실패: HTTP {e.code} {msg}")
+            return False
+        except Exception as e:
+            print(f"  [사이트] {label} 전송 실패: {e}")
+            return False
+    return False
+
+
+# ===== FnGuide 컨센서스 (국내 종목 26E·27E·28E) =====
+# FnGuide 스냅샷 페이지의 PER 밴드 차트 데이터 = 월별 EPS × 배수. 12월 값이 그 해 컨센서스 EPS이고
+# 다음 해 12월까지 직선으로 이어지므로, 마지막 달(11월) 값에서 그다음 해 EPS를 되짚을 수 있다.
+# FnGuide는 해외 접속을 막아서 GitHub 서버에서는 안 되고, 이 PC가 받아 사이트로 보낸다.
+SITE_KR_CONS_PATH = 'docs/data/kr-consensus.json'
+_FNGUIDE_OK = True
+
+
+def fetch_fnguide_consensus(code):
+    url = f'https://wcomp.fnguide.com/SVO2/ASP/SVD_Main.asp?pGB=1&gicode=A{code}'
+    req = urllib.request.Request(url, headers={'User-Agent': _BROWSER_UA, 'Accept-Language': 'ko-KR,ko;q=0.9'})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        html = r.read().decode('utf-8', 'replace')
+    out = {}
+    for key, field in (('snpBandChartPER', 'eps'), ('snpBandChartPBR', 'bps')):
+        m = re.search(key + r'\s*:\s*(\{"header".*?\]\})\s*,\s*\w+\s*:', html, re.S)
+        if not m:
+            continue
+        j = json.loads(m.group(1))
+        nm = {h.get('ID'): h.get('NM', '') for h in j.get('header') or []}
+        try:
+            mult = float(str(nm.get('VAL1', '')).rstrip('x'))
+        except ValueError:
+            continue
+        if not mult:
+            continue
+        pts = {}
+        for row in j.get('data') or []:
+            if row.get('VAL1') is not None and row.get('TRD_DT'):
+                pts[row['TRD_DT'][:7]] = row['VAL1'] / mult
+        if not pts:
+            continue
+        this_year = datetime.date.today().year
+        last_ym = max(pts)
+        if last_ym <= datetime.date.today().strftime('%Y/%m'):
+            continue                      # 미래 구간이 없으면 컨센서스가 없는 종목 (실적치만 있음)
+        for y in (this_year, this_year + 1, this_year + 2):
+            v = pts.get(f'{y}/12')
+            if v is None and last_ym.startswith(f'{y}/') and pts.get(f'{y - 1}/12') is not None:
+                mon = int(last_ym[5:7])            # 12월이 아직 없으면 마지막 달에서 직선으로 연장
+                base = pts[f'{y - 1}/12']
+                v = base + (pts[last_ym] - base) * 12 / mon
+            if v is not None:
+                out.setdefault(str(y), {'fe': f'{y}-12', 'src': 'FnGuide', 'n': 0})[field] = round(v, 2)
+    return {y: d for y, d in out.items() if d.get('eps') is not None}
+
+
+def _kr_coverage_tickers():
+    try:
+        html = open(os.path.join(_SCRIPT_DIR, 'supply-dashboard.html'), encoding='utf-8').read()
+        block = re.search(r'const COV_DEFAULT = \[(.*?)\n\s*\];', html, re.S).group(1)
+        return sorted({t for t in re.findall(r"\{t:'(\d{6}\.(?:KS|KQ))'", block)})
+    except Exception:
+        return []
+
+
+def push_site_kr_consensus():
+    """국내 커버리지 종목의 FnGuide 컨센서스를 공개 사이트로 보낸다"""
+    if not _site_token():
+        return False
+    tickers = _kr_coverage_tickers()
+    if not tickers:
+        print("  [사이트] 국내 커버리지 종목을 찾지 못함 (supply-dashboard.html)")
+        return False
+    res = _parallel(lambda t: fetch_fnguide_consensus(t[:6]), tickers, 4, 180)
+    stocks = {t: v for t, v in res.items() if v}
+    if not stocks:
+        print("  [사이트] FnGuide 컨센서스를 하나도 받지 못함 → 전송 안 함")
+        return False
+    data = {'asOf': datetime.datetime.now().isoformat(timespec='minutes'), 'source': 'FnGuide', 'stocks': stocks}
+    return _site_put_json(SITE_KR_CONS_PATH, data, f"국내 컨센서스 업데이트 {datetime.date.today()} (PC)",
+                          f"국내 컨센서스 {len(stocks)}/{len(tickers)}종목")
+
+
 def push_site_kr_market(data=None):
     """수급 지표를 공개 사이트 저장소의 docs/data/kr-market.json 으로 올린다.
        data 를 주면 그걸 그대로 쓰고(텔레그램 전송 때 받은 자료 재사용), 없으면 새로 받는다.
@@ -5923,49 +6054,8 @@ def push_site_kr_market(data=None):
     if not (last.get('deposit') and (last.get('credit_kospi') or last.get('credit_kosdaq'))):
         print("  [사이트] 수급 지표가 비었거나 코스피/코스닥 신용잔고가 없음 → 전송 안 함")
         return False
-    text = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
-    url = f'https://api.github.com/repos/{SITE_REPO}/contents/{SITE_PATH}'
-    for attempt in (1, 2):
-        sha, same = None, False
-        try:
-            cur = _gh_api('GET', url + '?ref=main', token)
-            sha = cur.get('sha')
-            old = base64.b64decode(cur.get('content', '')).decode('utf-8', 'replace')
-            same = old.strip() == text.strip()
-        except urllib.error.HTTPError as e:
-            if e.code == 401:
-                print("  [사이트] 토큰이 틀렸거나 만료됨 → github_token.txt 확인")
-                return False
-            if e.code != 404:
-                print(f"  [사이트] 기존 파일 확인 실패: HTTP {e.code}")
-                return False
-        except Exception as e:
-            print(f"  [사이트] GitHub 연결 실패: {e}")
-            return False
-        if same:
-            print(f"  [사이트] 수급 지표 변동 없음 (기준일 {data.get('asOf')})")
-            return True
-        body = {'message': f"수급 지표 업데이트 {last.get('date', '')} (PC)",
-                'content': base64.b64encode(text.encode('utf-8')).decode('ascii'),
-                'branch': 'main'}
-        if sha:
-            body['sha'] = sha
-        try:
-            _gh_api('PUT', url, token, body)
-            print(f"  [사이트] 수급 지표 전송 완료 · 최신 {last.get('date')} → 몇 분 뒤 사이트 반영")
-            return True
-        except urllib.error.HTTPError as e:
-            if e.code in (409, 422) and attempt == 1:
-                time.sleep(3)        # 그사이 GitHub 쪽 자동 업데이트가 커밋함 → 다시 시도
-                continue
-            msg = {401: '토큰이 틀렸거나 만료됨', 403: '토큰 권한 부족(Contents 쓰기 필요)',
-                   404: '저장소를 찾을 수 없음(토큰의 저장소 선택 확인)'}.get(e.code, '')
-            print(f"  [사이트] 전송 실패: HTTP {e.code} {msg}")
-            return False
-        except Exception as e:
-            print(f"  [사이트] 전송 실패: {e}")
-            return False
-    return False
+    return _site_put_json(SITE_PATH, data, f"수급 지표 업데이트 {last.get('date', '')} (PC)",
+                          f"수급 지표 (최신 {last.get('date')})")
 
 
 if __name__ == '__main__':
@@ -5976,10 +6066,11 @@ if __name__ == '__main__':
     elif '--collect' in sys.argv:
         ok = collect_once(force='--force' in sys.argv)
         if _site_token():
-            try:
-                push_site_kr_market()
-            except Exception as e:
-                print(f"  [사이트] 전송 중 오류: {e}")
+            for fn in (push_site_kr_market, push_site_kr_consensus):
+                try:
+                    fn()
+                except Exception as e:
+                    print(f"  [사이트] 전송 중 오류: {e}")
         sys.exit(0 if ok else 1)
     elif '--setup-site' in sys.argv:
         # 처음 한 번: GitHub 토큰 저장 + 바로 전송 테스트
@@ -6010,6 +6101,10 @@ if __name__ == '__main__':
         os.chdir(os.path.dirname(os.path.abspath(__file__)))
         yahoo = None
         ok = push_site_kr_market()
+        try:
+            push_site_kr_consensus()
+        except Exception as e:
+            print(f"  [사이트] 컨센서스 전송 중 오류: {e}")
         if '--pause' in sys.argv:
             try:
                 input('\n  Enter를 누르면 창이 닫힙니다...')
