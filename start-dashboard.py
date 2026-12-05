@@ -5959,11 +5959,35 @@ SITE_KR_CONS_PATH = 'docs/data/kr-consensus.json'
 _FNGUIDE_OK = True
 
 
+_FNGUIDE_URLS = ['https://wcomp.fnguide.com/CompanyInfo/Snapshot?cmp_cd={code}',
+                  'https://wcomp.fnguide.com/CompanyInfo/Snapshot?gicode=A{code}',
+                  'https://wcomp.fnguide.com/CompanyInfo/Snapshot?gicode={code}',
+                  'https://wcomp.fnguide.com/SVO2/ASP/SVD_Main.asp?pGB=1&gicode=A{code}']
+_FNGUIDE_URL_OK = {'i': None}
+
+
+def _fnguide_page(code):
+    """FnGuide 스냅샷 HTML (주소 형식이 바뀐 적이 있어 되는 형식을 찾아 기억)"""
+    order = list(range(len(_FNGUIDE_URLS)))
+    if _FNGUIDE_URL_OK['i'] is not None:
+        order.remove(_FNGUIDE_URL_OK['i']); order.insert(0, _FNGUIDE_URL_OK['i'])
+    html = ''
+    for i in order:
+        url = _FNGUIDE_URLS[i].format(code=code)
+        req = urllib.request.Request(url, headers={'User-Agent': _BROWSER_UA, 'Accept-Language': 'ko-KR,ko;q=0.9',
+                                                   'Referer': 'https://wcomp.fnguide.com/'})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            html = r.read().decode('utf-8', 'replace')
+        if 'snapshot.init' in html or 'snpBandChartPER' in html:
+            _FNGUIDE_URL_OK['i'] = i
+            return html
+        if _FNGUIDE_URL_OK['i'] is not None:     # 되던 형식인데 이 종목은 내용 없음 → 다른 형식은 안 시도
+            return html
+    return html
+
+
 def fetch_fnguide_consensus(code):
-    url = f'https://wcomp.fnguide.com/SVO2/ASP/SVD_Main.asp?pGB=1&gicode=A{code}'
-    req = urllib.request.Request(url, headers={'User-Agent': _BROWSER_UA, 'Accept-Language': 'ko-KR,ko;q=0.9'})
-    with urllib.request.urlopen(req, timeout=20) as r:
-        html = r.read().decode('utf-8', 'replace')
+    html = _fnguide_page(code)
     out = {}
     for key, field in (('snpBandChartPER', 'eps'), ('snpBandChartPBR', 'bps')):
         m = re.search(key + r'\s*:\s*(\{"header".*?\]\})\s*,\s*\w+\s*:', html, re.S)
@@ -6015,8 +6039,18 @@ def push_site_kr_consensus():
     if not tickers:
         print("  [사이트] 국내 커버리지 종목을 찾지 못함 (supply-dashboard.html)")
         return False
-    res = _parallel(lambda t: fetch_fnguide_consensus(t[:6]), tickers, 4, 180)
+    errs = []
+
+    def one(t):
+        try:
+            return fetch_fnguide_consensus(t[:6])
+        except Exception as e:
+            errs.append(f'{t}: {e!r}')
+            return None
+    res = _parallel(one, tickers, 4, 180)
     stocks = {t: v for t, v in res.items() if v}
+    if errs:
+        print(f"  [사이트] FnGuide 오류 {len(errs)}건 (예: {errs[0][:200]})")
     if not stocks:
         print("  [사이트] FnGuide 컨센서스를 하나도 받지 못함 → 전송 안 함")
         return False
@@ -6092,6 +6126,24 @@ if __name__ == '__main__':
                   else "\n  ✗ 전송 실패 — 위 메시지를 확인하세요.")
         else:
             print("  토큰이 비어 있어 취소했습니다.")
+        try:
+            input('\n  Enter를 누르면 창이 닫힙니다...')
+        except Exception:
+            pass
+        sys.exit(0)
+    elif '--test-fnguide' in sys.argv:
+        os.chdir(os.path.dirname(os.path.abspath(__file__)))
+        try:
+            html = _fnguide_page('005930')
+            i = _FNGUIDE_URL_OK['i']
+            print(f"  사용한 주소: {_FNGUIDE_URLS[i].format(code='005930') if i is not None else '없음 (모든 형식 실패)'} · {len(html)}자")
+            print(f"  snpBandChartPER 있음: {'snpBandChartPER' in html} · 제목: "
+                  f"{(re.search(r'<title>(.*?)</title>', html, re.S) or [None, '?'])[1].strip()[:80]}")
+            _safe_write_text(os.path.join(_SCRIPT_DIR, 'fnguide_test.html'), html)
+            print("  받은 화면을 fnguide_test.html 로 저장했어요.")
+            print(f"  계산 결과: {fetch_fnguide_consensus('005930')}")
+        except Exception as e:
+            print(f"  실패: {e!r}")
         try:
             input('\n  Enter를 누르면 창이 닫힙니다...')
         except Exception:
