@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+telegram_config.json
+supply_post/
+.debug_*
+*.tmp
