@@ -4411,6 +4411,50 @@ def _q_tickers(params):
 
 
 _YTD_BASE_CACHE = {}   # {(ticker, year): close}
+_FNG_CACHE = {'ts': 0, 'data': None}
+
+
+def fetch_fear_greed(force=False):
+    """CNN Fear & Greed Index (0~100) 현재값·비교값·최근 1년 일별 시계열. 30분 캐시."""
+    if not force and _FNG_CACHE['data'] and time.time() - _FNG_CACHE['ts'] < 1800:
+        return _FNG_CACHE['data']
+    start = (datetime.date.today() - datetime.timedelta(days=400)).isoformat()
+    url = f'https://production.dataviz.cnn.io/index/fearandgreed/graphdata/{start}'
+    req = urllib.request.Request(url, headers={
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) '
+                      'Chrome/124.0 Safari/537.36',
+        'Accept': 'application/json, text/plain, */*',
+        'Referer': 'https://edition.cnn.com/markets/fear-and-greed',
+        'Origin': 'https://edition.cnn.com'})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            j = json.loads(r.read().decode('utf-8'))
+    except Exception as e:
+        print(f"  공포·탐욕 조회 실패: {e}")
+        return _FNG_CACHE['data'] or {}
+    fg = j.get('fear_and_greed') or {}
+    if fg.get('score') is None:
+        return _FNG_CACHE['data'] or {}
+    by_day = {}
+    for pt in ((j.get('fear_and_greed_historical') or {}).get('data') or []):
+        try:
+            d = datetime.datetime.fromtimestamp(pt['x'] / 1000, datetime.timezone.utc).date().isoformat()
+            by_day[d] = round(float(pt['y']), 1)
+        except Exception:
+            continue
+    ts = fg.get('timestamp') or ''
+    data = {
+        'score': round(float(fg['score']), 1),
+        'rating': fg.get('rating', ''),
+        'date': str(ts)[:10] if ts else (max(by_day) if by_day else ''),
+        'prev': {k: (round(float(fg[f]), 1) if fg.get(f) is not None else None)
+                 for k, f in (('close', 'previous_close'), ('week', 'previous_1_week'),
+                              ('month', 'previous_1_month'), ('year', 'previous_1_year'))},
+        'series': [{'date': d, 'value': v} for d, v in sorted(by_day.items())],
+        'source': 'CNN Fear & Greed Index',
+    }
+    _FNG_CACHE.update(ts=time.time(), data=data)
+    return data
 
 
 def _ytd_base_close(ticker):
@@ -4518,6 +4562,7 @@ class DashboardHandler(http.server.SimpleHTTPRequestHandler):
             '/api/version': self._api_version,
             '/api/history': self._api_history,
             '/api/ytd-base': self._api_ytd_base,
+            '/api/fear-greed': self._api_fear_greed,
             '/api/state': lambda params: self._json_response(_state_load()),
         }.get(path)
         if handler:
@@ -4641,6 +4686,11 @@ class DashboardHandler(http.server.SimpleHTTPRequestHandler):
         series = [{'date': d, 'close': round(v, 4)} for d, v in sorted(hist.items())]
         print(f"  이력 {t}: {len(series)}일 [{src}]")
         self._json_response({'ticker': t, 'source': src, 'series': series})
+
+    def _api_fear_greed(self, params):
+        d = fetch_fear_greed(force=_q_force(params))
+        print(f"  공포·탐욕: {d.get('score')} ({d.get('rating')})" if d else "  공포·탐욕: 조회 실패")
+        self._json_response(d or {})
 
     def _api_ytd_base(self, params):
         """올해 수익률 기준가 = 작년 마지막 거래일 종가. ?tickers=GOOG,012450.KS,9992.HK

@@ -101,6 +101,38 @@ button{font-family:inherit}
 .tag.OW{background:#FFF1E7;color:#B4470E}.tag.N{background:#EEF0F3;color:#3B4350}.tag.UW{background:#E8F0FE;color:#1D4ED8}
 .lane-body{display:flex;flex-direction:column}
 .wrap.wide{max-width:1720px}
+/* 매크로 */
+.macs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.macs.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.mc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 20px 12px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:6px;min-width:0;cursor:pointer;transition:border-color .15s,transform .15s}
+.mc:hover{border-color:#C9CED8;transform:translateY(-1px)}
+.mc .hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.mc .nm{font-size:14px;font-weight:700;color:var(--text2)}
+.mc .u{font-size:11px;color:var(--text3);font-weight:600;white-space:nowrap}
+.mc .v{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.mc .v small{font-size:14px;font-weight:700;color:var(--text2);margin-left:2px}
+.mc .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mc .ch{font-size:12px;color:var(--text2);font-weight:600;white-space:nowrap}
+.mc .ch b{font-weight:700}
+.mc .mcv{position:relative;height:84px;margin-top:4px}
+.mc.loading .v{color:#C3C8D1}
+.mac-top{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px}
+.fng .big{display:flex;align-items:baseline;gap:12px}
+.fng .big .v{font-size:44px}
+.fng .rt{font-size:18px;font-weight:800}
+.fg-bar{position:relative;height:12px;border-radius:999px;margin:10px 0 4px;
+  background:linear-gradient(90deg,#1D4ED8 0 25%,#7DB0F7 25% 45%,#B8BEC9 45% 55%,#F49A9F 55% 75%,#D92D3A 75% 100%)}
+.fg-bar i{position:absolute;top:-5px;width:6px;height:22px;border-radius:3px;background:var(--ink);box-shadow:0 0 0 2px #fff;transform:translateX(-50%)}
+.fg-lb{display:flex;justify-content:space-between;font-size:11px;color:var(--text3);font-weight:600}
+.fg-cmp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.fg-cmp div{background:#F6F7F9;border-radius:12px;padding:8px 10px}
+.fg-cmp span{display:block;font-size:11px;color:var(--text3);font-weight:600}
+.fg-cmp b{font-size:16px;font-weight:800}
+.fg-cmp em{font-style:normal;font-size:11px;font-weight:700;margin-left:4px}
+.fng .mcv{height:110px}
+.mac-top .mc .mcv{flex:1;min-height:84px}
+@media(max-width:1100px){.macs,.macs.four{grid-template-columns:repeat(2,minmax(0,1fr))}.mac-top{grid-template-columns:1fr}}
+@media(max-width:600px){.macs,.macs.four{grid-template-columns:1fr}.fg-cmp{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .ro .stk .act{display:none}
 .upd{font-size:12px;color:var(--text3);font-weight:600;white-space:nowrap}
 .movers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
@@ -241,6 +273,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
   <nav class="tabs" role="tablist">
     <button type="button" role="tab" data-tab="supply" class="on">수급 지표</button>
     <button type="button" role="tab" data-tab="coverage">커버리지</button>
+    <button type="button" role="tab" data-tab="macro">매크로</button>
   </nav>
 
   <main class="pane on" id="tab-supply">
@@ -324,6 +357,24 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
 
   </main>
 
+  <main class="pane" id="tab-macro">
+    <section class="title">
+      <h1>매크로 지표</h1>
+      <div class="sub" id="macSub">불러오는 중…</div>
+    </section>
+    <div class="bar-row"><h2>투자 심리 <span class="hint" style="font-size:12px;color:var(--text3);font-weight:600">· 카드를 누르면 큰 차트</span></h2>
+      <div class="seg" id="macSeg" role="group" aria-label="매크로 차트 기간">
+        <button type="button" data-d="63">3개월</button>
+        <button type="button" data-d="252" class="on">1년</button>
+        <button type="button" data-d="0">3년</button>
+      </div></div>
+    <section class="mac-top" id="macTop"></section>
+    <div class="bar-row"><h2>원자재</h2></div>
+    <section class="macs" id="macCmd"></section>
+    <div class="bar-row"><h2>환율 · 금리</h2></div>
+    <section class="macs four" id="macRate"></section>
+  </main>
+
   <main class="pane" id="tab-coverage">
     <section class="title">
       <h1>커버리지</h1>
@@ -380,7 +431,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
       return json(out);
     };
     const FILES = {'/api/kr-market':'kr-market', '/api/kr-investor':'kr-investor',
-                   '/api/kr-foreign':'kr-foreign', '/api/indices':'indices'};
+                   '/api/kr-foreign':'kr-foreign', '/api/indices':'indices', '/api/fear-greed':'fear-greed'};
     window.fetch = function(url, opt){
       if (typeof url !== 'string' || !url.startsWith('/api/')) return orig(url, opt);
       const u = new URL(url, 'http://x'), p = u.pathname, q = u.searchParams;
@@ -448,6 +499,29 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
   // ---------- 시장 지수 · 환율 ----------
   const IDX = [['KOSPI','KOSPI'],['KOSDAQ','KOSDAQ'],['NASDAQ','NASDAQ'],['S&P500','S&amp;P500']];
   const SYM = {'KOSPI':'^KS11','KOSDAQ':'^KQ11','NASDAQ':'^IXIC','S&P500':'^GSPC','FX':'KRW=X'};
+  // 매크로 지표: [티커, 이름, 단위, 소수점, 종류(px=가격 %변화 · rate=금리 bp변화 · pt=점수 포인트변화)]
+  const MACRO = {
+    top:  [['^VIX','VIX 변동성 지수','포인트',2,'px']],
+    cmd:  [['CL=F','WTI 원유','$/배럴',2,'px'], ['GC=F','금','$/온스',1,'px'], ['SI=F','은','$/온스',2,'px'],
+           ['HG=F','구리','$/파운드',3,'px'], ['NG=F','천연가스','$/MMBtu',3,'px'], ['ZC=F','옥수수','¢/부셸',2,'px']],
+    rate: [['KRW=X','원/달러','원',2,'px'], ['JPY=X','달러/엔','엔',2,'px'],
+           ['^TNX','미 국채 10년물','금리 %',3,'rate'], ['^IRX','미 국채 3개월물','금리 %',3,'rate']],
+  };
+  const MAC = {'FNG': {nm:'공포·탐욕 지수', unit:'CNN · 0~100', dg:0, kind:'pt'}};
+  Object.values(MACRO).forEach(g => g.forEach(([t, nm, unit, dg, kind]) => { MAC[t] = {nm, unit, dg, kind}; }));
+  function macFmt(t, v){
+    const m = MAC[t];
+    const s = v.toLocaleString('en-US', {minimumFractionDigits:m.dg, maximumFractionDigits:m.dg});
+    return m.kind === 'rate' ? s + '%' : (t === 'JPY=X' ? s + '엔' : s);
+  }
+  // a → b 변화: 금리는 bp, 점수는 포인트, 나머지는 %
+  function chgOf(t, a, b){
+    const k = (MAC[t] || {}).kind;
+    if (!(a > 0 || k === 'rate' || k === 'pt') || b == null || a == null) return null;
+    if (k === 'rate'){ const d = (b - a) * 100; return {v:d, t:`${sgn(d)}${Math.abs(Math.round(d))}bp`}; }
+    if (k === 'pt'){ const d = b - a; return {v:d, t:`${sgn(d)}${Math.abs(d).toFixed(1)}p`}; }
+    const d = (b / a - 1) * 100; return {v:d, t:`${sgn(d)}${Math.abs(d).toFixed(2)}%`};
+  }
   function pctPill(v){
     if (v == null || !isFinite(v)) return '<span class="pill flat">–</span>';
     const a = v === 0 ? '–' : (v > 0 ? '▲' : '▼');
@@ -485,6 +559,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
   const pop = document.getElementById('pop');
   function isKR(t){ return /^\d{6}\.(KS|KQ)$/i.test(t); }
   function fmtPx(t, v){
+    if (MAC[t] && t !== 'KRW=X') return macFmt(t, v);
     if (t === 'KRW=X') return v.toLocaleString('ko-KR', {minimumFractionDigits:2, maximumFractionDigits:2}) + '원';
     if (isKR(t)) return Math.round(v).toLocaleString('ko-KR') + '원';
     if (t.startsWith('^')) return v.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
@@ -494,7 +569,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
   async function openPop(sym, name, logoHtml){
     popSym = sym;
     document.getElementById('popName').textContent = name;
-    const tk = isKR(sym) ? sym.slice(0, 6) + ' · ' + mkOf(sym) : /\.HK$/i.test(sym) ? sym.replace(/\.HK$/i, '') + ' · HK' : (sym === 'KRW=X' ? 'USD/KRW' : sym.replace('^', '') );
+    const tk = isKR(sym) ? sym.slice(0, 6) + ' · ' + mkOf(sym) : /\.HK$/i.test(sym) ? sym.replace(/\.HK$/i, '') + ' · HK' : (sym === 'KRW=X' ? 'USD/KRW · 원' : (MAC[sym] ? MAC[sym].unit + (sym === 'FNG' ? '' : ' · ' + sym.replace('^', '')) : sym.replace('^', '')));
     document.getElementById('popSub').textContent = tk;
     document.getElementById('popLogo').innerHTML = logoHtml || '';
     document.getElementById('popLogo').style.display = logoHtml ? '' : 'none';
@@ -522,15 +597,20 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     }
     const all = h.rows, rows = popDays ? all.slice(-popDays) : all;
     const last = all[all.length - 1], prev = all[all.length - 2], first = rows[0];
-    const day = (last.close / prev.close - 1) * 100, ret = (last.close / first.close - 1) * 100;
+    let day = (last.close / prev.close - 1) * 100, ret = (last.close / first.close - 1) * 100;
+    let dayT = `${sgn(day)}${Math.abs(day).toFixed(2)}%`, retT = `${sgn(ret)}${Math.abs(ret).toFixed(2)}%`;
+    if (MAC[popSym] && MAC[popSym].kind !== 'px'){
+      const a = chgOf(popSym, prev.close, last.close), b = chgOf(popSym, first.close, last.close);
+      day = a.v; dayT = a.t; ret = b.v; retT = b.t;
+    }
     document.getElementById('popPx').textContent = fmtPx(popSym, last.close);
     const dEl = document.getElementById('popDay');
     dEl.className = 'pill ' + cls(day);
-    dEl.textContent = `${day === 0 ? '–' : (day > 0 ? '▲' : '▼')} ${sgn(day)}${Math.abs(day).toFixed(2)}%`;
+    dEl.textContent = `${day === 0 ? '–' : (day > 0 ? '▲' : '▼')} ${dayT}`;
     const label = {21:'1개월', 63:'3개월', 126:'6개월', 252:'1년', 0:'3년'}[popDays];
     const rEl = document.getElementById('popRet');
     rEl.className = 'r ' + (ret > 0 ? 'cu' : (ret < 0 ? 'cd' : 'cz'));
-    rEl.textContent = `${label} ${sgn(ret)}${Math.abs(ret).toFixed(2)}%`;
+    rEl.textContent = `${label} ${retT}`;
     document.getElementById('popSrc').textContent = `${dateKo(last.date)} 종가 기준 · 출처 ${h.src}`;
     const up = ret >= 0, col = up ? '#D92D3A' : '#2563D9', fill = up ? 'rgba(217,45,58,0.08)' : 'rgba(37,99,217,0.08)';
     const n = rows.length;
@@ -546,7 +626,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
         scales:{x:{grid:{display:false}, ticks:{maxRotation:0, autoSkip:true, maxTicksLimit:7, font:{size:11},
                   callback: function(v){ const d = this.getLabelForValue(v); return popDays && popDays <= 63 ? d.slice(5,7) + '.' + d.slice(8,10) : d.slice(2,4) + '.' + d.slice(5,7); }}},
                 y:{grid:{color:'rgba(13,17,23,0.06)'}, border:{display:false}, ticks:{font:{size:11}, maxTicksLimit:6,
-                  callback: v => v.toLocaleString('en-US', {maximumFractionDigits: v < 100 ? 2 : 0})}}}}
+                  callback: v => v.toLocaleString('en-US', {maximumFractionDigits: Math.abs(v) < 100 ? 2 : 0})}}}}
     });
   }
   function closePop(){ pop.classList.remove('on'); document.body.style.overflow = ''; popSym = null; }
@@ -572,6 +652,116 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     });
   }
   bindOpen('mkts');
+
+  // ---------- 매크로 ----------
+  const FNG_KO = {'extreme fear':'극단적 공포', 'fear':'공포', 'neutral':'중립', 'greed':'탐욕', 'extreme greed':'극단적 탐욕'};
+  function fngZone(v){ return v < 25 ? 'extreme fear' : v < 45 ? 'fear' : v <= 55 ? 'neutral' : v <= 75 ? 'greed' : 'extreme greed'; }
+  function fngColor(v){ return v < 25 ? '#1D4ED8' : v < 45 ? '#4F86E8' : v <= 55 ? '#6B7280' : v <= 75 ? '#E2555F' : '#D92D3A'; }
+  let macDays = 252, macPx = {}, FNG = null, macLoaded = 0;
+  const macCharts = [];
+  function macHist(t){ return (HIST[t] && HIST[t].rows) || []; }
+  function baseYtd(rows){
+    const cut = new Date().getFullYear() + '-01-01';
+    const prev = rows.filter(r => r.date < cut);
+    return prev.length ? prev[prev.length - 1].close : null;
+  }
+  function chgSpan(label, c){
+    if (!c) return '';
+    return `<span class="ch">${label} <b class="${c.v > 0 ? 'cu' : (c.v < 0 ? 'cd' : 'cz')}">${c.t}</b></span>`;
+  }
+  function macCard(t){
+    const m = MAC[t], rows = macHist(t), px = macPx[t];
+    const last = rows.length ? rows[rows.length - 1].close : null;
+    const now = px && px.price ? px.price : last;
+    if (now == null) return `<article class="mc loading" data-sym="${t}" data-name="${m.nm}" tabindex="0" role="button">
+      <div class="hd"><span class="nm">${m.nm}</span><span class="u">${m.unit}</span></div><div class="v">–</div>
+      <div class="row"><span class="ch">데이터를 받지 못했어요</span></div></article>`;
+    // 전일 대비: 시세 API 값 우선, 없으면 종가 이력에서
+    let day = null;
+    if (px && px.price && px.dayChange != null && isFinite(px.dayChange)){
+      const prevPx = px.price / (1 + px.dayChange / 100);
+      day = chgOf(t, prevPx, px.price);
+    } else if (rows.length > 1) day = chgOf(t, rows[rows.length - 2].close, now);
+    const m1 = rows.length > 22 ? chgOf(t, rows[rows.length - 22].close, now) : null;
+    const yb = baseYtd(rows), ytd = yb != null ? chgOf(t, yb, now) : null;
+    const pill = day ? `<span class="pill ${cls(day.v)}">${day.v === 0 ? '–' : (day.v > 0 ? '▲' : '▼')} ${day.t}</span>` : '';
+    return `<article class="mc" data-sym="${t}" data-name="${m.nm}" tabindex="0" role="button">
+      <div class="hd"><span class="nm">${m.nm}</span><span class="u">${m.unit}</span></div>
+      <div class="v">${macFmt(t, now)}</div>
+      <div class="row">${pill}${chgSpan('1개월', m1)}${chgSpan('올해', ytd)}</div>
+      <div class="mcv"><canvas data-mc="${t}"></canvas></div></article>`;
+  }
+  function fngCard(){
+    if (!FNG || FNG.score == null) return `<article class="mc fng loading"><div class="hd"><span class="nm">공포·탐욕 지수</span><span class="u">CNN</span></div>
+      <div class="v">–</div><div class="row"><span class="ch">${window.STATIC ? '데이터 준비 중' : 'CNN 데이터를 받지 못했어요 (서버를 새 버전으로 다시 켰는지 확인)'}</span></div></article>`;
+    const v = FNG.score, z = fngZone(v);
+    const cmp = [['전일', FNG.prev && FNG.prev.close], ['1주 전', FNG.prev && FNG.prev.week],
+                 ['1개월 전', FNG.prev && FNG.prev.month], ['1년 전', FNG.prev && FNG.prev.year]]
+      .filter(x => x[1] != null)
+      .map(([k, x]) => `<div><span>${k}</span><b>${Math.round(x)}</b><em style="color:${fngColor(x)}">${FNG_KO[fngZone(x)]}</em></div>`).join('');
+    return `<article class="mc fng" data-sym="FNG" data-name="공포·탐욕 지수" tabindex="0" role="button">
+      <div class="hd"><span class="nm">공포·탐욕 지수 (Fear &amp; Greed)</span><span class="u">CNN · ${FNG.date ? dateKo(FNG.date) : ''}</span></div>
+      <div class="big"><span class="v">${Math.round(v)}</span><span class="rt" style="color:${fngColor(v)}">${FNG_KO[z]}</span></div>
+      <div class="fg-bar"><i style="left:${Math.max(0, Math.min(100, v))}%"></i></div>
+      <div class="fg-lb"><span>극단적 공포</span><span>공포</span><span>중립</span><span>탐욕</span><span>극단적 탐욕</span></div>
+      <div class="fg-cmp">${cmp}</div>
+      <div class="mcv"><canvas data-mc="FNG"></canvas></div></article>`;
+  }
+  function drawMacCharts(){
+    macCharts.splice(0).forEach(c => c.destroy());
+    if (typeof Chart === 'undefined') return;
+    document.querySelectorAll('#tab-macro canvas[data-mc]').forEach(cv => {
+      const t = cv.dataset.mc, all = macHist(t);
+      if (all.length < 2) return;
+      const rows = macDays ? all.slice(-macDays) : all;
+      const isF = t === 'FNG';
+      const up = rows[rows.length - 1].close >= rows[0].close;
+      const col = isF ? '#B4470E' : (up ? '#D92D3A' : '#2563D9');
+      const fill = isF ? 'rgba(255,138,61,0.10)' : (up ? 'rgba(217,45,58,0.07)' : 'rgba(37,99,217,0.07)');
+      macCharts.push(new Chart(cv, {type:'line',
+        data:{labels: rows.map(r => r.date), datasets:[{data: rows.map(r => r.close), borderColor:col, backgroundColor:fill,
+          borderWidth:1.6, tension:0.2, fill:true, pointRadius:0, pointHoverRadius:3}]},
+        options:{responsive:true, maintainAspectRatio:false, animation:false, interaction:{mode:'index', intersect:false},
+          plugins:{legend:{display:false}, tooltip:{backgroundColor:'#0D1117', displayColors:false, padding:8,
+            callbacks:{title: it => dateKo(it[0].label), label: c => fmtPx(t, c.parsed.y)}}},
+          scales:{x:{display:false}, y:{display:!!isF, min: isF ? 0 : undefined, max: isF ? 100 : undefined,
+            grid:{color:'rgba(13,17,23,0.05)'}, border:{display:false},
+            ticks:{font:{size:10}, stepSize:25, color:'#9AA3B2'}}}}}));
+    });
+  }
+  function renderMacro(){
+    document.getElementById('macTop').innerHTML = fngCard() + MACRO.top.map(x => macCard(x[0])).join('');
+    document.getElementById('macCmd').innerHTML = MACRO.cmd.map(x => macCard(x[0])).join('');
+    document.getElementById('macRate').innerHTML = MACRO.rate.map(x => macCard(x[0])).join('');
+    drawMacCharts();
+  }
+  async function loadMacro(force){
+    if (macLoaded && !force && Date.now() - macLoaded < 10 * 60 * 1000) return;
+    macLoaded = Date.now();
+    const syms = Object.values(MACRO).flat().map(x => x[0]);
+    if (force) syms.forEach(t => { delete HIST[t]; });
+    renderMacro();
+    const getJ = u => fetch(u, {cache:'no-store'}).then(r => r.ok ? r.json() : null).catch(() => null);
+    const pxP = getJ('/api/prices?tickers=' + encodeURIComponent(syms.join(','))).then(j => { macPx = j || {}; });
+    const fgP = getJ('/api/fear-greed').then(j => {
+      FNG = j && j.score != null ? j : null;
+      if (FNG) HIST['FNG'] = {rows: (FNG.series || []).map(r => ({date: r.date, close: r.value})), src: 'CNN Fear & Greed Index'};
+    });
+    const hP = Promise.all(syms.map(t => HIST[t] ? null : getJ('/api/history?years=3&ticker=' + encodeURIComponent(t)).then(j => {
+      HIST[t] = {rows: ((j && j.series) || []).filter(x => x.close != null && isFinite(x.close)), src: (j && j.source) || ''};
+    })));
+    await Promise.all([pxP, fgP, hP]);
+    renderMacro();
+    const t = new Date(), meta = window.STATIC ? await window.META : null;
+    const when = meta ? meta.updatedText : `${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`;
+    document.getElementById('macSub').textContent = `${when} 기준 · 출처 Yahoo Finance · CNN · 변화: 가격은 %, 금리는 bp(0.01%p), 공포·탐욕은 포인트`;
+  }
+  document.getElementById('macSeg').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    document.querySelectorAll('#macSeg button').forEach(x => x.classList.toggle('on', x === b));
+    macDays = +b.dataset.d; drawMacCharts();
+  });
+  bindOpen('tab-macro');
 
   // ---------- 투자자별 매매동향 (/api/kr-investor) ----------
   const INV = [['foreign','외국인','#6D5BD0'], ['institution','기관','#F2780C'], ['individual','개인','#14A38B']];
@@ -779,6 +969,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     if (name === 'supply') Object.values(charts).forEach(c => c.resize());
     document.querySelector('.wrap').classList.toggle('wide', name === 'coverage');
     if (name === 'coverage') loadCovPrices();
+    if (name === 'macro') loadMacro();
     try { history.replaceState(null, '', '#' + name); } catch(e) {}
   }
   document.querySelector('.tabs').addEventListener('click', e => {
@@ -1075,7 +1266,8 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
   bindOpen('lanes');
   bindOpen('movers');
 
-  document.getElementById('refresh').addEventListener('click', () => { load(true); loadMarkets(); loadCovPrices(); loadInvestor(); loadForeign(); });
+  document.getElementById('refresh').addEventListener('click', () => { load(true); loadMarkets(); loadCovPrices(); loadInvestor(); loadForeign();
+    if (document.getElementById('tab-macro').classList.contains('on')) loadMacro(true); else macLoaded = 0; });
   load(false);
   loadMarkets();
   loadInvestor();

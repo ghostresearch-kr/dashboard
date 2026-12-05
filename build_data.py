@@ -27,6 +27,8 @@ KST = datetime.timezone(datetime.timedelta(hours=9))
 
 # 시장 카드·환율 (index.html 의 SYM 과 같음)
 MARKET_SYMS = ['^KS11', '^KQ11', '^IXIC', '^GSPC', 'KRW=X']
+# 매크로 탭 (index.html 의 MACRO 와 같음)
+MACRO_SYMS = ['^VIX', 'CL=F', 'GC=F', 'SI=F', 'HG=F', 'NG=F', 'ZC=F', 'JPY=X', '^TNX', '^IRX']
 
 
 def load_dash():
@@ -146,7 +148,7 @@ def main():
     status['indices'] = has_data(idx)
 
     # 3) 현재가 (커버리지 + 환율)
-    px = step('prices', lambda: dash._parallel(dash.fetch_price_detail, tickers + ['KRW=X'], 8, 180), 240)
+    px = step('prices', lambda: dash._parallel(dash.fetch_price_detail, tickers + ['KRW=X'] + MACRO_SYMS, 8, 180), 240)
     path = os.path.join(DATA, 'prices.json')
     write_json(path, merge_dict(path, px))
     status['prices'] = sum(1 for v in (px or {}).values() if v)
@@ -158,7 +160,7 @@ def main():
     status['ytd-base'] = sum(1 for v in (yb or {}).values() if v)
 
     # 5) 차트 팝업용 3년 종가 (종목·지수별 파일)
-    syms = tickers + MARKET_SYMS
+    syms = tickers + MARKET_SYMS + MACRO_SYMS
     hs = step('history', lambda: dash._parallel(lambda t: history_of(dash, t), syms, 6, 300), 360)
     n = 0
     for t, h in (hs or {}).items():
@@ -166,6 +168,12 @@ def main():
             write_json(os.path.join(HIST, safe_name(t) + '.json'), h)
             n += 1
     status['history'] = n
+
+    # 5-1) 공포·탐욕 지수 (CNN)
+    fg = step('fear-greed', lambda: dash.fetch_fear_greed(force=True), 60)
+    if fg and fg.get('score') is not None:
+        write_json(os.path.join(DATA, 'fear-greed.json'), fg)
+    status['fear-greed'] = bool(fg and fg.get('score') is not None)
 
     # 6) 한국 증시 수급 지표 / 투자자별 매매동향 / 외국인 보유 비중
     # 수급 지표(kr-market)는 금융투자협회가 해외 접속을 막아서 PC가 올린다 (start-dashboard.py --collect)
