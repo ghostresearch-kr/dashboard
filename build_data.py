@@ -12,8 +12,12 @@ import importlib.util
 import json
 import os
 import re
+import socket
 import sys
 import time
+import threading
+
+socket.setdefaulttimeout(25)          # 응답 없는 서버 때문에 무한정 멈추지 않도록
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DOCS = os.path.join(HERE, 'docs')
@@ -73,15 +77,29 @@ def has_data(obj):
     return True
 
 
-def step(name, fn):
+def step(name, fn, limit=240):
+    """한 단계가 limit 초를 넘기면 포기하고 다음 단계로 (이전 파일은 그대로 유지)"""
     t0 = time.time()
-    try:
-        res = fn()
-        print(f'[{name}] 완료 ({time.time() - t0:.1f}s)')
-        return res
-    except Exception as e:
-        print(f'[{name}] 실패: {e}')
+    print(f'[{name}] 시작', flush=True)
+    box = {}
+
+    def run():
+        try:
+            box['res'] = fn()
+        except Exception as e:
+            box['err'] = e
+
+    th = threading.Thread(target=run, daemon=True)   # 단계마다 새 스레드 → 시간 초과된 단계가 다음 단계를 막지 않음
+    th.start()
+    th.join(limit)
+    if th.is_alive():
+        print(f'[{name}] 시간 초과 ({limit}s) → 건너뜀', flush=True)
         return None
+    if 'err' in box:
+        print(f'[{name}] 실패: {box["err"]}', flush=True)
+        return None
+    print(f'[{name}] 완료 ({time.time() - t0:.1f}s)', flush=True)
+    return box.get('res')
 
 
 def merge_dict(path, new):
@@ -113,48 +131,51 @@ def history_of(dash, t, years=3):
 
 def main():
     os.chdir(HERE)
-    dash = load_dash()
+    print('Yahoo 세션 준비', flush=True)
+    dash = step('setup', load_dash, 90)
+    if dash is None:
+        sys.exit(1)
     tickers = coverage_tickers()
     print(f'커버리지 {len(tickers)}종목')
     status = {}
 
-    # 1) 한국 증시 수급 지표 / 투자자별 매매동향 / 외국인 보유 비중
-    for name, fn in (('kr-market', lambda: dash.fetch_kr_market_indicators(force=True)),
-                     ('kr-investor', lambda: dash.fetch_kr_investor_trend(force=True)),
-                     ('kr-foreign', lambda: dash.fetch_kr_foreign_ownership(force=True))):
-        res = step(name, fn)
-        ok = has_data(res)
-        if ok:
-            write_json(os.path.join(DATA, name + '.json'), res)
-        status[name] = ok
-
-    # 2) 지수
-    idx = step('indices', dash.fetch_index_ytd)
+    # 1) 지수
+    idx = step('indices', dash.fetch_index_ytd, 90)
     if has_data(idx):
         write_json(os.path.join(DATA, 'indices.json'), idx)
     status['indices'] = has_data(idx)
 
     # 3) 현재가 (커버리지 + 환율)
-    px = step('prices', lambda: dash._parallel(dash.fetch_price_detail, tickers + ['KRW=X'], 8, 180))
+    px = step('prices', lambda: dash._parallel(dash.fetch_price_detail, tickers + ['KRW=X'], 8, 180), 240)
     path = os.path.join(DATA, 'prices.json')
     write_json(path, merge_dict(path, px))
     status['prices'] = sum(1 for v in (px or {}).values() if v)
 
     # 4) 올해 수익률 기준가 (작년 마지막 종가)
-    yb = step('ytd-base', lambda: dash._parallel(dash._ytd_base_close, tickers, 8, 180))
+    yb = step('ytd-base', lambda: dash._parallel(dash._ytd_base_close, tickers, 8, 180), 240)
     path = os.path.join(DATA, 'ytd-base.json')
     write_json(path, merge_dict(path, yb))
     status['ytd-base'] = sum(1 for v in (yb or {}).values() if v)
 
     # 5) 차트 팝업용 3년 종가 (종목·지수별 파일)
     syms = tickers + MARKET_SYMS
-    hs = step('history', lambda: dash._parallel(lambda t: history_of(dash, t), syms, 6, 300))
+    hs = step('history', lambda: dash._parallel(lambda t: history_of(dash, t), syms, 6, 300), 360)
     n = 0
     for t, h in (hs or {}).items():
         if h and len(h.get('series') or []) >= 5:
             write_json(os.path.join(HIST, safe_name(t) + '.json'), h)
             n += 1
     status['history'] = n
+
+    # 6) 한국 증시 수급 지표 / 투자자별 매매동향 / 외국인 보유 비중
+    for name, fn, lim in (('kr-market', lambda: dash.fetch_kr_market_indicators(force=True), 300),
+                          ('kr-investor', lambda: dash.fetch_kr_investor_trend(force=True), 240),
+                          ('kr-foreign', lambda: dash.fetch_kr_foreign_ownership(force=True), 300)):
+        res = step(name, fn, lim)
+        ok = has_data(res)
+        if ok:
+            write_json(os.path.join(DATA, name + '.json'), res)
+        status[name] = ok
 
     now = datetime.datetime.now(KST)
     write_json(os.path.join(DATA, 'meta.json'), {
@@ -166,8 +187,9 @@ def main():
     print('상태:', json.dumps(status, ensure_ascii=False))
 
     # 핵심 데이터가 하나도 안 들어왔으면 실패로 끝내 Actions 에서 바로 보이게
-    if not status.get('kr-market') and not status.get('prices'):
-        sys.exit(1)
+    code = 1 if (not status.get('kr-market') and not status.get('prices')) else 0
+    sys.stdout.flush()
+    os._exit(code)          # 시간 초과로 남은 작업 스레드가 있어도 바로 끝낸다
 
 
 if __name__ == '__main__':
