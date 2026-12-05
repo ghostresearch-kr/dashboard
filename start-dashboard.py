@@ -5958,6 +5958,8 @@ def _site_put_json(path, data, message, label):
 # 다음 해 12월까지 직선으로 이어지므로, 마지막 달(11월) 값에서 그다음 해 EPS를 되짚을 수 있다.
 # FnGuide는 해외 접속을 막아서 GitHub 서버에서는 안 되고, 이 PC가 받아 사이트로 보낸다.
 SITE_KR_CONS_PATH = 'docs/data/kr-consensus.json'
+SITE_KR_RS_PATH = 'docs/data/kr-rs.json'
+_SITE_RS_MARK = os.path.join(_SCRIPT_DIR, '.site_rs_pushed.txt')
 _FNGUIDE_OK = True
 
 
@@ -6087,6 +6089,42 @@ def push_site_kr_consensus():
                           f"국내 컨센서스 {len(stocks)}/{len(tickers)}종목")
 
 
+def push_site_kr_rs(only_if_new=False):
+    """전종목 RS(상대강도)를 공개 사이트로 보낸다 — 종목별 시계열이 PC 캐시에 있어서 PC에서 계산.
+       only_if_new=True 면 이미 보낸 기준일일 때 계산 없이 건너뛴다 (매시간 작업용)"""
+    global yahoo
+    if not _site_token():
+        return False
+    os.chdir(_SCRIPT_DIR)
+    try:
+        sent = open(_SITE_RS_MARK, encoding='utf-8').read().strip()
+    except Exception:
+        sent = ''
+    if only_if_new and sent and sent >= _last_expected_krx_date(post_hour=24):
+        return True
+    try:
+        if _port_in_use(PORT):
+            with urllib.request.urlopen(f'http://127.0.0.1:{PORT}/api/kr-rs', timeout=900) as r:
+                data = json.loads(r.read().decode('utf-8'))
+        else:
+            if yahoo is None:
+                yahoo = YahooSession()
+            data = fetch_kr_rs()
+    except Exception as e:
+        print(f"  [사이트] RS 계산 실패: {e}")
+        return False
+    if not data or data.get('error') or len(data.get('stocks') or []) < 100:
+        print("  [사이트] RS 데이터가 비어 있음 → 전송 안 함")
+        return False
+    if only_if_new and sent and sent >= str(data.get('baseDate', '')):
+        return True
+    ok = _site_put_json(SITE_KR_RS_PATH, data, f"RS 업데이트 {data.get('baseDate', '')} (PC)",
+                        f"RS (기준일 {data.get('baseDate')} · {len(data['stocks'])}종목)")
+    if ok:
+        _safe_write_text(_SITE_RS_MARK, str(data.get('baseDate', '')))
+    return ok
+
+
 def push_site_kr_market(data=None):
     """수급 지표를 공개 사이트 저장소의 docs/data/kr-market.json 으로 올린다.
        data 를 주면 그걸 그대로 쓰고(텔레그램 전송 때 받은 자료 재사용), 없으면 새로 받는다.
@@ -6128,7 +6166,7 @@ if __name__ == '__main__':
     elif '--collect' in sys.argv:
         ok = collect_once(force='--force' in sys.argv)
         if _site_token():
-            for fn in (push_site_kr_market, push_site_kr_consensus):
+            for fn in (push_site_kr_market, push_site_kr_consensus, push_site_kr_rs):
                 try:
                     fn()
                 except Exception as e:
@@ -6180,10 +6218,11 @@ if __name__ == '__main__':
         os.chdir(os.path.dirname(os.path.abspath(__file__)))
         yahoo = None
         ok = push_site_kr_market()
-        try:
-            push_site_kr_consensus()
-        except Exception as e:
-            print(f"  [사이트] 컨센서스 전송 중 오류: {e}")
+        for fn in (push_site_kr_consensus, push_site_kr_rs):
+            try:
+                fn()
+            except Exception as e:
+                print(f"  [사이트] 전송 중 오류: {e}")
         if '--pause' in sys.argv:
             try:
                 input('\n  Enter를 누르면 창이 닫힙니다...')
@@ -6200,6 +6239,11 @@ if __name__ == '__main__':
             import traceback
             traceback.print_exc()
             ok = False
+        if '--dry-run' not in sys.argv and _site_token():
+            try:
+                push_site_kr_rs(only_if_new=True)     # 19:30에 PC가 꺼져 있었던 날 보충
+            except Exception as e:
+                print(f"  [사이트] RS 전송 중 오류: {e}")
         sys.exit(0 if ok else 1)
     else:
         main()

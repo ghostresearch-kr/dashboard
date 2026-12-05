@@ -218,6 +218,14 @@ def main():
             write_json(os.path.join(DATA, name + '.json'), res)
         status[name] = ok
 
+    # 7) 히트맵 (전종목 시세·업종) — RS는 종목별 시계열 캐시가 있는 PC가 올린다 (start-dashboard.py)
+    hm = step('kr-heatmap', lambda: dash.fetch_kr_heatmap(force=True), 240)
+    ok = bool(hm and len(hm.get('stocks') or []) >= 500)
+    if ok:
+        write_json(os.path.join(DATA, 'kr-heatmap.json'), hm)
+    status['kr-heatmap'] = ok
+    status['kr-rs'] = os.path.exists(os.path.join(DATA, 'kr-rs.json'))
+
     now = datetime.datetime.now(KST)
     write_json(os.path.join(DATA, 'meta.json'), {
         'updated': now.isoformat(timespec='minutes'),
