@@ -131,6 +131,38 @@ button{font-family:inherit}
 .fg-cmp em{font-style:normal;font-size:11px;font-weight:700;margin-left:4px}
 .fng .mcv{height:110px}
 .mac-top .mc .mcv{flex:1;min-height:84px}
+/* 밸류에이션 */
+.vmk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.vc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 20px 14px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:8px;min-width:0}
+.vc .nm{font-size:14px;font-weight:700;color:var(--text2)}
+.vc .big{display:flex;align-items:baseline;gap:6px}
+.vc .big .k{font-size:12px;font-weight:700;color:var(--text3)}
+.vc .big .v{font-size:30px;font-weight:800;letter-spacing:-.02em}
+.vc .big .x{font-size:15px;font-weight:700;color:var(--text2)}
+.vc .kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.vc .kv div{background:#F6F7F9;border-radius:12px;padding:8px 10px}
+.vc .kv span{display:block;font-size:11px;color:var(--text3);font-weight:600}
+.vc .kv b{font-size:17px;font-weight:800}
+.vc .bs{font-size:11px;color:var(--text3);font-weight:600}
+.vc .vcv{position:relative;height:90px}
+.vc .wait{font-size:11px;color:var(--text3);font-weight:600;background:#F6F7F9;border-radius:10px;padding:8px 10px}
+.vt{width:100%;border-collapse:collapse;font-size:14px;min-width:860px}
+.vt th{cursor:pointer;user-select:none}
+.vt th.on{color:var(--ink)}
+.vt th .ar{font-size:10px;margin-left:3px}
+.vt td.nm{display:flex;align-items:center;gap:10px;min-width:220px}
+.vt td.nm .lg{width:30px;height:30px;border-radius:8px;font-size:12px;flex-shrink:0}
+.vt td.nm .lg img{width:20px;height:20px}
+.vt td.nm .lg img.full{width:100%;height:100%}
+.vt td.nm b{font-weight:700}
+.vt td.nm small{display:block;font-size:11px;color:var(--text3);font-weight:600}
+.vt tbody tr{cursor:pointer}
+.vt tbody tr:hover td{background:#FAFBFC}
+.vt .pe{font-weight:700}
+.vt .na{color:#B7BDC7;font-weight:600}
+.vt .tag{font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px}
+@media(max-width:1100px){.vmk{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.vmk{grid-template-columns:1fr}}
 @media(max-width:1100px){.macs,.macs.four{grid-template-columns:repeat(2,minmax(0,1fr))}.mac-top{grid-template-columns:1fr}}
 @media(max-width:600px){.macs,.macs.four{grid-template-columns:1fr}.fg-cmp{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .ro .stk .act{display:none}
@@ -275,6 +307,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     <button type="button" role="tab" data-tab="supply" class="on">수급 지표</button>
     <button type="button" role="tab" data-tab="coverage">커버리지</button>
     <button type="button" role="tab" data-tab="macro">매크로</button>
+    <button type="button" role="tab" data-tab="val">밸류에이션</button>
   </nav>
 
   <main class="pane on" id="tab-supply">
@@ -375,6 +408,21 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     <section class="macs four" id="macRate"></section>
   </main>
 
+  <main class="pane" id="tab-val">
+    <section class="title"><h1>밸류에이션</h1></section>
+    <div class="bar-row"><h2>시장 밸류에이션</h2><span class="chip" id="valAsof">불러오는 중…</span></div>
+    <section class="vmk" id="valIdx"></section>
+    <div class="bar-row"><h2>커버리지 컨센서스 PER <span class="hint" style="font-size:12px;color:var(--text3);font-weight:600">· 제목을 누르면 정렬 · 종목을 누르면 차트</span></h2>
+      <div class="seg" id="valSeg" role="group" aria-label="등급 선택">
+        <button type="button" data-r="" class="on">전체</button>
+        <button type="button" data-r="OW">Overweight</button>
+        <button type="button" data-r="N">Neutral</button>
+        <button type="button" data-r="UW">Underweight</button>
+      </div></div>
+    <div class="tbl" id="valTbl"></div>
+    <p class="note" id="valNote"></p>
+  </main>
+
   <main class="pane" id="tab-coverage">
     <section class="title">
       <h1>커버리지</h1>
@@ -431,7 +479,8 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
       return json(out);
     };
     const FILES = {'/api/kr-market':'kr-market', '/api/kr-investor':'kr-investor',
-                   '/api/kr-foreign':'kr-foreign', '/api/indices':'indices', '/api/fear-greed':'fear-greed'};
+                   '/api/kr-foreign':'kr-foreign', '/api/indices':'indices', '/api/fear-greed':'fear-greed',
+                   '/api/valuation':'valuation', '/api/valuation-history':'valuation-history'};
     window.fetch = function(url, opt){
       if (typeof url !== 'string' || !url.startsWith('/api/')) return orig(url, opt);
       const u = new URL(url, 'http://x'), p = u.pathname, q = u.searchParams;
@@ -968,6 +1017,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     document.querySelector('.wrap').classList.toggle('wide', name === 'coverage');
     if (name === 'coverage') loadCovPrices();
     if (name === 'macro') loadMacro();
+    if (name === 'val') loadVal();
     try { history.replaceState(null, '', '#' + name); } catch(e) {}
   }
   document.querySelector('.tabs').addEventListener('click', e => {
@@ -1264,8 +1314,135 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
   bindOpen('lanes');
   bindOpen('movers');
 
+  // ---------- 밸류에이션 ----------
+  const VY = new Date().getFullYear();                       // 26E, 27E, 28E
+  const VYRS = [VY, VY + 1, VY + 2].map(String);
+  const VIDX = [['KOSPI','코스피','^KS11'], ['KOSDAQ','코스닥','^KQ11'], ['S&P500','S&P 500','^GSPC'], ['NASDAQ','나스닥','^IXIC']];
+  let VAL = null, VALH = {}, valLoaded = 0, valRating = '', valSort = {k:'rating', dir:1};
+  const valCharts = [];
+  const xf = (v, d = 1) => v == null || !isFinite(v) ? null : v.toFixed(d);
+  function perOf(t, y){
+    const e = ((VAL && VAL.stocks[t]) || {}).eps || {}, px = PX[t];
+    const r = e[y]; if (!r || !px || !px.price) return null;
+    return {per: r.eps > 0 ? px.price / r.eps : -1, eps: r.eps, n: r.n, fe: r.fe, src: r.src};
+  }
+  function growthOf(t, y){
+    const e = ((VAL && VAL.stocks[t]) || {}).eps || {}, a = e[String(+y - 1)], b = e[y];
+    return a && b && a.eps > 0 && b.eps > 0 ? (b.eps / a.eps - 1) * 100 : null;
+  }
+  function renderValIdx(){
+    valCharts.splice(0).forEach(c => c.destroy());
+    const dates = Object.keys(VALH).sort();
+    document.getElementById('valIdx').innerHTML = VIDX.map(([k, nm]) => {
+      const d = ((VAL && VAL.indices) || {})[k];
+      if (!d) return `<article class="vc"><div class="nm">${nm}</div><div class="big"><span class="v">–</span></div><div class="bs">데이터를 받지 못했어요</div></article>`;
+      const kv = [];
+      if (d.fper != null) kv.push(['12M 선행 PER', xf(d.fper, 1) + '배']);
+      kv.push(['PBR', d.pbr != null ? xf(d.pbr, 2) + '배' : '–']);
+      if (d.fper == null) kv.push(['선행 PER', '–']);
+      const pts = dates.filter(x => VALH[x] && VALH[x][k] && VALH[x][k].per);
+      const ch = pts.length >= 3 ? `<div class="vcv"><canvas data-vc="${k}"></canvas></div>`
+        : `<div class="wait">기록 시작 ${pts.length ? dateKo(pts[0]) : '오늘'} · 매일 쌓여서 추이 차트가 생겨요</div>`;
+      return `<article class="vc"><div class="nm">${nm}</div>
+        <div class="big"><span class="k">PER</span><span class="v">${d.per != null ? xf(d.per, 1) : '–'}</span><span class="x">배</span></div>
+        <div class="kv">${kv.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>
+        ${ch}<div class="bs">${esc(d.basis || '')}</div></article>`;
+    }).join('');
+    if (typeof Chart === 'undefined') return;
+    document.querySelectorAll('#valIdx canvas[data-vc]').forEach(cv => {
+      const k = cv.dataset.vc, pts = dates.filter(x => VALH[x][k] && VALH[x][k].per);
+      const ds = [{label:'PER', data: pts.map(x => VALH[x][k].per), borderColor:'#B4470E', borderWidth:1.8, pointRadius:0, tension:0.2}];
+      if (pts.some(x => VALH[x][k].fper)) ds.push({label:'선행 PER', data: pts.map(x => VALH[x][k].fper), borderColor:'#4F46E5', borderWidth:1.5, borderDash:[4,3], pointRadius:0, tension:0.2});
+      valCharts.push(new Chart(cv, {type:'line', data:{labels: pts, datasets: ds},
+        options:{responsive:true, maintainAspectRatio:false, animation:false, interaction:{mode:'index', intersect:false},
+          plugins:{legend:{display:false}, tooltip:{backgroundColor:'#0D1117', padding:8, callbacks:{title: it => dateKo(it[0].label), label: c => `${c.dataset.label} ${c.parsed.y.toFixed(1)}배`}}},
+          scales:{x:{display:false}, y:{grid:{color:'rgba(13,17,23,0.05)'}, border:{display:false}, ticks:{font:{size:10}, color:'#9AA3B2', maxTicksLimit:4}}}}}));
+    });
+  }
+  function renderValTbl(){
+    const seen = new Set(), ord = {OW:0, N:1, UW:2};
+    const nmOf = r => (LANES.find(l => l.r === r) || {}).nm || r;
+    let rows = COV.filter(x => !seen.has(x.t) && seen.add(x.t)).filter(x => !valRating || x.r === valRating)
+      .map(x => ({x, p: VYRS.map(y => perOf(x.t, y)), g: VYRS.slice(1).map(y => growthOf(x.t, y))}));
+    const key = r => {
+      const k = valSort.k;
+      if (k === 'rating') return [ord[r.x.r] ?? 9, (r.p[1] && r.p[1].per > 0) ? r.p[1].per : 1e9];
+      if (k === 'name') return [r.x.name];
+      if (k.startsWith('p')) { const v = r.p[+k.slice(1)]; return [v && v.per > 0 ? v.per : null]; }
+      if (k.startsWith('g')) return [r.g[+k.slice(1)]];
+      return [0];
+    };
+    rows.sort((a, b) => {
+      const A = key(a), B = key(b);
+      for (let i = 0; i < A.length; i++){
+        if (A[i] == null && B[i] == null) continue;
+        if (A[i] == null) return 1; if (B[i] == null) return -1;
+        if (A[i] < B[i]) return -valSort.dir; if (A[i] > B[i]) return valSort.dir;
+      }
+      return 0;
+    });
+    const th = (k, label) => `<th data-k="${k}" class="${valSort.k === k ? 'on' : ''}">${label}${valSort.k === k ? `<span class="ar">${valSort.dir > 0 ? '▲' : '▼'}</span>` : ''}</th>`;
+    const cell = (v) => {
+      if (!v) return '<td class="na">–</td>';
+      if (v.per < 0) return `<td class="na" title="EPS ${v.eps.toLocaleString('en-US')}">적자</td>`;
+      const tip = `EPS ${v.eps.toLocaleString('en-US', {maximumFractionDigits:2})} · ${v.n ? v.n + '명 추정 · ' : ''}${v.fe.replace('-', '.')} 결산 · ${v.src}`;
+      return `<td class="pe" title="${esc(tip)}">${v.per >= 1000 ? '999+' : v.per.toFixed(1)}배</td>`;
+    };
+    const gcell = v => v == null ? '<td class="na">–</td>' : `<td class="${v > 0 ? 'cu' : (v < 0 ? 'cd' : 'cz')}">${sgn(v)}${Math.abs(v).toFixed(1)}%</td>`;
+    const yl = y => y.slice(2) + 'E';
+    document.getElementById('valTbl').innerHTML = `<table class="vt"><thead><tr>
+      ${th('name', '종목')}${th('rating', '등급')}<th>현재가</th>
+      ${th('p0', 'PER ' + yl(VYRS[0]))}${th('p1', 'PER ' + yl(VYRS[1]))}${th('p2', 'PER ' + yl(VYRS[2]))}
+      ${th('g0', 'EPS 성장 ' + yl(VYRS[1]))}${th('g1', 'EPS 성장 ' + yl(VYRS[2]))}</tr></thead><tbody>` +
+      rows.map(({x, p, g}) => {
+        const ini = esc((x.name || x.t).trim().charAt(0).toUpperCase());
+        const px = PX[x.t];
+        return `<tr data-sym="${esc(x.t)}" data-name="${esc(x.name)}" tabindex="0">
+          <td class="nm"><div class="lg">${logoHTML(x, ini)}</div><div><b>${esc(x.name)}</b><small>${esc(x.t.replace(/\.(KS|KQ|HK)$/i, ''))} · ${mkOf(x.t)}</small></div></td>
+          <td><span class="tag ${x.r}">${nmOf(x.r)}</span></td>
+          <td>${px && px.price ? fmtPx(x.t, px.price) : '–'}</td>
+          ${p.map(cell).join('')}${g.map(gcell).join('')}</tr>`;
+      }).join('') + '</tbody></table>';
+  }
+  async function loadVal(force){
+    if (valLoaded && !force && Date.now() - valLoaded < 10 * 60 * 1000) return;
+    valLoaded = Date.now();
+    renderValIdx(); renderValTbl();
+    const tickers = [...new Set(COV.map(x => x.t))];
+    const getJ = u => fetch(u, {cache:'no-store'}).then(r => r.ok ? r.json() : null).catch(() => null);
+    const need = tickers.filter(t => !PX[t]);
+    await Promise.all([
+      getJ('/api/valuation?tickers=' + encodeURIComponent(tickers.join(',')) + (force ? '&force=1' : '')).then(j => { if (j && j.indices) VAL = j; }),
+      getJ('/api/valuation-history').then(j => { VALH = j || {}; }),
+      need.length ? getJ('/api/prices?tickers=' + encodeURIComponent(need.join(','))).then(j => { Object.assign(PX, j || {}); }) : null,
+    ]);
+    if (VAL && VAL.asOf) {
+      const d = VAL.asOf.slice(0, 16).replace('T', ' ');
+      document.getElementById('valAsof').textContent = `${d.slice(5, 7)}/${d.slice(8, 10)} ${d.slice(11)} 기준 · 가격은 최신 시세`;
+    } else document.getElementById('valAsof').textContent = window.STATIC ? '데이터 준비 중' : '서버를 새 버전으로 다시 켰는지 확인해 주세요';
+    renderValIdx(); renderValTbl();
+    document.getElementById('valNote').textContent =
+      `PER = 현재가 ÷ 해당 연도 컨센서스 EPS. 결산월이 1~5월인 종목은 전년도로 맞췄어요(예: 엔비디아 2028년 1월 결산 → ${yl2(VY + 1)}). ` +
+      `국내 종목 ${yl2(VY + 2)}는 무료로 공개된 컨센서스가 없어 비어 있어요. 셀에 마우스를 올리면 EPS·추정 기관 수가 보여요.`;
+  }
+  function yl2(y){ return String(y).slice(2) + 'E'; }
+  document.getElementById('valSeg').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    document.querySelectorAll('#valSeg button').forEach(x => x.classList.toggle('on', x === b));
+    valRating = b.dataset.r; renderValTbl();
+  });
+  document.getElementById('valTbl').addEventListener('click', e => {
+    const h = e.target.closest('th[data-k]'); if (!h) return;
+    e.stopPropagation();
+    const k = h.dataset.k;
+    valSort = valSort.k === k ? {k, dir: -valSort.dir} : {k, dir: 1};
+    renderValTbl();
+  }, true);
+  bindOpen('valTbl');
+
   document.getElementById('refresh').addEventListener('click', () => { load(true); loadMarkets(); loadCovPrices(); loadInvestor(); loadForeign();
-    if (document.getElementById('tab-macro').classList.contains('on')) loadMacro(true); else macLoaded = 0; });
+    if (document.getElementById('tab-macro').classList.contains('on')) loadMacro(true); else macLoaded = 0;
+    if (document.getElementById('tab-val').classList.contains('on')) loadVal(); else valLoaded = 0; });
   load(false);
   loadMarkets();
   loadInvestor();

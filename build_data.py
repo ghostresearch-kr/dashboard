@@ -175,6 +175,22 @@ def main():
         write_json(os.path.join(DATA, 'fear-greed.json'), fg)
     status['fear-greed'] = bool(fg and fg.get('score') is not None)
 
+    # 5-2) 밸류에이션: 지수 PER/PBR + 커버리지 컨센서스 EPS, 지수는 날짜별 기록을 쌓는다
+    val = step('valuation', lambda: dash.fetch_valuation(tickers, force=True), 420)
+    if val and val.get('indices'):
+        write_json(os.path.join(DATA, 'valuation.json'), val)
+        hpath = os.path.join(DATA, 'valuation-history.json')
+        hist = {}
+        if os.path.exists(hpath):
+            try:
+                hist = json.load(open(hpath, encoding='utf-8'))
+            except Exception:
+                hist = {}
+        today = datetime.datetime.now(KST).date().isoformat()
+        hist[today] = {k: {m: v.get(m) for m in ('per', 'fper', 'pbr')} for k, v in val['indices'].items()}
+        write_json(hpath, dict(sorted(hist.items())))
+    status['valuation'] = bool(val and val.get('indices'))
+
     # 6) 한국 증시 수급 지표 / 투자자별 매매동향 / 외국인 보유 비중
     # 수급 지표(kr-market)는 금융투자협회가 해외 접속을 막아서 PC가 올린다 (start-dashboard.py --collect)
     jobs = [('kr-investor', lambda: dash.fetch_kr_investor_trend(force=True), 240),

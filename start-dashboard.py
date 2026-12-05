@@ -4413,6 +4413,175 @@ def _q_tickers(params):
 _YTD_BASE_CACHE = {}   # {(ticker, year): close}
 _FNG_CACHE = {'ts': 0, 'data': None}
 
+# ===== 밸류에이션 (지수 PER/PBR · 종목 컨센서스 EPS) =====
+VAL_HISTORY_URL = 'https://ghostresearch-kr.github.io/dashboard/data/valuation-history.json'
+_VAL_CACHE = {}                     # {key: (ts, data)}
+_VAL_TTL = 6 * 3600
+_BROWSER_UA = ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) '
+               'Chrome/124.0 Safari/537.36')
+_NO_CONSENSUS = {'SPCX', 'ANT'}     # 비상장·동명 티커
+
+
+def _http_json(url, headers=None, timeout=20):
+    h = {'User-Agent': _BROWSER_UA, 'Accept': 'application/json, text/plain, */*'}
+    h.update(headers or {})
+    with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=timeout) as r:
+        return json.loads(r.read().decode('utf-8'))
+
+
+def _num(v):
+    """'6.00배' · '45,487원' · '1,116조 546억' 같은 표기를 숫자로 (없으면 None)"""
+    if v is None:
+        return None
+    if isinstance(v, (int, float)):
+        return float(v)
+    t = str(v).replace(',', '').replace('배', '').replace('원', '').replace('%', '').strip()
+    try:
+        return float(t)
+    except ValueError:
+        return None
+
+
+def _cal_year(fiscal_end_year, fiscal_end_month):
+    """회계연도를 달력 연도로 (1~5월 결산은 전년도 실적으로 본다: NVDA 2028.01 결산 → 2027)"""
+    return fiscal_end_year - 1 if fiscal_end_month <= 5 else fiscal_end_year
+
+
+def _eps_nasdaq(sym):
+    j = _http_json(f'https://api.nasdaq.com/api/analyst/{urllib.parse.quote(sym)}/earnings-forecast',
+                   {'Origin': 'https://www.nasdaq.com', 'Referer': 'https://www.nasdaq.com/'})
+    rows = (((j or {}).get('data') or {}).get('yearlyForecast') or {}).get('rows') or []
+    out = {}
+    for r in rows:
+        m = re.match(r'([A-Za-z]{3})\s+(\d{4})', str(r.get('fiscalEnd', '')))
+        eps = _num(r.get('consensusEPSForecast'))
+        if not m or eps is None:
+            continue
+        mon = datetime.datetime.strptime(m.group(1), '%b').month
+        y = int(m.group(2))
+        out[str(_cal_year(y, mon))] = {'eps': eps, 'n': int(_num(r.get('noOfEstimates')) or 0),
+                                       'fe': f'{y}-{mon:02d}', 'src': 'Nasdaq(Zacks)'}
+    return out
+
+
+def _eps_yahoo(sym):
+    global yahoo
+    if yahoo is None:
+        yahoo = YahooSession()
+    j = yahoo.fetch(f'https://query2.finance.yahoo.com/v10/finance/quoteSummary/{urllib.parse.quote(sym)}'
+                    f'?modules=earningsTrend')
+    out = {}
+    for x in (((j.get('quoteSummary') or {}).get('result') or [{}])[0].get('earningsTrend') or {}).get('trend', []):
+        if x.get('period') not in ('0y', '+1y') or not x.get('endDate'):
+            continue
+        est = x.get('earningsEstimate') or {}
+        eps = (est.get('avg') or {}).get('raw')
+        if eps is None:
+            continue
+        y, mon = int(x['endDate'][:4]), int(x['endDate'][5:7])
+        out[str(_cal_year(y, mon))] = {'eps': float(eps), 'n': int((est.get('numberOfAnalysts') or {}).get('raw') or 0),
+                                       'fe': x['endDate'][:7], 'src': 'Yahoo'}
+    return out
+
+
+def _naver_stock(code):
+    j = _http_json(f'https://m.stock.naver.com/api/stock/{code}/integration')
+    info = {i.get('code'): i.get('value') for i in (j.get('totalInfos') or [])}
+    return {'per': _num(info.get('per')), 'fper': _num(info.get('cnsPer')), 'pbr': _num(info.get('pbr')),
+            'feps': _num(info.get('cnsEps')), 'eps': _num(info.get('eps')), 'bps': _num(info.get('bps'))}
+
+
+def _stock_consensus(t):
+    """종목 하나의 연도별 컨센서스 EPS {'2026': {...}, '2027': {...}, ...}"""
+    if t.upper() in _NO_CONSENSUS:
+        return None
+    eps = {}
+    kr = re.fullmatch(r'(\d{6})\.(KS|KQ)', t, re.I)
+    try:
+        if kr or t.upper().endswith('.HK'):
+            eps = _eps_yahoo(t)
+        else:
+            eps = _eps_nasdaq(t)
+            if not eps:
+                eps = _eps_yahoo(t)
+    except Exception:
+        try:
+            eps = _eps_yahoo(t) if not kr else {}
+        except Exception:
+            eps = {}
+    out = {'eps': eps}
+    if kr:
+        try:
+            nv = _naver_stock(kr.group(1))
+            out.update(pbr=nv['pbr'], per=nv['per'])
+            y = str(datetime.date.today().year)
+            if y not in eps and nv['feps']:        # 야후에 없으면 네이버 올해 추정치로 보완
+                eps[y] = {'eps': nv['feps'], 'n': 0, 'fe': f'{y}-12', 'src': 'Naver'}
+        except Exception:
+            pass
+    return out
+
+
+def _kr_index_val(market, top=100):
+    """코스피/코스닥 시총 상위 종목 합산 PER·선행PER·PBR (흑자·추정치 있는 종목 기준)"""
+    codes = []
+    for page in (1, 2):
+        j = _http_json(f'https://m.stock.naver.com/api/stocks/marketValue/{market}?page={page}&pageSize=50')
+        for st in j.get('stocks') or []:
+            code = st.get('itemCode', '')
+            if st.get('stockEndType') == 'stock' and code.endswith('0'):
+                codes.append((code, _num(st.get('marketValue')) or 0))
+        if len(codes) >= top:
+            break
+    codes = codes[:top]
+    info = _parallel(lambda c: _naver_stock(c[0]), codes, 8, 120)
+    cap_all = sum(c for _, c in codes)
+    agg = {'per': [0.0, 0.0], 'fper': [0.0, 0.0], 'pbr': [0.0, 0.0]}
+    for (code, cap), key in ((c, c) for c in codes):
+        d = info.get(key) or {}
+        for k in agg:
+            v = d.get(k)
+            if v and v > 0 and cap > 0:
+                agg[k][0] += cap           # 시가총액
+                agg[k][1] += cap / v       # 이익(또는 자본)
+    res = {k: (round(a / b, 2) if b else None) for k, (a, b) in agg.items()}
+    res.update(n=len(codes), basis=f'시총 상위 {len(codes)}종목 합산',
+               covPer=round(agg['per'][0] / cap_all * 100, 1) if cap_all else None)
+    return res
+
+
+def _us_index_val(etf):
+    global yahoo
+    if yahoo is None:
+        yahoo = YahooSession()
+    j = yahoo.fetch(f'https://query2.finance.yahoo.com/v10/finance/quoteSummary/{etf}?modules=summaryDetail,topHoldings')
+    r = ((j.get('quoteSummary') or {}).get('result') or [{}])[0]
+    pe = ((r.get('summaryDetail') or {}).get('trailingPE') or {}).get('raw')
+    eh = (r.get('topHoldings') or {}).get('equityHoldings') or {}
+    bp = (eh.get('priceToBook') or {}).get('raw')
+    return {'per': round(pe, 2) if pe else None, 'fper': None,
+            'pbr': round(1 / bp, 2) if bp else None, 'basis': f'{etf} 기준'}
+
+
+def fetch_valuation(tickers, force=False):
+    key = ','.join(sorted(tickers))
+    hit = _VAL_CACHE.get(key)
+    if hit and not force and time.time() - hit[0] < _VAL_TTL:
+        return hit[1]
+    idx = {}
+    for name, fn in (('KOSPI', lambda: _kr_index_val('KOSPI')), ('KOSDAQ', lambda: _kr_index_val('KOSDAQ')),
+                     ('S&P500', lambda: _us_index_val('SPY')), ('NASDAQ', lambda: _us_index_val('QQQ'))):
+        try:
+            idx[name] = fn()
+        except Exception as e:
+            print(f"  밸류에이션 {name} 실패: {e}")
+    idx.get('NASDAQ', {}).update(basis='QQQ(나스닥100) 기준') if idx.get('NASDAQ') else None
+    stocks = _parallel(_stock_consensus, tickers, 6, 240) if tickers else {}
+    data = {'asOf': datetime.datetime.now().isoformat(timespec='minutes'), 'indices': idx,
+            'stocks': {t: v for t, v in stocks.items() if v}}
+    _VAL_CACHE[key] = (time.time(), data)
+    return data
+
 
 def fetch_fear_greed(force=False):
     """CNN Fear & Greed Index (0~100) 현재값·비교값·최근 1년 일별 시계열. 30분 캐시."""
@@ -4563,6 +4732,8 @@ class DashboardHandler(http.server.SimpleHTTPRequestHandler):
             '/api/history': self._api_history,
             '/api/ytd-base': self._api_ytd_base,
             '/api/fear-greed': self._api_fear_greed,
+            '/api/valuation': self._api_valuation,
+            '/api/valuation-history': self._api_valuation_history,
             '/api/state': lambda params: self._json_response(_state_load()),
         }.get(path)
         if handler:
@@ -4686,6 +4857,22 @@ class DashboardHandler(http.server.SimpleHTTPRequestHandler):
         series = [{'date': d, 'close': round(v, 4)} for d, v in sorted(hist.items())]
         print(f"  이력 {t}: {len(series)}일 [{src}]")
         self._json_response({'ticker': t, 'source': src, 'series': series})
+
+    def _api_valuation(self, params):
+        tickers = [t for t in _q_tickers(params) if re.fullmatch(r'[\w.^=\-]{1,20}', t)]
+        d = fetch_valuation(tickers, force=_q_force(params))
+        print(f"  밸류에이션: 지수 {len(d.get('indices') or {})}개 · 종목 {len(d.get('stocks') or {})}개")
+        self._json_response(d)
+
+    def _api_valuation_history(self, params):
+        # 기록은 공개 사이트(GitHub)가 매일 쌓는다 → PC 대시보드도 같은 기록을 읽는다
+        try:
+            req = urllib.request.Request(VAL_HISTORY_URL, headers={'User-Agent': 'ghostresearch-dashboard'})
+            with urllib.request.urlopen(req, timeout=15) as r:
+                self._json_response(json.loads(r.read().decode('utf-8')))
+        except Exception as e:
+            print(f"  밸류에이션 기록 조회 실패: {e}")
+            self._json_response({})
 
     def _api_fear_greed(self, params):
         d = fetch_fear_greed(force=_q_force(params))
