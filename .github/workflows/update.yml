@@ -34,6 +34,8 @@ jobs:
       KR_MARKET_FROM_PC: '1'   # 수급 지표는 PC가 올림 (금투협 해외 차단)
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main   # 대기 중 다른 실행이 올린 커밋까지 받은 최신 상태에서 시작
 
       - uses: actions/setup-python@v5
         with:
@@ -52,8 +54,12 @@ jobs:
             echo "바뀐 데이터 없음"
           else
             git commit -m "데이터 업데이트 $(date '+%m/%d %H:%M')"
-            git pull --rebase --autostash || true
-            git push
+            # 같은 시각 PC 등이 데이터를 먼저 올렸으면 충돌 파일은 이번에 새로 모은 값으로 덮어씀
+            for i in 1 2 3; do
+              if git pull --rebase -X theirs --autostash && git push; then break; fi
+              git rebase --abort 2>/dev/null || true
+              sleep 5
+            done
           fi
 
       - uses: actions/configure-pages@v5
