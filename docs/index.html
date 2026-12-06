@@ -208,6 +208,13 @@ button{font-family:inherit}
 .wm .sl{width:68px;height:68px;border-radius:50%;background:var(--ink);display:flex;align-items:center;justify-content:center}
 .wm .sl svg{width:38px;height:44px}
 .drv-raw{position:relative}
+.drv-c{position:relative}
+.cpy{position:absolute;right:10px;bottom:10px;z-index:6;width:30px;height:30px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--text2);display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;transition:opacity .15s,background .15s;box-shadow:0 1px 3px rgba(13,17,23,.08)}
+.cpy svg{width:15px;height:15px}
+.cpy:hover{background:#F6F7F9;color:var(--ink)}
+.drv-c:hover .cpy,.drv-pl:hover .cpy,.drv-raw:hover .cpy,.cpy.busy{opacity:1}
+@media (hover:none){.cpy{opacity:.75}}
+.cpy-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#0D1117;color:#fff;font-size:13px;font-weight:700;padding:10px 16px;border-radius:12px;z-index:9999;box-shadow:0 6px 20px rgba(13,17,23,.25);pointer-events:none}
 .drv-pl{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;position:relative}
 .drv-pl .hd{padding:16px 20px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .drv-pl h3{font-size:16px;font-weight:800}
@@ -2454,6 +2461,52 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     document.getElementById('drvBack').addEventListener('click', () => renderDrv(null));
     view.querySelectorAll('.drv-raw .sc').forEach(sc => { sc.scrollLeft = sc.scrollWidth; });
     if (typeof Chart !== 'undefined') c.charts.forEach((sp, n) => { const ch = drvChart(c, sp, document.getElementById('drvc' + n)); if (ch) drvCharts.push(ch); });
+    addCopyBtns(view);
+  }
+  const CPY_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>';
+  let h2cP = null;
+  const loadH2C = () => h2cP || (h2cP = new Promise((ok, no) => { if (window.html2canvas) return ok(window.html2canvas);
+    const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+    sc.onload = () => ok(window.html2canvas); sc.onerror = () => { h2cP = null; no(new Error('load')); }; document.head.appendChild(sc); }));
+  function cpyToast(msg){
+    const t = document.createElement('div'); t.className = 'cpy-toast'; t.textContent = msg; document.body.appendChild(t);
+    setTimeout(() => t.remove(), 1800);
+  }
+  async function cardBlob(el){
+    const h2c = await loadH2C();
+    const extra = Math.max(0, ...[...el.querySelectorAll('.sc')].map(sc => sc.scrollWidth - sc.clientWidth));
+    const W = el.offsetWidth + extra;
+    const cv = await h2c(el, {scale:2, backgroundColor:'#ffffff', useCORS:true, logging:false, width:W, windowWidth:Math.max(document.documentElement.clientWidth, W + 80),
+      ignoreElements: n => n.classList && n.classList.contains('cpy'),
+      onclone: (doc, cl) => { cl.style.width = W + 'px'; cl.style.boxShadow = 'none';
+        cl.querySelectorAll('.sc').forEach(sc => { sc.style.overflow = 'visible'; sc.scrollLeft = 0; });
+        cl.querySelectorAll('*').forEach(n => { n.style.fontVariantNumeric = 'normal'; n.style.fontFeatureSettings = 'normal'; }); }});
+    return new Promise(ok => cv.toBlob(ok, 'image/png'));
+  }
+  async function copyCard(el, btn){
+    if (btn.classList.contains('busy')) return;
+    btn.classList.add('busy');
+    const name = ((el.querySelector('h3') || {}).textContent || 'chart').trim().replace(/[^0-9A-Za-z가-힣 ·._-]/g, '');
+    const blobP = cardBlob(el);
+    try {
+      if (!navigator.clipboard || !window.ClipboardItem) throw new Error('no-clip');
+      await navigator.clipboard.write([new ClipboardItem({'image/png': blobP})]);
+      cpyToast('이미지로 복사됐어요');
+    } catch (e) {
+      try {
+        const blob = await blobP, file = new File([blob], name + '.png', {type:'image/png'});
+        if (navigator.canShare && navigator.canShare({files:[file]})) await navigator.share({files:[file]});
+        else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); cpyToast('이미지로 저장했어요'); }
+      } catch (e2) { if (e2 && e2.name !== 'AbortError') cpyToast('복사하지 못했어요'); }
+    } finally { btn.classList.remove('busy'); }
+  }
+  function addCopyBtns(root){
+    root.querySelectorAll('.drv-c, .drv-pl, .drv-raw').forEach(el => {
+      if (el.querySelector(':scope > .cpy')) return;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'cpy'; b.title = '이미지로 복사'; b.setAttribute('aria-label', '이미지로 복사'); b.innerHTML = CPY_SVG;
+      b.addEventListener('click', ev => { ev.stopPropagation(); copyCard(el, b); });
+      el.appendChild(b);
+    });
   }
   document.getElementById('drvList').addEventListener('click', e => { const b = e.target.closest('.drv-co'); if (b){ renderDrv(b.dataset.t); window.scrollTo(0, 0); } });
   function loadDrv(){ if (!drvSel) renderDrv(null); }
