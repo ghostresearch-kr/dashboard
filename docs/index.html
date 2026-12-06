@@ -245,6 +245,21 @@ button{font-family:inherit}
 .plt td.sz b.na{color:var(--text3);font-weight:600}
 .plt td.cn{white-space:nowrap}
 .plt td.n{font-size:12px;min-width:240px;max-width:360px;white-space:normal}
+.drv-tl .tl{padding:4px 20px 18px;column-count:2;column-gap:36px}
+.drv-tl .tl-y{font-size:13px;font-weight:800;color:var(--ink);padding:10px 0 6px;break-after:avoid}
+.drv-tl .tl-y.pl{color:var(--accent-ink)}
+.drv-tl .tl-i{display:grid;grid-template-columns:58px 64px minmax(0,1fr);gap:10px;align-items:start;padding:7px 0 7px 14px;border-left:2px solid #0D1117;position:relative;break-inside:avoid}
+.drv-tl .tl-i::before{content:'';position:absolute;left:-6px;top:12px;width:10px;height:10px;border-radius:50%;background:#FF8A3D;border:2px solid #fff;box-sizing:content-box;margin-left:-1px}
+.drv-tl .tl-i.pl{border-left:2px dashed #FFC29A}
+.drv-tl .tl-i.pl::before{background:#fff;border:2px solid #FF8A3D;width:8px;height:8px}
+.drv-tl .tl-d{font-size:12px;font-weight:700;color:var(--text2);font-variant-numeric:tabular-nums;padding-top:2px}
+.drv-tl .tl-t{font-size:11px;font-weight:800;color:var(--text2);background:#F1F3F6;border-radius:6px;padding:3px 7px;text-align:center;white-space:nowrap;justify-self:start}
+.drv-tl .tl-i.pl .tl-t{background:var(--accent-soft);color:var(--accent-ink)}
+.drv-tl .tl-x b{display:block;font-size:13.5px;font-weight:700;line-height:1.45}
+.drv-tl .tl-x small{display:block;font-size:12px;color:var(--text2);line-height:1.5;margin-top:1px}
+.drv-tl .glg i.pl{background:#fff;border:2px solid #FF8A3D;box-sizing:border-box}
+@media (max-width:900px){.drv-tl .tl{column-count:1}}
+@media (max-width:600px){.drv-tl .tl{padding:4px 14px 16px}.drv-tl .tl-i{grid-template-columns:56px minmax(0,1fr);row-gap:4px}.drv-tl .tl-t,.drv-tl .tl-x{grid-column:2}}
 .drv-raw{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
 .drv-raw .hd{padding:16px 20px 12px;display:flex;justify-content:space-between;align-items:center}
 .drv-raw h3{font-size:16px;font-weight:800}
@@ -1883,6 +1898,53 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
       ['부문별 영업이익', [['방산', 'dOp', 'm'], ['OPM', 'dOpm', 'pp', 1], ['ICT', 'iOp', 'm'], ['OPM', 'iOpm', 'pp', 1], ['필리조선소', 'pOp', 'm']]],
       ['수주잔고', [['방산', 'bDRaw', 'm'], ['QoQ', 'bDQ', 'p', 1], ['ICT', 'bIRaw', 'm'], ['합계', 'bTRaw', 'm'], ['QoQ', 'bTQ', 'p', 1]]]
     ]
+  }, {
+    t:'329180.KS', code:'329180', drivers:['Monthly Backlog', '발전엔진 증설에 따른 체질 개선', '상선 선가 개선', 'MASGA'], name:'HD현대중공업', domain:'hd.com', unit:'억원',
+    d: {"q":["1Q23","2Q23","3Q23","4Q23","1Q24","2Q24","3Q24","4Q24","1Q25","2Q25","3Q25","4Q25","1Q26","2Q26","3Q26"],"cRev":[16581,18828,18041,21377,19739,24393,23531,27123,25753,26228,26835,34654,42780,46773,41418],"cOp":[475,285,174,368,528,1704,1478,2325,3298,3104,3459,4141,6783,8332,6077],"nRev":[1080,858,824,1426,1812,4002,2521,3112,1681,2268,3713,3499,2818,3010,2570],"nOp":[93,42,-56,107,270,305,167,248,256,269,511,225,343,180,386],"oRev":[4605,2788,2537,2767,1125,1584,1755,2027,1590,2461,2808,5531,4580,3772,3799],"oOp":[-833,-310,-275,1046,-776,-270,4,41,85,368,5,968,866,601,1265],"eRev":[3883,7958,6940,8317,7026,8651,8100,7567,9011,10289,10603,8005,8789,9522,9511],"eOp":[333,1268,768,496,760,910,989,931,1418,1840,2202,1473,1852,2364,2299],"xRev":[180,212,193,244,175,210,185,227,190,225,220,242,196,245,238],"xOp":[-483,-600,-482,-630,-569,-693,-576,-723,-720,-866,-604,-1057,-790,-1078,-1035],"rev":[26329,30644,28535,34131,29877,38840,36092,40056,38225,41471,44179,51931,59163,63322,57536],"op":[-415,685,129,1387,213,1956,2062,2822,4337,4715,5573,5750,9054,10399,8992],"revY":[31.5,41.5,29.5,27.6,13.5,26.7,26.5,17.4,27.9,6.8,22.4,29.6,54.8,52.7,30.2],"opY":[null,null,-10.0,525.4,null,185.5,1498.4,103.5,1936.2,141.1,170.3,103.8,108.8,120.6,61.3],"opm":[-1.6,2.2,0.5,4.1,0.7,5.0,5.7,7.0,11.3,11.4,12.6,11.1,15.3,16.4,15.6],"cOpm":[2.9,1.5,1.0,1.7,2.7,7.0,6.3,8.6,12.8,11.8,12.9,11.9,15.9,17.8,14.7],"cRevY":[null,null,null,null,19.0,29.6,30.4,26.9,30.5,7.5,14.0,27.8,66.1,78.3,54.3],"cOpY":[null,null,null,null,11.2,497.9,749.4,531.8,524.6,82.2,134.0,78.1,105.7,168.4,75.7],"nOpm":[8.6,4.9,-6.8,7.5,14.9,7.6,6.6,8.0,15.2,11.9,13.8,6.4,12.2,6.0,15.0],"nRevY":[null,null,null,null,67.8,366.4,205.9,118.2,-7.2,-43.3,47.3,12.4,67.6,32.7,-30.8],"nOpY":[null,null,null,null,190.3,626.2,null,131.8,-5.2,-11.8,206.0,-9.3,34.0,-33.1,-24.5],"oOpm":[-18.1,-11.1,-10.8,37.8,-69.0,-17.0,0.2,2.0,5.3,15.0,0.2,17.5,18.9,15.9,33.3],"oRevY":[null,null,null,null,-75.6,-43.2,-30.8,-26.7,41.3,55.4,60.0,172.9,188.1,53.3,35.3],"oOpY":[null,null,null,null,null,null,null,-96.1,null,null,25.0,2261.0,918.8,63.3,25200.0],"eOpm":[8.6,15.9,11.1,6.0,10.8,10.5,12.2,12.3,15.7,17.9,20.8,18.4,21.1,24.8,24.2],"eRevY":[null,null,null,null,80.9,8.7,16.7,-9.0,28.3,18.9,30.9,5.8,-2.5,-7.5,-10.3],"eOpY":[null,null,null,null,128.2,-28.2,28.8,87.7,86.6,102.2,122.6,58.2,30.6,28.5,4.4],"xOpm":[-268.3,-283.0,-249.7,-258.2,-325.1,-330.0,-311.4,-318.5,-378.9,-384.9,-274.5,-436.8,-403.1,-440.0,-434.9],"xRevY":[null,null,null,null,-2.8,-0.9,-4.1,-7.0,8.6,7.1,18.9,6.6,3.2,8.9,8.2],"xOpY":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"cSh":[63.0,61.4,63.2,62.6,66.1,62.8,65.2,67.7,67.4,63.2,60.7,66.7,72.3,73.9,72.0],"bSRaw":[266080,280525,288022,323993,348319,348381,327763,339373,356437,332614,321890,443511,490753,555739,472196],"bS":[26.61,28.05,28.8,32.4,34.83,34.84,32.78,33.94,35.64,33.26,32.19,44.35,49.08,55.57,47.22],"bORaw":[12712,10040,24456,20111,35166,35165,31843,26297,34732,30198,28421,24451,22142,18864,13666],"bO":[1.27,1.0,2.45,2.01,3.52,3.52,3.18,2.63,3.47,3.02,2.84,2.45,2.21,1.89,1.37],"bERaw":[67341,69752,74569,70500,76301,79743,79968,93646,105166,100630,99869,95882,108812,120537,119266],"bE":[6.73,6.98,7.46,7.05,7.63,7.97,8.0,9.36,10.52,10.06,9.99,9.59,10.88,12.05,11.93],"bTRaw":[346133,360317,387047,414604,459786,463289,439574,459316,496335,463442,450180,563844,621707,695140,605128],"bT":[34.61,36.03,38.7,41.46,45.98,46.33,43.96,45.93,49.63,46.34,45.02,56.38,62.17,69.51,60.51],"bSQ":[null,5.4,2.7,12.5,7.5,0.0,-5.9,3.5,5.0,-6.7,-3.2,37.8,10.7,13.2,-15.0],"bTQ":[null,4.1,7.4,7.1,10.9,0.8,-5.1,4.5,8.1,-6.6,-2.9,25.2,10.3,11.8,-12.9],"ocf":[678,-3885,2684,2212,3110,10545,454,14730,17047,5014,15752,-2710,8883,18377,9347],"capex":[1055,1281,1232,1214,1204,1228,1201,1001,1752,1046,1255,1067,1220,1116,1676],"fcf":[-377,-5166,1452,998,1906,9317,-748,13729,15295,3968,14498,-3777,7663,17261,7671],"mq":["24.01","24.02","24.03","24.04","24.05","24.06","24.07","24.08","24.09","24.10","24.11","24.12","25.01","25.02","25.03","25.04","25.05","25.06","25.07","25.08","25.09","25.10","25.11","25.12","26.01","26.02","26.03","26.04","26.05","26.06","26.07","26.08","26.09","26.10"],"mCom":[23684,23424,23645,23061,23011,22733,23693,23146,22545,22143,21681,21014,23142,23065,22308,21646,20947,22574,22161,21732,21293,20890,21339,28415,28883,29663,30153,31327,33134,33635,33423,33073,32646,32558],"mNav":[2455,2424,2369,2702,2620,2503,2440,2478,2388,2312,2197,2255,2210,2232,2172,2107,2110,2035,1989,1870,1758,1972,1887,2587,2513,2454,2398,2318,2575,2528,2468,2425,2359,2277],"mOff":[2671,2633,2614,2590,2572,2533,2499,2451,2413,2391,2498,2475,2446,2409,2373,2349,2289,2229,2169,2115,2030,1963,1849,1708,1582,1509,1435,1352,1296,1196,1099,1054,979,912],"mEng":[5672,5678,5653,5812,5710,5730,5796,5990,6053,6369,6413,6364,6713,7105,7167,7391,7561,7418,7255,7143,7120,7194,7067,6681,6604,6775,7187,7577,7659,7818,7945,8740,8780,8850],"mTot":[34482,34159,34281,34165,33913,33499,34428,34065,33399,33215,32789,32108,34511,34811,34020,33493,32907,34256,33574,32860,32201,32019,32142,39391,39582,40401,41173,42574,44664,45177,44935,45292,44764,44597],"mTotM":[null,-0.9,0.4,-0.3,-0.7,-1.2,2.8,-1.1,-2.0,-0.6,-1.3,-2.1,7.5,0.9,-2.3,-1.5,-1.7,4.1,-2.0,-2.1,-2.0,-0.6,0.4,22.6,0.5,2.1,1.9,3.4,4.9,1.1,-0.5,0.8,-1.2,-0.4],"mComM":[null,-1.1,0.9,-2.5,-0.2,-1.2,4.2,-2.3,-2.6,-1.8,-2.1,-3.1,10.1,-0.3,-3.3,-3.0,-3.2,7.8,-1.8,-1.9,-2.0,-1.9,2.1,33.2,1.6,2.7,1.7,3.9,5.8,1.5,-0.6,-1.0,-1.3,-0.3],"kTk":[4,3,3,2,2,6,6,6,6,6,6,6,6,8,8,8,10,11,11,11,11,12,18,18,20,20,19,19,19,19,17,17,16,17],"kPc":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,77,76,79,77,84,84,84,94,93,91,89],"kCt":[46,44,43,40,37,36,39,38,37,35,31,31,40,39,36,34,32,38,38,36,38,36,40,67,66,75,85,86,92,92,93,93,92,93],"kLng":[70,68,69,67,68,66,65,64,63,62,60,60,58,57,55,54,54,53,52,49,48,48,47,46,48,48,52,49,50,50,50,49,48,47],"kBv":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,12,12,12,12,12,12,12,12,12,12,12],"kLpg":[42,30,30,30,30,30,32,32,31,31,32,32,32,34,33,32,32,32,31,32,30,30,30,61,55,55,49,57,67,67,66,70,69,69],"kVl":[null,13,16,16,16,16,16,16,16,18,18,18,18,18,18,18,16,18,18,18,18,18,18,20,20,20,20,20,20,20,19,18,17,17],"kEt":[15,15,15,15,14,14,14,15,15,15,13,12,12,12,12,11,11,11,11,11,11,10,10,20,23,22,22,24,24,24,23,23,23,22],"kTot":[177,173,176,170,167,168,172,171,168,167,160,159,166,168,162,157,155,163,161,157,156,154,163,321,320,331,336,351,368,368,374,375,368,366],"capX":["AS-IS","TO-BE"],"capShip":[2.3,3.2],"capG10":[0.7,1.0],"capG20":[null,3.0],"capT":[3.0,7.2],"genSh":[23.3,55.6],"dmX":["2028","2029","2030"],"dmMW":[500,710,480],"spare":[900,900,900],"eng":{"years":[2026,2027,2028,2029,2030],"rows":[{"w":"CAPA 증설","c":"울산 신공장","n":"","s":8336,"st":2026,"en":2028,"pt":"2026.09 – 2028.05","note":"신축 3.0GW · H54GV(20MW급) 발전엔진 · 4Q28 첫 출하, 가동률 2028년 30% → 2030년 100%"},{"w":"CAPA 증설","c":"영암 HD현대엔진","n":"","s":"–","note":"0.7 → 1.0GW · H35/40GV(6~10MW급) 발전엔진"},{"w":"CAPA 증설","c":"울산 힘센 1·3·3-2공장","n":"","s":"–","note":"2.3 → 3.2GW · 선박용"},{"w":"발전엔진 수주","c":"Aperion Energy (미국)","n":34,"s":6271,"st":2026,"en":2030,"pt":"2026.04 – 2030.10","note":"H54GV 20MW급 · 684MW"},{"w":"발전엔진 수주","c":"Corban Energy (미국)","n":130,"s":9560,"st":2026,"en":2030,"pt":"2026.08 – 2030.07","note":"H35/50V 7.7MW급 · 약 1.0GW"}]},"masga":[["2024.07","MRO","美 해군 함정정비협약(MSRA) 체결","국내 조선사 최초 · 미 해군 MRO 입찰 자격 확보",0],["2025.04","USV","안두릴과 무인수상정 개발 MOU","무인수상정 개발·시장 진출 협력",0],["2025.04","협력","HII와 조선 기술 협력 MOU","선박 생산성 향상·첨단 조선 기술 협력",0],["2025.08","MRO","USNS 앨런 셰퍼드 MRO 첫 수주","미 해군 7함대 4만1천톤급 화물보급함",0],["2025.09","방산","이지스 구축함 2번함 다산정약용함 진수","KDX-III Batch-II",0],["2025.10","협력","HII와 상선·군함 설계·건조 협력 MOA","미 해군 차세대 군수지원함 설계·건조 협력",0],["2025.11","외교","커들 미 해군참모총장 울산 조선소 방문","정기선 회장 야드 투어 · 건조 함정 소개",0],["2025.11","USV","안두릴과 자율무인수상함 설계·건조 계약","설계·건조·AI 솔루션",0],["2025.12","합병","HD현대미포 합병 완료","통합 HD현대중공업 출범 · 특수선 도크 4기 확보",0],["2026.01","MRO","앨런 셰퍼드 MRO 완료 · 세사르 차베즈 MRO 수주","추가 정비 100여 항목 발생, 계약 금액 확대",0],["2026.01","FF(X)","SNA 2026 FF(X) 세부 공개","HII 선도 조선소 · 50~65척 · 2028 초도함 목표",0],["2026.01","현지 거점","FF(X)용 미국 내 야드 확보 추진 공식화","경영진 간담회",0],["2026.02","정책","백악관 MAP(Maritime Action Plan) 발표","조선업 국가 전략 과제 격상 · $150B 투자",0],["2026.03","정책","대미투자특별법 국회 통과","3,500억 달러 대미투자 체계 구축",0],["2026.03","MRO","USNS 리처드 E. 버드 MRO 수주","세 번째 미 해군 MRO",0],["2026.04","NGLS","차세대 군수지원함(NGLS) 개념설계 탈락","한화오션·삼성중공업 선정",0],["2026.08","협력","HII 잉걸스 조선소 생산성 시범사업 착수","지능형 용접 시스템 도입",0],["2026.10","USV","롱비치 앞바다 무인수상함 자율운항 시연","안두릴 공동 · 한국 기업 최초 미국 현지 시연",0],["2026.10","현지 거점","키윗과 합작법인 HD키윗조선 설립 계약","멕시코만 신규 조선소(그린필드) · 2027 착공, 2029 가동",0],["2026.11","USV","무인수상함 ASV 알파 진수","600톤급 · 안두릴 공동 개발",0],["2026.11","정책","미 해사청(MARAD) 부청장 울산 조선소 방문","군수지원선 건조·항만 인프라 협력 논의",0],["2026.11","MRO","USNS 월리 쉬라 MRO 수주","네 번째 미 해군 MRO · 2027.03 인도 예정",0],["2027","USV","ASV 알파 미국 해역 시험운항","MASC(모듈형 공격 수상함) 입찰 참여 검토 · 美 해군 2027.09 실전 배치 목표",1],["2027","현지 거점","HD키윗조선 신규 조선소 착공","",1],["2027~","FF(X)","FF(X) 후속 건조 두 번째 조선소 계약","HII와 역할 분담 논의",1],["2028","FF(X)","FF(X) 초도함 · 참여분 매출 반영 시작","후속 건조 참여 시 연 5,000억원",1],["2029","현지 거점","미국 신규 조선소 가동","",1],["2030","방산","방산 매출 3~4조원","MRO 연 1,000~2,000억 + FF(X) 연 5,000억 + 글로벌 방산 연 1조",1]]},
+    hl: [['매출 YoY', 'revY', 'p'], ['영업이익 YoY', 'opY', 'p'], ['OPM', 'opm', 'pp'], ['상선 OPM', 'cOpm', 'pp'],
+         ['엔진기계 OPM', 'eOpm', 'pp'], ['수주잔고 (Monthly)', 'mTot', 'mB', 'mq'], ['상선 수주잔고 (Monthly)', 'mCom', 'mB', 'mq']],
+    charts: [
+      {title:'매출액 성장률', bars:[{k:'rev', nm:'매출액 (억원)', hi:true, f:'w'}], lines:[{k:'revY', nm:'YoY', c:'#FF8A3D'}], now:[['rev', 'w'], ['revY', 'p']]},
+      {title:'영업이익 성장률', y1max:300, bars:[{k:'op', nm:'영업이익 (억원)', hi:true, f:'w'}], lines:[{k:'opY', nm:'YoY', c:'#FF8A3D'}], now:[['op', 'w'], ['opY', 'p']]},
+      {title:'OPM 추이', full:true, bars:[], pctL:true, lines:[{k:'opm', nm:'OPM', c:'#FF8A3D', ax:'y', fill:true}], now:[['opm', 'pp']]},
+      {title:'부문별 매출액', stack:true, bars:[{k:'cRev', nm:'상선', c:'#0D1117', f:'w'}, {k:'nRev', nm:'함정', c:'#2563D9', f:'w'}, {k:'oRev', nm:'해양플랜트', c:'#9AA3B2', f:'w'}, {k:'eRev', nm:'엔진기계', c:'#FF8A3D', f:'w'}, {k:'xRev', nm:'기타', c:'#C9CED6', f:'w'}],
+        lines:[], now:[['rev', 'w', '합계 ']]},
+      {title:'상선 매출액', bars:[{k:'cRev', nm:'상선 매출액 (억원)', hi:true, f:'w'}], lines:[{k:'cRevY', nm:'YoY', c:'#FF8A3D'}, {k:'cSh', nm:'매출 비중', c:'#9AA3B2', dash:true}], now:[['cRev', 'w'], ['cRevY', 'p']]},
+      {title:'부문별 영업이익', stack:true, bars:[{k:'cOp', nm:'상선', c:'#0D1117', f:'w'}, {k:'nOp', nm:'함정', c:'#2563D9', f:'w'}, {k:'oOp', nm:'해양플랜트', c:'#9AA3B2', f:'w'}, {k:'eOp', nm:'엔진기계', c:'#FF8A3D', f:'w'}, {k:'xOp', nm:'기타', c:'#C9CED6', f:'w'}],
+        lines:[], now:[['op', 'w', '합계 ']]},
+      {title:'상선 영업이익', y1max:300, bars:[{k:'cOp', nm:'상선 영업이익 (억원)', hi:true, f:'w'}], lines:[{k:'cOpY', nm:'YoY', c:'#FF8A3D'}], now:[['cOp', 'w'], ['cOpY', 'p']]},
+      {title:'부문별 OPM', ymin:-30, ymax:40, bars:[], pctL:true, lines:[{k:'cOpm', nm:'상선', c:'#0D1117', ax:'y', f:'pp'}, {k:'nOpm', nm:'함정', c:'#2563D9', ax:'y', f:'pp'}, {k:'oOpm', nm:'해양플랜트', c:'#9AA3B2', ax:'y', f:'pp'}, {k:'eOpm', nm:'엔진기계', c:'#FF8A3D', ax:'y', f:'pp'}, {k:'opm', nm:'전사', c:'#C9CED6', ax:'y', f:'pp', dash:true}],
+        now:[['cOpm', 'pp', '상선 '], ['eOpm', 'pp', '엔진 ']]},
+      {title:'상선 OPM', bars:[], pctL:true, lines:[{k:'cOpm', nm:'상선 OPM', c:'#FF8A3D', ax:'y', fill:true, f:'pp'}, {k:'opm', nm:'전사 OPM', c:'#9AA3B2', ax:'y', f:'pp', dash:true}], now:[['cOpm', 'pp']]},
+      {title:'부문별 수주잔고', stack:true, bars:[{k:'bS', nm:'조선 (조원)', c:'#0D1117', f:'jo'}, {k:'bO', nm:'해양플랜트 (조원)', c:'#9AA3B2', f:'jo'}, {k:'bE', nm:'기타 (조원)', c:'#FF8A3D', f:'jo'}],
+        lines:[{k:'bTQ', nm:'합계 QoQ', c:'#2563D9'}], now:[['bT', 'jo', '합계 '], ['bTQ', 'p']]},
+      {title:'상선 수주잔고 (Monthly)', xk:'mq', bars:[{k:'mCom', nm:'상선 수주잔고 ($B)', hi:true, div:1000}], lines:[{k:'kTot', nm:'수주잔량 (척)', c:'#FF8A3D', r2:true, f:'cnt'}],
+        now:[['mCom', 'mB'], ['kTot', 'cnt']]},
+      {title:'부문별 수주잔고 (Monthly)', xk:'mq', stack:true, bars:[{k:'mCom', nm:'상선', c:'#0D1117', div:1000}, {k:'mNav', nm:'함정', c:'#2563D9', div:1000}, {k:'mOff', nm:'해양', c:'#9AA3B2', div:1000}, {k:'mEng', nm:'엔진기계', c:'#FF8A3D', div:1000}],
+        lines:[], now:[['mTot', 'mB', '합계 '], ['mTotM', 'p', 'MoM ']]},
+      {title:'선종별 수주잔량 (Monthly)', xk:'mq', stack:true, bars:[{k:'kLng', nm:'LNG선', c:'#0D1117', f:'cnt'}, {k:'kCt', nm:'컨테이너선', c:'#FF8A3D', f:'cnt'}, {k:'kPc', nm:'PC선', c:'#2563D9', f:'cnt'}, {k:'kLpg', nm:'LPG선', c:'#9AA3B2', f:'cnt'},
+          {k:'kVl', nm:'VLAC', c:'#FFC29A', f:'cnt'}, {k:'kTk', nm:'탱커', c:'#5B6472', f:'cnt'}, {k:'kBv', nm:'LNG BV선', c:'#8DB0F2', f:'cnt'}, {k:'kEt', nm:'기타', c:'#C9CED6', f:'cnt'}],
+        lines:[], now:[['kTot', 'cnt', '합계 ']]},
+      {title:'엔진 CAPA 증설', xk:'capX', stack:true, bars:[{k:'capShip', nm:'선박용 (울산 힘센)', c:'#0D1117', f:'gw'}, {k:'capG10', nm:'발전 10MW급 (영암)', c:'#FFC29A', f:'gw'}, {k:'capG20', nm:'발전 20MW급 (울산 신공장)', c:'#FF8A3D', f:'gw'}],
+        lines:[{k:'genSh', nm:'발전용 비중', c:'#2563D9'}], nowAt:'TO-BE', now:[['capT', 'gw', '합계 '], ['genSh', 'pp', '발전 ']]},
+      {title:'발전엔진 수주 CAPA 소요', xk:'dmX', bars:[{k:'dmMW', nm:'Aperion · Corban 소요 (MW)', hi:true, f:'mw'}], lines:[{k:'spare', nm:'증설 전 외부 여유 CAPA', c:'#FF8A3D', ax:'y', f:'mw', dash:true}],
+        now:[['dmMW', 'mw', 'Peak '], ['spare', 'mw', '여유 ']], nowAt:'2029'}
+    ],
+    tables: [
+      {title:'엔진 증설 · 발전엔진 수주', k:'eng', c0:'구분', col:'공장 / 고객', per:'기간', noTot:true, lgn:{on:'진행 중'}},
+      {title:'MASGA 타임라인', kind:'tl', k:'masga'}
+    ],
+    raw: [
+      ['연결 손익', [['매출액', 'rev', 'm'], ['YoY', 'revY', 'p', 1], ['영업이익', 'op', 'm'], ['YoY', 'opY', 'p', 1], ['OPM', 'opm', 'pp', 1]]],
+      ['부문별 매출', [['상선', 'cRev', 'm'], ['YoY', 'cRevY', 'p', 1], ['비중', 'cSh', 'pp', 1], ['함정', 'nRev', 'm'], ['해양플랜트', 'oRev', 'm'], ['엔진기계', 'eRev', 'm'], ['YoY', 'eRevY', 'p', 1], ['기타', 'xRev', 'm']]],
+      ['부문별 영업이익', [['상선', 'cOp', 'm'], ['OPM', 'cOpm', 'pp', 1], ['함정', 'nOp', 'm'], ['OPM', 'nOpm', 'pp', 1], ['해양플랜트', 'oOp', 'm'], ['OPM', 'oOpm', 'pp', 1], ['엔진기계', 'eOp', 'm'], ['OPM', 'eOpm', 'pp', 1], ['기타', 'xOp', 'm']]],
+      ['수주잔고', [['조선', 'bSRaw', 'm'], ['QoQ', 'bSQ', 'p', 1], ['해양플랜트', 'bORaw', 'm'], ['기타', 'bERaw', 'm'], ['합계', 'bTRaw', 'm'], ['QoQ', 'bTQ', 'p', 1]]],
+      ['현금흐름', [['영업현금흐름', 'ocf', 'm'], ['CAPEX', 'capex', 'm'], ['FCF', 'fcf', 'm']]]
+    ],
+    rawM: {xk:'mq', unit:'백만달러 · 척', rows:[
+      ['수주잔고', [['상선', 'mCom', 'm'], ['MoM', 'mComM', 'p', 1], ['함정', 'mNav', 'm'], ['해양', 'mOff', 'm'], ['엔진기계', 'mEng', 'm'], ['합계', 'mTot', 'm'], ['MoM', 'mTotM', 'p', 1]]],
+      ['수주잔량 (척)', [['LNG선', 'kLng', 'm'], ['컨테이너선', 'kCt', 'm'], ['PC선', 'kPc', 'm'], ['LPG선', 'kLpg', 'm'], ['VLAC', 'kVl', 'm'], ['탱커', 'kTk', 'm'], ['LNG BV선', 'kBv', 'm'], ['기타', 'kEt', 'm'], ['합계', 'kTot', 'm']]]
+    ]}
   }];
   let drvSel = null, drvCharts = [];
   const GHOST = document.querySelector('section.say svg').outerHTML;
@@ -1904,6 +1966,10 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     if (f === 'yr') return v.toFixed(1) + '년';
     if (f === 'ppl') return Math.round(v).toLocaleString('ko-KR') + '명';
     if (f === 'won') return Math.round(v).toLocaleString('ko-KR') + '원';
+    if (f === 'gw') return v.toFixed(1) + 'GW';
+    if (f === 'mw') return Math.round(v).toLocaleString('ko-KR') + 'MW';
+    if (f === 'n') return Math.round(v).toLocaleString('ko-KR');
+    if (f === 'cnt') return Math.round(v).toLocaleString('ko-KR') + '척';
     if (f === 'm') return (v < 0 ? '−' : '') + Math.abs(Math.round(v)).toLocaleString('en-US');
     return v.toLocaleString('ko-KR');
   }
@@ -1981,7 +2047,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
       options:{responsive:true, maintainAspectRatio:false, animation:false, interaction:{mode:'index', intersect:false},
         plugins:{legend:{display:false}, tooltip:{...TIP, callbacks:{label: x => x.parsed.y == null ? null : ` ${(x.dataset._lab && x.dataset._lab[x.dataIndex]) || x.dataset.label}  ${tipVal(x.parsed.y, x.dataset._f)}`}}},
         scales:{x:{grid:{display:false}, ticks:{...TICK, maxRotation:0, autoSkip:true, autoSkipPadding:6}, stacked:!!spec.stack},
-          y:{position:'left', stacked:!!spec.stack, grid:{color:'rgba(13,17,23,0.05)'}, border:{display:false},
+          y:{position:'left', min:spec.ymin, max:spec.ymax, stacked:!!spec.stack, grid:{color:'rgba(13,17,23,0.05)'}, border:{display:false},
             ticks:{...TICK, callback: v => spec.pctL ? v + '%' : v.toLocaleString('ko-KR')}},
           y1:{position:'right', display:useY1, max: spec.y1max, grid:{display:false}, border:{display:false},
             ticks:{...TICK, callback: v => r2 ? v.toLocaleString('ko-KR') + (spec.lines.some(l => l.f === 'yr') ? '년' : spec.lines.some(l => l.f === 'jo') ? '조' : '') : v + '%'}}}}});
@@ -2008,7 +2074,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     const tot = rows.reduce((a, r) => a + (typeof r.s === 'number' ? r.s : 0), 0);
     const ey = r => r.en ? +String(r.en).slice(0, 4) : null;
     const state = r => r.t === '계약' ? 'ct' : (ey(r) != null && ey(r) < NOW) ? 'dn' : (r.st > NOW ? 'pl' : 'on');
-    const head = `<tr><th>무기</th><th>${tb.col || '국가'}</th><th class="r">대수</th><th>규모 (억원)</th>${gantt ? `<th>${tb.per || '양산 기간'}</th>` : ''}${yrs.map(y => `<th class="yr${+y === NOW ? ' now' : ''}">${y}</th>`).join('')}<th>비고</th></tr>`;
+    const head = `<tr><th>${tb.c0 || '무기'}</th><th>${tb.col || '국가'}</th><th class="r">대수</th><th>규모 (억원)</th>${gantt ? `<th>${tb.per || '양산 기간'}</th>` : ''}${yrs.map(y => `<th class="yr${+y === NOW ? ' now' : ''}">${y}</th>`).join('')}<th>비고</th></tr>`;
     const body = rows.map((r, i) => { const first = i === 0 || rows[i - 1].w !== r.w;
       const e = ey(r), st = state(r), open = r.st && e == null;
       const cells = yrs.map(y => { y = +y;
@@ -2023,8 +2089,25 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
         <td class="r">${r.n === '' || r.n == null ? '–' : esc(String(r.n))}</td><td class="sz">${sz}</td>${gantt ? `<td class="pd ${st}">${per}</td>` : ''}${cells}<td class="n">${esc(r.note || '')}</td></tr>`; }).join('');
     const used = new Set(rows.filter(r => r.st).map(state));
     const lg = gantt ? `<span class="glg">${[['dn', '종료'], ['on', '양산 중'], ['pl', '양산 예정'], ['ct', '시제품 계약']].filter(([k]) => used.has(k)).map(([k, nm]) => `<span><i class="${k}"></i>${(tb.lgn && tb.lgn[k]) || nm}</span>`).join('')}</span>` : '';
-    return `<section class="drv-pl"><div class="hd"><h3>${tb.title}</h3><div class="r">${lg}<span class="chip">${rows.length}건 · ${(tot / 10000).toFixed(1)}조원</span></div></div>
+    return `<section class="drv-pl"><div class="hd"><h3>${tb.title}</h3><div class="r">${lg}<span class="chip">${rows.length}건${tb.noTot ? '' : ` · ${(tot / 10000).toFixed(1)}조원`}</span></div></div>
       <div class="sc"><table class="plt">${'<thead>' + head + '</thead>'}<tbody>${body}</tbody></table></div>${WM}</section>`;
+  }
+  function tlTable(c, tb){
+    const rows = c.d[tb.k] || [], NOWY = new Date().getFullYear();
+    let lastY = null;
+    const body = rows.map(([dt, tag, ttl, sub, plan]) => {
+      const y = String(dt).slice(0, 4), head = y !== lastY ? `<div class="tl-y${plan ? ' pl' : ''}">${y}</div>` : '';
+      lastY = y;
+      return `${head}<div class="tl-i${plan ? ' pl' : ''}"><span class="tl-d">${esc(String(dt))}</span><span class="tl-t">${esc(tag)}</span><div class="tl-x"><b>${esc(ttl)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div></div>`; }).join('');
+    const done = rows.filter(r => !r[4]).length;
+    return `<section class="drv-pl drv-tl"><div class="hd"><h3>${tb.title}</h3><div class="r"><span class="glg"><span><i class="on"></i>완료</span><span><i class="pl"></i>예정 · 기대</span></span><span class="chip">${done}건 완료 · ${rows.length - done}건 예정</span></div></div>
+      <div class="tl">${body}</div>${WM}</section>`;
+  }
+  function rawTable(d, X, rows, li){
+    const head = X.map((q, i) => `<th class="${i === li ? 'last' : ''}">${q}</th>`).join('');
+    const body = rows.map(([sec, rr]) => `<tr class="sec"><td>${sec}</td>${X.map(() => '<td></td>').join('')}</tr>`
+      + rr.map(([nm, k, f, sub]) => `<tr><td class="${sub ? 'sub' : ''}">${nm}</td>${d[k].map((v, i) => `<td class="${dcls(v, f)}${i === li ? ' last' : ''}">${dfmt(v, f)}</td>`).join('')}</tr>`).join('')).join('');
+    return `<table class="drt"><thead><tr><th>항목</th>${head}</tr></thead><tbody>${body}</tbody></table>`;
   }
   function renderDrv(t){
     const c = DRIVERS.find(x => x.t === t); drvSel = c ? t : null;
@@ -2033,8 +2116,8 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     if (!c){ list.style.display = ''; view.style.display = 'none'; renderDrvList(); return; }
     list.style.display = 'none'; view.style.display = 'flex';
     const d = c.d, li = lastIdx(d.rev), ini = esc(c.name.charAt(0));
-    const kpi = c.hl.map(([nm, k, f]) => { const i = lastIdx(d[k]); const pi = i - 1;
-      return `<div class="k"><span>${nm}</span><b class="${valCls(d[k][i], f)}">${dfmt(d[k][i], f)}</b><small>${d.q[i] || ''}${pi >= 0 && d[k][pi] != null ? ' · 전분기 ' + dfmt(d[k][pi], f) : ''}</small></div>`; }).join('');
+    const kpi = c.hl.map(([nm, k, f, xk]) => { const i = lastIdx(d[k]); const pi = i - 1, X = d[xk || 'q'];
+      return `<div class="k"><span>${nm}</span><b class="${valCls(d[k][i], f)}">${dfmt(d[k][i], f)}</b><small>${X[i] || ''}${pi >= 0 && d[k][pi] != null ? (xk ? ' · 전월 ' : ' · 전분기 ') + dfmt(d[k][pi], f) : ''}</small></div>`; }).join('');
     const charts = c.charts.map((sp, n) => `<section class="drv-c${sp.full ? ' full' : ''}"><div class="hd"><h3>${sp.title}</h3><span class="now">${chartNow(c, sp)}</span></div>
         <div class="lg3">${chartLegend(c, sp)}</div><div class="cv"><canvas id="drvc${n}"></canvas>${WM}</div></section>`).join('');
     const head = d.q.map((q, i) => `<th class="${i === li ? 'last' : ''}">${q}</th>`).join('');
@@ -2045,11 +2128,13 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
       ${c.drivers ? `<section class="say">${GHOST}<div><div class="k">주가 Driver</div><p>${esc(c.name)}의 주가 Driver는 ${c.drivers.map(x => `<b class="dv-i">${esc(x)}</b>`).join(', ')}입니다.</p></div></section>` : ''}
       <div class="drv-kpi">${kpi}</div>
       <div class="drv-grid">${charts}</div>
-      ${(c.tables || []).map(tb => pipeTable(c, tb)).join('')}
+      ${(c.tables || []).map(tb => tb.kind === 'tl' ? tlTable(c, tb) : pipeTable(c, tb)).join('')}
       <section class="drv-raw"><div class="hd"><h3>RAW DATA</h3><span class="chip">${c.unit}</span></div>
-        <div class="sc"><table class="drt"><thead><tr><th>항목</th>${head}</tr></thead><tbody>${body}</tbody></table></div>${WM}</section>`;
+        <div class="sc"><table class="drt"><thead><tr><th>항목</th>${head}</tr></thead><tbody>${body}</tbody></table></div>${WM}</section>
+      ${c.rawM ? `<section class="drv-raw"><div class="hd"><h3>RAW DATA · Monthly</h3><span class="chip">${c.rawM.unit}</span></div>
+        <div class="sc">${rawTable(d, d[c.rawM.xk], c.rawM.rows, lastIdx(d[c.rawM.rows[0][1][0][1]]))}</div>${WM}</section>` : ''}`;
     document.getElementById('drvBack').addEventListener('click', () => renderDrv(null));
-    const sc = view.querySelector('.drv-raw .sc'); sc.scrollLeft = sc.scrollWidth;
+    view.querySelectorAll('.drv-raw .sc').forEach(sc => { sc.scrollLeft = sc.scrollWidth; });
     if (typeof Chart !== 'undefined') c.charts.forEach((sp, n) => drvCharts.push(drvChart(c, sp, document.getElementById('drvc' + n))));
   }
   document.getElementById('drvList').addEventListener('click', e => { const b = e.target.closest('.drv-co'); if (b){ renderDrv(b.dataset.t); window.scrollTo(0, 0); } });
