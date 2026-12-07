@@ -341,6 +341,7 @@ def us_heatmap(dash, uni_cache):
                 print(f'  미국 시세 조회 실패({attempt + 1}): {e}')
                 time.sleep(2)
     stocks, times = [], []
+    live = any((q or {}).get('marketState') == 'REGULAR' for q in quotes.values())
     for s in syms:
         q = quotes.get(s) or {}
         cap, px, ch = q.get('marketCap'), q.get('regularMarketPrice'), q.get('regularMarketChangePercent')
@@ -359,4 +360,4 @@ def us_heatmap(dash, uni_cache):
     et = datetime.timezone(datetime.timedelta(hours=-5))
     return {'asOf': datetime.datetime.now(KST).strftime('%Y-%m-%d %H:%M'),
             'date': datetime.datetime.fromtimestamp(t, et).date().isoformat(),
-            'unit': '$B', 'stocks': stocks, 'count': len(stocks)}
+            'live': live, 'unit': '$B', 'stocks': stocks, 'count': len(stocks)}

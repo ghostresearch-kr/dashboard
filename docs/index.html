@@ -2778,7 +2778,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     const sel = document.getElementById('hmRegion'); if (sel.value === b.dataset.r) return; sel.value = b.dataset.r; sel.dispatchEvent(new Event('change')); });
   function hmAsofTxt(){
     const us = document.getElementById('hmRegion').value !== 'KR', D = us ? HMUS : HM;
-    document.getElementById('hmAsof').textContent = !D ? (D === false ? '–' : '불러오는 중…') : us ? `${dateKo(D.date)} 종가 기준` : `${String(D.asOf).slice(5, 16).replace('-', '/')} 기준`;
+    document.getElementById('hmAsof').textContent = !D ? (D === false ? '–' : '불러오는 중…') : us ? (D.live ? `${String(D.asOf).slice(5, 16).replace('-', '/')} 기준 · 장중` : `${dateKo(D.date)} 종가 기준`) : `${String(D.asOf).slice(5, 16).replace('-', '/')} 기준`;
   }
   async function loadHmUs(force){
     if (hmUsLoaded && !force && Date.now() - hmUsLoaded < 5 * 60 * 1000) return;
