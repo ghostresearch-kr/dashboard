@@ -23,7 +23,7 @@ _CTX = ssl.create_default_context()
 MIN_BARS = 200            # 1년 가까운 이력이 있는 종목만
 
 SP500_CSV = 'https://raw.githubusercontent.com/datasets/s-and-p-500-companies/main/data/constituents.csv'
-NDX_WIKI = 'https://en.wikipedia.org/wiki/Nasdaq-100'
+NDX_WIKI = 'https://en.wikipedia.org/wiki/List_of_NASDAQ-100_companies'
 
 SECTOR_KO = {
     'Information Technology': 'IT', 'Technology': 'IT', 'Health Care': '헬스케어',
@@ -291,7 +291,7 @@ def build(dash, heatmap, path, uni_cache, force=False):
     changed = False
     try:
         kt = kr_target(dash)
-        if force or (mk.get('KOSPI') or {}).get('date') != kt:
+        if force or any((mk.get(k) or {}).get('date') != kt or not (mk.get(k) or {}).get('n') for k in ('KOSPI', 'KOSDAQ')):
             kr = build_kr(dash, heatmap, kt)
             mk.update(kr)
             changed = True
@@ -302,7 +302,7 @@ def build(dash, heatmap, path, uni_cache, force=False):
         print(f'  한국 실패: {e}')
     try:
         ut = us_target()
-        if force or (mk.get('SPX') or {}).get('date') != ut:
+        if force or any((mk.get(k) or {}).get('date') != ut or not (mk.get(k) or {}).get('n') for k in ('SPX', 'NDX')):
             us = build_us(dash, us_universe(uni_cache), ut)
             mk.update(us)
             changed = True
