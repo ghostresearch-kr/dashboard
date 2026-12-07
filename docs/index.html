@@ -2686,6 +2686,14 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     if (p > 0) return p >= 3 ? '#B4232D' : (p >= 1 ? '#E5484D' : '#F2A0A6');
     return p <= -3 ? '#1E40AF' : (p <= -1 ? '#3B6FE0' : '#8DB0F2');
   }
+  const hmCtx = document.createElement('canvas').getContext('2d');
+  function hmFit(t, fs, w, wt){
+    hmCtx.font = `${wt || 700} ${fs}px Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif`;
+    if (hmCtx.measureText(t).width <= w) return t;
+    let a = [...t];
+    while (a.length > 1 && hmCtx.measureText(a.join('') + '…').width > w) a.pop();
+    return a.length > 1 ? a.join('') + '…' : '';
+  }
   function capTxt(v){ return v == null ? '–' : (v >= 10000 ? (v / 10000).toFixed(1) + '조' : Math.round(v).toLocaleString('ko-KR') + '억'); }
   function squarify(values, x0, y0, w, h){
     const rects = new Array(values.length);
@@ -2733,7 +2741,10 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
       if (r.w > 60){
         const avg = sec.stocks.reduce((a, x) => a + x.change_pct * x.market_cap, 0) / (sec.cap || 1);
         const fs = Math.min(13, Math.max(10, r.w / 22));
-        svg += `<text x="${r.x + 7}" y="${r.y + 14}" fill="#0D1117" font-size="${fs}" font-weight="800">${esc(sec.name)}</text>`;
+        const pt = `${sgn(avg)}${Math.abs(avg).toFixed(2)}%`;
+        hmCtx.font = `700 ${fs - 1}px Pretendard, 'Noto Sans KR', sans-serif`;
+        const sn = hmFit(sec.name, fs, r.w - 22 - hmCtx.measureText(pt).width, 800);
+        svg += `<text x="${r.x + 7}" y="${r.y + 14}" fill="#0D1117" font-size="${fs}" font-weight="800">${esc(sn)}</text>`;
         svg += `<text x="${r.x + r.w - 7}" y="${r.y + 14}" fill="${avg > 0 ? '#D92D3A' : (avg < 0 ? '#2563D9' : '#6B7280')}" font-size="${fs - 1}" font-weight="700" text-anchor="end">${sgn(avg)}${Math.abs(avg).toFixed(2)}%</text>`;
       }
       const inner = squarify(sec.stocks.map(x => x.market_cap), r.x + P, r.y + HD + P, Math.max(r.w - P * 2, 0), Math.max(r.h - HD - P * 2, 0));
@@ -2744,7 +2755,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
         svg += `<rect class="hc" x="${px}" y="${py}" width="${pw}" height="${ph}" rx="2" fill="${col}" data-i="${stocks.indexOf(st)}" data-sec="${esc(sec.name)}"/>`;
         if (pw >= 36 && ph >= 22){
           const fs = Math.min(14, Math.max(8, Math.min(pw / 6, ph / 3.5)));
-          let nm = st.name; const mx = Math.floor(pw / (fs * 0.6)); if (nm.length > mx && mx >= 3) nm = nm.slice(0, mx - 1) + '…';
+          const nm = hmFit(st.name, fs, pw - 6);
           const tc = light ? '#0D1117' : '#fff';
           svg += `<text x="${px + pw / 2}" y="${py + ph / 2 - 1}" fill="${tc}" font-size="${fs}" font-weight="700" text-anchor="middle" pointer-events="none">${esc(nm)}</text>`;
           if (ph >= 32) svg += `<text x="${px + pw / 2}" y="${py + ph / 2 + fs}" fill="${tc}" font-size="${Math.max(7, fs - 1)}" text-anchor="middle" pointer-events="none">${sgn(st.change_pct)}${Math.abs(st.change_pct).toFixed(2)}%</text>`;
@@ -2960,11 +2971,13 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
           <td style="color:var(--text2)">${athPx(x.prevHigh, kr)}</td>
           <td class="${x.vsHigh > 0 ? 'cu' : (x.vsHigh < 0 ? 'cd' : 'cz')}">${athPct(x.vsHigh)}</td>
           <td style="color:var(--text2)">${athCap(x.cap, kr)}</td></tr>`).join('');
-      const lead = !m ? '' : !m.items.length ? `오늘 ${nm} 신고가 종목은 없습니다.` : (() => {
+      const kind = m && m.lead && m.lead.length ? m.leadKind : '섹터', josa = kind === '업종' ? '은' : '는';
+      const lead = !m ? '' : !m.items.length ? `오늘 ${nm} 신고가 종목은 없습니다.` : m.lead && m.lead.length
+        ? `${nm} 신고가 주도 ${kind}${josa} ${m.lead.map(x => `<b class="dv-i">${esc(x.name)} (${x.n}종목)</b>`).join(', ')}입니다.` : (() => {
         const g = new Map(); m.items.forEach(x => { const s = x.sector || '기타', v = g.get(s) || {n: 0, cap: 0}; v.n++; v.cap += x.cap || 0; g.set(s, v); });
         const top = [...g.entries()].sort((a, b) => b[1].n - a[1].n || b[1].cap - a[1].cap).slice(0, 3);
         return `${nm} 신고가 주도 섹터는 ${top.map(([s, v]) => `<b class="dv-i">${esc(s)} (${v.n}종목)</b>`).join(', ')}입니다.`; })();
-      return `${lead ? `<section class="say ath-say" id="ath-${k}">${GHOST}<div><div class="k">주도 섹터</div><p>${lead}</p></div></section>` : ''}<section class="rs-tbl ath-sec"${lead ? '' : ` id="ath-${k}"`}><div class="hd"><h3>${nm}<small>${m ? dateKo(m.date) + ' · ' + m.items.length + '종목' : ''}</small></h3></div>
+      return `${lead ? `<section class="say ath-say" id="ath-${k}">${GHOST}<div><div class="k">주도 ${kind}</div><p>${lead}</p></div></section>` : ''}<section class="rs-tbl ath-sec"${lead ? '' : ` id="ath-${k}"`}><div class="hd"><h3>${nm}<small>${m ? dateKo(m.date) + ' · ' + m.items.length + '종목' : ''}</small></h3></div>
         <div style="overflow-x:auto;margin-top:10px"><table class="rt" style="table-layout:fixed"><thead><tr><th style="width:44px">#</th><th style="width:210px">종목</th><th style="width:130px">섹터</th><th>종가</th><th>등락</th><th>직전 52주 고가</th><th>직전 고가 대비</th><th>시가총액</th></tr></thead>
         <tbody>${rows}</tbody></table></div></section>`; }).join('');
   }

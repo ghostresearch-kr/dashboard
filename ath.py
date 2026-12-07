@@ -21,7 +21,7 @@ UA = ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
       '(KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36')
 _CTX = ssl.create_default_context()
 MIN_BARS = 200            # 1년 가까운 이력이 있는 종목만
-ATH_VER = 3               # 계산 방식이 바뀌면 올림 → 기준일이 같아도 다시 계산
+ATH_VER = 4               # 계산 방식이 바뀌면 올림 → 기준일이 같아도 다시 계산
 
 SP500_CSV = 'https://raw.githubusercontent.com/datasets/s-and-p-500-companies/main/data/constituents.csv'
 NDX_WIKI = 'https://en.wikipedia.org/wiki/List_of_NASDAQ-100_companies'
@@ -155,7 +155,8 @@ def _sp500():
         sym = (r.get('Symbol') or '').strip()
         if sym:
             out[sym.replace('.', '-')] = {'name': (r.get('Security') or '').strip(),
-                                          'sector': SECTOR_KO.get((r.get('GICS Sector') or '').strip(), '기타')}
+                                          'sector': SECTOR_KO.get((r.get('GICS Sector') or '').strip(), '기타'),
+                                          'sub': (r.get('GICS Sub-Industry') or '').strip()}
     if len(out) < 450:
         raise RuntimeError(f'S&P 500 구성종목 {len(out)}개')
     return out
@@ -172,6 +173,7 @@ def _ndx():
     ti = next(i for i, h in enumerate(hdr) if h.lower().startswith('ticker') or h.lower() == 'symbol')
     ci = next(i for i, h in enumerate(hdr) if h.lower().startswith('company'))
     si = next((i for i, h in enumerate(hdr) if 'industry' in h.lower() or 'sector' in h.lower()), None)
+    bi = next((i for i, h in enumerate(hdr) if 'subsector' in h.lower()), None)
     out = {}
     for row in re.findall(r'<tr[^>]*>(.*?)</tr>', tbl, re.S):
         cells = [clean(c) for c in re.findall(r'<t[dh][^>]*>(.*?)</t[dh]>', row, re.S)]
@@ -179,7 +181,8 @@ def _ndx():
             continue
         sym = cells[ti].replace('.', '-')
         out[sym] = {'name': cells[ci],
-                    'sector': SECTOR_KO.get(cells[si], '기타') if si is not None and si < len(cells) else '기타'}
+                    'sector': SECTOR_KO.get(cells[si], '기타') if si is not None and si < len(cells) else '기타',
+                    'sub': cells[bi] if bi is not None and bi < len(cells) else ''}
     if len(out) < 90:
         raise RuntimeError(f'나스닥 100 구성종목 {len(out)}개')
     return out
@@ -271,7 +274,7 @@ def build_us(dash, uni, target):
         items = []
         for s, info in uni[key].items():
             if s in hits:
-                items.append({'code': s, 'name': info['name'], 'sector': info['sector'],
+                items.append({'code': s, 'name': info['name'], 'sector': info['sector'], 'sub': info.get('sub') or '',
                               'cap': caps.get(s), **hits[s]})
         items.sort(key=lambda x: -(x.get('cap') or 0))
         n = sum(1 for s in uni[key] if res.get(s))
@@ -313,6 +316,12 @@ def build(dash, heatmap, path, uni_cache, force=False):
         print(f'  미국 실패: {e}')
     if not changed:
         return None
+    try:
+        import os
+        uni = json.load(open(uni_cache, encoding='utf-8')) if os.path.exists(uni_cache) else {}
+        add_leads(mk, kr_themes(dash, os.path.join(os.path.dirname(path), 'kr-themes.json')), uni)
+    except Exception as e:
+        print(f'  주도 테마 계산 실패: {e}')
     return {'asOf': datetime.datetime.now(KST).strftime('%Y-%m-%d %H:%M'), 'ver': ATH_VER, 'markets': mk}
 
 
@@ -361,3 +370,129 @@ def us_heatmap(dash, uni_cache):
     return {'asOf': datetime.datetime.now(KST).strftime('%Y-%m-%d %H:%M'),
             'date': datetime.datetime.fromtimestamp(t, et).date().isoformat(),
             'live': live, 'unit': '$B', 'stocks': stocks, 'count': len(stocks)}
+
+
+# ---------------- 주도 테마 / 업종 ----------------
+THEME_TTL = 6 * 86400
+
+
+def _themes_api(dash):
+    groups, seen = [], set()
+    for page in range(1, 15):
+        d = dash._naver_api_json(f'{dash._NAVER_API}/stocks/theme?page={page}&pageSize=100')
+        rows = (d or {}).get('groups') or []
+        new = 0
+        for g in rows:
+            no, nm = g.get('no'), (g.get('name') or '').strip()
+            if no is None or not nm or str(no) in seen:
+                continue
+            seen.add(str(no)); groups.append((str(no), nm)); new += 1
+        if not rows or not new:
+            break
+    if len(groups) < 100:
+        raise RuntimeError(f'테마 목록 {len(groups)}개')
+
+    def members(no):
+        codes = set()
+        for page in range(1, 6):
+            d = dash._naver_api_json(f'{dash._NAVER_API}/stocks/theme/{no}?page={page}&pageSize=100')
+            rows = (d or {}).get('stocks') or []
+            before = len(codes)
+            codes |= {(r.get('itemCode') or '').strip() for r in rows if len((r.get('itemCode') or '').strip()) == 6}
+            if not rows or len(codes) == before or len(rows) < 100:
+                break
+        return sorted(codes)
+    res = _parallel(lambda g: members(g[0]), groups, 6, 300)
+    return {no: {'name': nm, 'codes': res.get((no, nm)) or []} for no, nm in groups if res.get((no, nm))}
+
+
+def _themes_html(dash):
+    groups, seen = [], set()
+    for page in range(1, 12):
+        raw = _get(f'https://finance.naver.com/sise/theme.naver?&page={page}', 15)
+        text = dash._naver_decode(raw, tag='theme')
+        new = 0
+        for no, nm in re.findall(r'sise_group_detail\.naver\?type=theme&(?:amp;)?no=(\d+)"[^>]*>([^<]+)</a>', text):
+            if no not in seen:
+                seen.add(no); groups.append((no, htmllib.unescape(nm).strip())); new += 1
+        if not new:
+            break
+    if len(groups) < 100:
+        raise RuntimeError(f'테마 목록(HTML) {len(groups)}개')
+
+    def members(no):
+        raw = _get(f'https://finance.naver.com/sise/sise_group_detail.naver?type=theme&no={no}', 15)
+        text = dash._naver_decode(raw, tag='theme')
+        return sorted(set(re.findall(r'/item/main\.naver\?code=(\d{6})', text)))
+    res = _parallel(lambda g: members(g[0]), groups, 6, 300)
+    return {no: {'name': nm, 'codes': res.get((no, nm)) or []} for no, nm in groups if res.get((no, nm))}
+
+
+def kr_themes(dash, path):
+    """네이버 테마 → {no: {name, codes}} (6일마다 새로 받음)"""
+    old = {}
+    try:
+        old = json.load(open(path, encoding='utf-8'))
+        if time.time() - old.get('ts', 0) < THEME_TTL and len(old.get('themes') or {}) >= 100:
+            return old['themes']
+    except Exception:
+        pass
+    for fn in (_themes_api, _themes_html):
+        try:
+            th = fn(dash)
+            if len(th) >= 100:
+                with open(path, 'w', encoding='utf-8') as f:
+                    json.dump({'ts': time.time(), 'asOf': datetime.datetime.now(KST).strftime('%Y-%m-%d'),
+                               'themes': th}, f, ensure_ascii=False, separators=(',', ':'))
+                print(f'  테마 {len(th)}개 ({fn.__name__})')
+                return th
+        except Exception as e:
+            print(f'  테마 수집 실패({fn.__name__}): {e}')
+    return (old or {}).get('themes') or {}
+
+
+def lead_groups(items, groups, top=3):
+    """groups: {name: set(codes) 전체 구성}. 신고가 종목이 2개 이상 몰린 묶음을 많은 순으로,
+       같은 수면 구성 대비 비율이 높은 순으로. 이미 고른 묶음과 신고가 종목이 똑같은 묶음은 건너뜀"""
+    hit = {x['code'] for x in items}
+    cand = []
+    for nm, codes in groups.items():
+        h = hit & codes
+        if len(h) >= 2:
+            cand.append((len(h), len(h) / max(len(codes), 1), nm, h, len(codes)))
+    cand.sort(key=lambda c: (-c[0], -c[1]))
+    out, used = [], []
+    for n, _r, nm, h, size in cand:
+        # 같은 종목들을 대부분(60% 이상) 담은 더 좁은 묶음이 있으면 그쪽을 쓴다 (예: 소프트웨어 → 보안)
+        alt = [c for c in cand if c[3] <= h and c[0] >= max(2, 0.6 * n) and c[4] < size]
+        if alt:
+            n, _r, nm, h, size = max(alt, key=lambda c: (c[1], c[0]))
+        if any(h <= u for u in used):
+            continue
+        out.append({'name': nm, 'n': n, 'size': size})
+        used.append(h)
+        if len(out) >= top:
+            break
+    return out
+
+
+def add_leads(markets, themes, uni):
+    tg = {}
+    for t in (themes or {}).values():
+        tg.setdefault(t['name'], set()).update(t['codes'])
+    for k in ('KOSPI', 'KOSDAQ'):
+        m = markets.get(k)
+        if m:
+            m['lead'] = lead_groups(m['items'], tg)
+            m['leadKind'] = '테마'
+    for k in ('SPX', 'NDX'):
+        m = markets.get(k)
+        if not m:
+            continue
+        sg = {}
+        for sym, info in ((uni or {}).get(k) or {}).items():
+            if info.get('sub'):
+                sg.setdefault(info['sub'], set()).add(sym)
+        m['lead'] = lead_groups(m['items'], sg)
+        m['leadKind'] = '업종'
+    return markets
