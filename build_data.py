@@ -240,6 +240,16 @@ def main():
         print(f'[ath] 실패: {e}', flush=True)
     status['ath'] = os.path.exists(apath)
 
+    # 9) 미국 히트맵 (S&P 500 · 나스닥 100)
+    try:
+        import ath
+        uh = step('us-heatmap', lambda: ath.us_heatmap(dash, os.path.join(DATA, 'ath-universe.json')), 180)
+        if uh and len(uh.get('stocks') or []) >= 400:
+            write_json(os.path.join(DATA, 'us-heatmap.json'), uh)
+    except Exception as e:
+        print(f'[us-heatmap] 실패: {e}', flush=True)
+    status['us-heatmap'] = os.path.exists(os.path.join(DATA, 'us-heatmap.json'))
+
     now = datetime.datetime.now(KST)
     write_json(os.path.join(DATA, 'meta.json'), {
         'updated': now.isoformat(timespec='minutes'),

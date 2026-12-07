@@ -643,8 +643,9 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
 
   <main class="pane" id="tab-hm">
     <section class="title"><h1>히트맵</h1></section>
-    <div class="bar-row"><h2>한국 증시</h2>
+    <div class="bar-row"><h2 id="hmTitle">한국 증시</h2>
       <div class="ctl">
+        <select class="sel" id="hmRegion"><option value="KR">한국 증시</option><option value="SPX">S&amp;P 500</option><option value="NDX">나스닥 100</option></select>
         <select class="sel" id="hmMarket"><option value="ALL">전체 시장</option><option value="KOSPI">KOSPI</option><option value="KOSDAQ">KOSDAQ</option></select>
         <select class="sel" id="hmMinCap"><option value="0">시총 전체</option><option value="1000" selected>시총 1,000억 이상</option><option value="5000">시총 5,000억 이상</option><option value="10000">시총 1조 이상</option><option value="50000">시총 5조 이상</option></select>
         <select class="sel" id="hmTopN"><option value="0">섹터 전체</option><option value="10">상위 10 섹터</option><option value="15" selected>상위 15 섹터</option><option value="20">상위 20 섹터</option></select>
@@ -753,7 +754,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     const FILES = {'/api/kr-market':'kr-market', '/api/kr-investor':'kr-investor',
                    '/api/kr-foreign':'kr-foreign', '/api/indices':'indices', '/api/fear-greed':'fear-greed',
                    '/api/valuation':'valuation', '/api/valuation-history':'valuation-history',
-                   '/api/kr-heatmap':'kr-heatmap', '/api/kr-rs':'kr-rs', '/api/ath':'ath'};
+                   '/api/kr-heatmap':'kr-heatmap', '/api/kr-rs':'kr-rs', '/api/ath':'ath', '/api/us-heatmap':'us-heatmap'};
     window.fetch = function(url, opt){
       if (typeof url !== 'string' || !url.startsWith('/api/')) return orig(url, opt);
       const u = new URL(url, 'http://x'), p = u.pathname, q = u.searchParams;
@@ -2670,7 +2671,10 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
   function loadDrv(){ if (!drvSel) renderDrv(null); }
 
   // ---------- 히트맵 ----------
-  let HM = null, hmLoaded = 0;
+  let HM = null, hmLoaded = 0, HMUS = null, hmUsLoaded = 0, HMCUR = [];
+  const HM_CAP = {KR:[[0, '시총 전체'], [1000, '시총 1,000억 이상'], [5000, '시총 5,000억 이상'], [10000, '시총 1조 이상'], [50000, '시총 5조 이상']],
+                  US:[[0, '시총 전체'], [50, '시총 $50B 이상'], [100, '시총 $100B 이상'], [500, '시총 $500B 이상']]};
+  const hmUsCap = v => v == null ? '–' : (v >= 1000 ? '$' + (v / 1000).toFixed(2) + 'T' : '$' + v.toFixed(1) + 'B');
   const gtip = document.getElementById('gtip');
   function tipAt(e, html){ gtip.innerHTML = html; gtip.style.display = 'block';
     gtip.style.left = Math.min(e.clientX + 14, window.innerWidth - gtip.offsetWidth - 10) + 'px'; gtip.style.top = (e.clientY + 14) + 'px'; }
@@ -2704,9 +2708,12 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
   }
   function renderHm(){
     const box = document.getElementById('hmBox');
-    if (!HM || !HM.stocks){ box.innerHTML = `<div class="empty">${HM === false ? '데이터를 받지 못했어요' : '불러오는 중…'}</div>`; return; }
+    const rg = document.getElementById('hmRegion').value, us = rg !== 'KR', D = us ? HMUS : HM;
+    if (!D || !D.stocks){ box.innerHTML = `<div class="empty">${D === false ? '데이터를 받지 못했어요' : '불러오는 중…'}</div>`; document.getElementById('hmCount').textContent = ''; return; }
     const market = document.getElementById('hmMarket').value, minCap = +document.getElementById('hmMinCap').value, topN = +document.getElementById('hmTopN').value;
-    let stocks = HM.stocks.filter(x => x.market_cap >= minCap && (market === 'ALL' || x.market === market));
+    let stocks = us ? D.stocks.filter(x => (rg === 'SPX' ? x.spx : x.ndx) && x.market_cap >= minCap).map(x => ({...x, sector: (rg === 'SPX' ? x.secS : x.secN) || '기타', market: rg === 'SPX' ? 'S&P 500' : '나스닥 100'}))
+      : D.stocks.filter(x => x.market_cap >= minCap && (market === 'ALL' || x.market === market));
+    HMCUR = stocks;
     const m = new Map();
     stocks.forEach(x => { if (!m.has(x.sector)) m.set(x.sector, []); m.get(x.sector).push(x); });
     let secs = [...m.entries()].map(([name, list]) => ({name, stocks: list, cap: list.reduce((a, x) => a + x.market_cap, 0)})).sort((a, b) => b.cap - a.cap);
@@ -2732,7 +2739,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
         const c = inner[j]; if (!c || c.w < 1 || c.h < 1) return;
         const px = c.x + 0.75, py = c.y + 0.75, pw = Math.max(c.w - 1.5, 0.5), ph = Math.max(c.h - 1.5, 0.5);
         const col = hmColor(st.change_pct), light = ['#F2A0A6', '#8DB0F2', '#9AA3B2'].includes(col);
-        svg += `<rect class="hc" x="${px}" y="${py}" width="${pw}" height="${ph}" rx="2" fill="${col}" data-i="${HM.stocks.indexOf(st)}" data-sec="${esc(sec.name)}"/>`;
+        svg += `<rect class="hc" x="${px}" y="${py}" width="${pw}" height="${ph}" rx="2" fill="${col}" data-i="${stocks.indexOf(st)}" data-sec="${esc(sec.name)}"/>`;
         if (pw >= 36 && ph >= 22){
           const fs = Math.min(14, Math.max(8, Math.min(pw / 6, ph / 3.5)));
           let nm = st.name; const mx = Math.floor(pw / (fs * 0.6)); if (nm.length > mx && mx >= 3) nm = nm.slice(0, mx - 1) + '…';
@@ -2743,16 +2750,42 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
       });
     });
     box.innerHTML = svg + '</svg>';
-    document.getElementById('hmCount').textContent = `${stocks.length.toLocaleString()}종목 · 합계 시총 ${capTxt(stocks.reduce((a, x) => a + x.market_cap, 0))}`;
+    const tot = stocks.reduce((a, x) => a + x.market_cap, 0);
+    document.getElementById('hmCount').textContent = `${stocks.length.toLocaleString()}종목 · 합계 시총 ${us ? hmUsCap(tot) : capTxt(tot)}`;
   }
   document.getElementById('hmBox').addEventListener('mousemove', e => {
     const el = e.target.closest('.hc'); if (!el){ tipOff(); return; }
-    const st = HM.stocks[+el.dataset.i]; if (!st) return;
-    tipAt(e, `<b>${esc(st.name)}</b> <span class="s">${st.code} · ${st.market}</span><br><span class="s">${esc(el.dataset.sec)}</span><br>`
-      + `현재가 ${Math.round(st.price).toLocaleString('ko-KR')}원<br>등락률 <b style="color:${st.change_pct > 0 ? '#F49A9F' : (st.change_pct < 0 ? '#8DB0F2' : '#9AA3B2')}">${sgn(st.change_pct)}${Math.abs(st.change_pct).toFixed(2)}%</b><br>시가총액 ${capTxt(st.market_cap)}`);
+    const st = HMCUR[+el.dataset.i]; if (!st) return;
+    const us = document.getElementById('hmRegion').value !== 'KR';
+    tipAt(e, `<b>${esc(st.name)}</b> <span class="s">${esc(st.code)} · ${esc(st.market)}</span><br><span class="s">${esc(el.dataset.sec)}</span><br>`
+      + `현재가 ${us ? '$' + st.price.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}) : Math.round(st.price).toLocaleString('ko-KR') + '원'}<br>등락률 <b style="color:${st.change_pct > 0 ? '#F49A9F' : (st.change_pct < 0 ? '#8DB0F2' : '#9AA3B2')}">${sgn(st.change_pct)}${Math.abs(st.change_pct).toFixed(2)}%</b><br>시가총액 ${us ? hmUsCap(st.market_cap) : capTxt(st.market_cap)}`);
   });
   document.getElementById('hmBox').addEventListener('mouseleave', tipOff);
   ['hmMarket', 'hmMinCap', 'hmTopN'].forEach(id => document.getElementById(id).addEventListener('change', renderHm));
+  const hmCap = {KR: '1000', US: '0'}; let hmPrev = 'KR';
+  document.getElementById('hmRegion').addEventListener('change', () => {
+    const rg = document.getElementById('hmRegion').value, us = rg !== 'KR', sel = document.getElementById('hmMinCap');
+    hmCap[hmPrev === 'KR' ? 'KR' : 'US'] = sel.value; hmPrev = rg;
+    sel.innerHTML = HM_CAP[us ? 'US' : 'KR'].map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+    sel.value = hmCap[us ? 'US' : 'KR'];
+    document.getElementById('hmMarket').hidden = us;
+    document.getElementById('hmTitle').textContent = document.getElementById('hmRegion').selectedOptions[0].textContent;
+    hmAsofTxt(); renderHm(); if (us) loadHmUs();
+  });
+  function hmAsofTxt(){
+    const us = document.getElementById('hmRegion').value !== 'KR', D = us ? HMUS : HM;
+    document.getElementById('hmAsof').textContent = !D ? (D === false ? '–' : '불러오는 중…') : us ? `${dateKo(D.date)} 종가 기준` : `${String(D.asOf).slice(5, 16).replace('-', '/')} 기준`;
+  }
+  async function loadHmUs(force){
+    if (hmUsLoaded && !force && Date.now() - hmUsLoaded < 5 * 60 * 1000) return;
+    hmUsLoaded = Date.now();
+    try {
+      const r = await fetch(window.STATIC ? '/api/us-heatmap' : 'https://ghostresearch-kr.github.io/dashboard/data/us-heatmap.json?v=' + Math.floor(Date.now() / 300000), {cache:'no-store'});
+      const j = r.ok ? await r.json() : null;
+      HMUS = j && j.stocks ? j : false;
+    } catch(e) { HMUS = false; }
+    if (document.getElementById('hmRegion').value !== 'KR'){ hmAsofTxt(); renderHm(); }
+  }
   let hmRz = null;
   window.addEventListener('resize', () => { clearTimeout(hmRz); hmRz = setTimeout(() => { if (HM && document.getElementById('tab-hm').classList.contains('on')) renderHm(); if (RS && document.getElementById('tab-rs').classList.contains('on')) renderRsSectors(); }, 200); });
   async function loadHm(force){
@@ -2763,8 +2796,8 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
       const j = r.ok ? await r.json() : null;
       HM = j && j.stocks ? j : false;
     } catch(e) { HM = false; }
-    document.getElementById('hmAsof').textContent = HM ? `${String(HM.asOf).slice(5, 16).replace('-', '/')} 기준` : '–';
-    renderHm();
+    hmAsofTxt(); renderHm();
+    if (document.getElementById('hmRegion').value !== 'KR') loadHmUs(force);
   }
 
   // ---------- RS ----------
@@ -2943,7 +2976,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
   document.getElementById('refresh').addEventListener('click', () => { load(true); loadMarkets(); loadCovPrices(); loadInvestor(); loadForeign();
     if (document.getElementById('tab-macro').classList.contains('on')) loadMacro(true); else macLoaded = 0;
     if (document.getElementById('tab-val').classList.contains('on')) loadVal(); else valLoaded = 0;
-    hmLoaded = 0; rsLoaded = 0;
+    hmLoaded = 0; hmUsLoaded = 0; rsLoaded = 0;
     if (document.getElementById('tab-hm').classList.contains('on')) loadHm();
     if (document.getElementById('tab-rs').classList.contains('on')) loadRs();
     athLoaded = 0; if (document.getElementById('tab-ath').classList.contains('on')) loadAth(); });

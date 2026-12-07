@@ -314,3 +314,49 @@ def build(dash, heatmap, path, uni_cache, force=False):
     if not changed:
         return None
     return {'asOf': datetime.datetime.now(KST).strftime('%Y-%m-%d %H:%M'), 'markets': mk}
+
+
+# ---------------- 미국 히트맵 (S&P 500 · 나스닥 100) ----------------
+def us_heatmap(dash, uni_cache):
+    try:
+        uni = json.load(open(uni_cache, encoding='utf-8'))
+        if not (uni.get('SPX') and uni.get('NDX')):
+            raise ValueError
+    except Exception:
+        uni = us_universe(uni_cache)
+    spx, ndx = uni.get('SPX') or {}, uni.get('NDX') or {}
+    syms = sorted(set(spx) | set(ndx))
+    if len(syms) < 400:
+        raise RuntimeError(f'구성종목 {len(syms)}개')
+    quotes = {}
+    for i in range(0, len(syms), 50):
+        part = syms[i:i + 50]
+        for attempt in range(2):
+            try:
+                j = dash.yahoo.fetch('https://query1.finance.yahoo.com/v7/finance/quote?symbols=' + ','.join(part))
+                for q in (j.get('quoteResponse') or {}).get('result') or []:
+                    quotes[q.get('symbol')] = q
+                break
+            except Exception as e:
+                print(f'  미국 시세 조회 실패({attempt + 1}): {e}')
+                time.sleep(2)
+    stocks, times = [], []
+    for s in syms:
+        q = quotes.get(s) or {}
+        cap, px, ch = q.get('marketCap'), q.get('regularMarketPrice'), q.get('regularMarketChangePercent')
+        if not cap or not px or ch is None:
+            continue
+        info = spx.get(s) or ndx.get(s)
+        stocks.append({'code': s, 'name': info.get('name') or q.get('shortName') or s,
+                       'secS': (spx.get(s) or {}).get('sector'), 'secN': (ndx.get(s) or {}).get('sector'),
+                       'spx': s in spx, 'ndx': s in ndx,
+                       'price': round(px, 2), 'change_pct': round(ch, 2), 'market_cap': round(cap / 1e9, 2)})
+        if q.get('regularMarketTime'):
+            times.append(q['regularMarketTime'])
+    if len(stocks) < len(syms) * 0.8:
+        raise RuntimeError(f'시세 {len(stocks)}/{len(syms)}종목만 성공')
+    t = max(times) if times else time.time()
+    et = datetime.timezone(datetime.timedelta(hours=-5))
+    return {'asOf': datetime.datetime.now(KST).strftime('%Y-%m-%d %H:%M'),
+            'date': datetime.datetime.fromtimestamp(t, et).date().isoformat(),
+            'unit': '$B', 'stocks': stocks, 'count': len(stocks)}
