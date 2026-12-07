@@ -351,6 +351,8 @@ button{font-family:inherit}
 .rt th.srt{cursor:pointer;user-select:none}
 .rt th.srt.on{color:var(--ink)}
 @media(max-width:900px){.rs-sum{grid-template-columns:repeat(2,minmax(0,1fr))}.dv{--nw:84px;--rw:38px}}
+.ath-sec{margin-top:16px}
+.ath-sec h3 small{font-size:12px;font-weight:600;color:var(--text3);margin-left:8px}
 .rs-tbl{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
 .rs-tbl .hd{padding:14px 18px 0}
 .rs-tbl .inp{font-family:inherit;font-size:13px;border:1px solid var(--line);border-radius:10px;padding:7px 10px;width:150px}
@@ -518,6 +520,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     <button type="button" role="tab" data-tab="drv">주가 Driver</button>
     <button type="button" role="tab" data-tab="hm">히트맵</button>
     <button type="button" role="tab" data-tab="rs">RS</button>
+    <button type="button" role="tab" data-tab="ath">ATH</button>
   </nav>
 
   <main class="pane on" id="tab-supply">
@@ -683,6 +686,13 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
       <div class="rs-pg" id="rsPager"></div>
     </section>
   </main>
+  <main class="pane" id="tab-ath">
+    <section class="title"><h1>52주 신고가</h1></section>
+    <div class="bar-row"><h2></h2>
+      <div class="ctl"><span class="chip" id="athAsof">불러오는 중…</span></div></div>
+    <div class="rs-sum" id="athSum"></div>
+    <div id="athList"></div>
+  </main>
   <div class="gtip" id="gtip"></div>
 
   <main class="pane" id="tab-coverage">
@@ -743,7 +753,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     const FILES = {'/api/kr-market':'kr-market', '/api/kr-investor':'kr-investor',
                    '/api/kr-foreign':'kr-foreign', '/api/indices':'indices', '/api/fear-greed':'fear-greed',
                    '/api/valuation':'valuation', '/api/valuation-history':'valuation-history',
-                   '/api/kr-heatmap':'kr-heatmap', '/api/kr-rs':'kr-rs'};
+                   '/api/kr-heatmap':'kr-heatmap', '/api/kr-rs':'kr-rs', '/api/ath':'ath'};
     window.fetch = function(url, opt){
       if (typeof url !== 'string' || !url.startsWith('/api/')) return orig(url, opt);
       const u = new URL(url, 'http://x'), p = u.pathname, q = u.searchParams;
@@ -1285,6 +1295,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     if (name === 'hm') loadHm();
     if (name === 'drv') loadDrv();
     if (name === 'rs') loadRs();
+    if (name === 'ath') loadAth();
     try { history.replaceState(null, '', '#' + name); } catch(e) {}
   }
   document.querySelector('.tabs').addEventListener('click', e => {
@@ -2889,12 +2900,53 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     rsPage = 1; renderRs();
   }
 
+  // ---------- 52주 신고가 (ATH) ----------
+  const ATH_MK = [['KOSPI', '코스피', 'kr'], ['KOSDAQ', '코스닥', 'kr'], ['SPX', 'S&P 500', 'us'], ['NDX', '나스닥 100', 'us']];
+  let ATH = null, athLoaded = 0;
+  const athPx = (v, kr) => v == null ? '–' : (kr ? Math.round(v).toLocaleString('ko-KR') : '$' + v.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}));
+  const athCap = (v, kr) => kr ? capTxt(v) : (v == null ? '–' : (v >= 1000 ? '$' + (v / 1000).toFixed(2) + 'T' : '$' + v.toFixed(1) + 'B'));
+  const athPct = v => v == null ? '–' : sgn(v) + Math.abs(v).toFixed(2) + '%';
+  function renderAth(){
+    const sum = document.getElementById('athSum'), list = document.getElementById('athList');
+    if (!ATH){ sum.innerHTML = ''; list.innerHTML = `<section class="rs-tbl ath-sec"><div style="padding:18px" class="na">${ATH === false ? '데이터를 받지 못했어요' : '불러오는 중…'}</div></section>`; return; }
+    const M = ATH.markets || {};
+    sum.innerHTML = ATH_MK.map(([k, nm]) => { const m = M[k];
+      return `<div class="c" data-mk="${k}"><div class="k">${nm}</div><div class="n">${m ? m.items.length.toLocaleString() + '종목' : '–'}</div>
+        <div class="s">${m ? dateKo(m.date) + ' · ' + m.n.toLocaleString() + '종목 중' : '–'}</div></div>`; }).join('');
+    list.innerHTML = ATH_MK.map(([k, nm, rg]) => { const m = M[k], kr = rg === 'kr';
+      const rows = !m ? `<tr><td colspan="8" class="na">–</td></tr>` : !m.items.length ? `<tr><td colspan="8" class="na">신고가 종목 없음</td></tr>` :
+        m.items.map((x, i) => `<tr><td class="na">${i + 1}</td>
+          <td class="nm"><b title="${esc(x.name)}">${esc(x.name)}</b><small>${esc(x.code)}</small></td>
+          <td style="color:var(--text2)">${esc(x.sector || '')}</td>
+          <td>${athPx(x.close, kr)}</td>
+          <td class="${x.chg > 0 ? 'cu' : (x.chg < 0 ? 'cd' : 'cz')}">${athPct(x.chg)}</td>
+          <td style="color:var(--text2)">${athPx(x.prevHigh, kr)}</td>
+          <td class="${x.vsHigh > 0 ? 'cu' : (x.vsHigh < 0 ? 'cd' : 'cz')}">${athPct(x.vsHigh)}</td>
+          <td style="color:var(--text2)">${athCap(x.cap, kr)}</td></tr>`).join('');
+      return `<section class="rs-tbl ath-sec" id="ath-${k}"><div class="hd"><h3>${nm}<small>${m ? dateKo(m.date) + ' · ' + m.items.length + '종목' : ''}</small></h3></div>
+        <div style="overflow-x:auto;margin-top:10px"><table class="rt" style="table-layout:fixed"><thead><tr><th style="width:44px">#</th><th style="width:210px">종목</th><th style="width:130px">섹터</th><th>종가</th><th>등락</th><th>직전 52주 고가</th><th>직전 고가 대비</th><th>시가총액</th></tr></thead>
+        <tbody>${rows}</tbody></table></div></section>`; }).join('');
+  }
+  document.getElementById('athSum').addEventListener('click', e => { const c = e.target.closest('.c[data-mk]'); if (c) document.getElementById('ath-' + c.dataset.mk).scrollIntoView({behavior:'smooth', block:'start'}); });
+  async function loadAth(){
+    if (athLoaded && Date.now() - athLoaded < 10 * 60 * 1000) return;
+    athLoaded = Date.now(); renderAth();
+    try {
+      const r = await fetch(window.STATIC ? '/api/ath' : 'https://ghostresearch-kr.github.io/dashboard/data/ath.json?v=' + Math.floor(Date.now() / 300000), {cache:'no-store'});
+      const j = r.ok ? await r.json() : null;
+      ATH = j && j.markets ? j : false;
+    } catch(e) { ATH = false; }
+    document.getElementById('athAsof').textContent = ATH ? `${ATH.asOf} 업데이트` : '–';
+    renderAth();
+  }
+
   document.getElementById('refresh').addEventListener('click', () => { load(true); loadMarkets(); loadCovPrices(); loadInvestor(); loadForeign();
     if (document.getElementById('tab-macro').classList.contains('on')) loadMacro(true); else macLoaded = 0;
     if (document.getElementById('tab-val').classList.contains('on')) loadVal(); else valLoaded = 0;
     hmLoaded = 0; rsLoaded = 0;
     if (document.getElementById('tab-hm').classList.contains('on')) loadHm();
-    if (document.getElementById('tab-rs').classList.contains('on')) loadRs(); });
+    if (document.getElementById('tab-rs').classList.contains('on')) loadRs();
+    athLoaded = 0; if (document.getElementById('tab-ath').classList.contains('on')) loadAth(); });
   load(false);
   loadMarkets();
   loadInvestor();

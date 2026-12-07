@@ -226,6 +226,20 @@ def main():
     status['kr-heatmap'] = ok
     status['kr-rs'] = os.path.exists(os.path.join(DATA, 'kr-rs.json'))
 
+    # 8) 52주 신고가 (ATH 탭) — 기준일이 바뀐 시장만 다시 계산
+    apath = os.path.join(DATA, 'ath.json')
+    try:
+        import ath
+        if not ok:
+            hm = json.load(open(os.path.join(DATA, 'kr-heatmap.json'), encoding='utf-8'))
+        res = step('ath', lambda: ath.build(dash, hm, apath, os.path.join(DATA, 'ath-universe.json'),
+                                            force=os.environ.get('ATH_FORCE') == '1'), 720)
+        if res:
+            write_json(apath, res)
+    except Exception as e:
+        print(f'[ath] 실패: {e}', flush=True)
+    status['ath'] = os.path.exists(apath)
+
     now = datetime.datetime.now(KST)
     write_json(os.path.join(DATA, 'meta.json'), {
         'updated': now.isoformat(timespec='minutes'),

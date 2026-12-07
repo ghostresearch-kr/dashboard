@@ -11,7 +11,7 @@ on:
   workflow_dispatch:          # Actions 탭에서 'Run workflow' 버튼으로 바로 실행
   push:
     branches: [main]
-    paths: ['docs/index.html', 'build_data.py', 'start-dashboard.py', 'docs/data/kr-market.json', 'docs/data/kr-consensus.json', 'docs/data/kr-rs.json']
+    paths: ['docs/index.html', 'build_data.py', 'ath.py', 'start-dashboard.py', 'docs/data/kr-market.json', 'docs/data/kr-consensus.json', 'docs/data/kr-rs.json']
 
 permissions:
   contents: write

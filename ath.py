@@ -1,0 +1,316 @@
+"""
+52주 신고가 (ATH 탭) — 코스피·코스닥·S&P 500·나스닥 100
+- 한국: 히트맵 종목(보통주) × 네이버 일봉, 미국: 지수 구성종목 × Yahoo 일봉
+- 오늘(가장 최근 거래일) 고가가 직전 52주 고가를 넘은 종목만 남긴다.
+- 상장 1년이 안 된 종목은 52주 비교가 안 되므로 뺀다.
+build_data.py 가 불러서 docs/data/ath.json 을 만든다.
+"""
+import csv
+import datetime
+import html as htmllib
+import io
+import json
+import re
+import ssl
+import time
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
+KST = datetime.timezone(datetime.timedelta(hours=9))
+UA = ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
+      '(KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36')
+_CTX = ssl.create_default_context()
+MIN_BARS = 200            # 1년 가까운 이력이 있는 종목만
+
+SP500_CSV = 'https://raw.githubusercontent.com/datasets/s-and-p-500-companies/main/data/constituents.csv'
+NDX_WIKI = 'https://en.wikipedia.org/wiki/Nasdaq-100'
+
+SECTOR_KO = {
+    'Information Technology': 'IT', 'Technology': 'IT', 'Health Care': '헬스케어',
+    'Financials': '금융', 'Consumer Discretionary': '경기소비재', 'Consumer Staples': '필수소비재',
+    'Communication Services': '커뮤니케이션', 'Telecommunications': '커뮤니케이션',
+    'Industrials': '산업재', 'Energy': '에너지', 'Utilities': '유틸리티',
+    'Materials': '소재', 'Basic Materials': '소재', 'Real Estate': '부동산',
+}
+
+
+def _get(url, timeout=15, headers=None):
+    h = {'User-Agent': UA}
+    h.update(headers or {})
+    req = urllib.request.Request(url, headers=h)
+    with urllib.request.urlopen(req, timeout=timeout, context=_CTX) as r:
+        return r.read()
+
+
+def _judge(bars, target):
+    """bars: [(iso, high, close)] 오름차순. target 날짜 봉이 52주 신고가인지 판정"""
+    if len(bars) < MIN_BARS or bars[-1][0] != target:
+        return None
+    t = datetime.date.fromisoformat(target)
+    start = (t - datetime.timedelta(days=365)).isoformat()
+    prior = [b for b in bars[:-1] if b[0] > start]
+    if len(prior) < MIN_BARS - 10 or bars[0][0] > (t - datetime.timedelta(days=355)).isoformat():
+        return None
+    ph = max(b[1] for b in prior)
+    _, hi, cl = bars[-1]
+    if not (hi and ph and hi > ph):
+        return None
+    prev_close = bars[-2][2]
+    return {'high': hi, 'close': cl, 'prevHigh': ph,
+            'chg': round((cl / prev_close - 1) * 100, 2) if prev_close else None,
+            'vsHigh': round((cl / ph - 1) * 100, 2)}
+
+
+def _parallel(fn, items, workers, limit):
+    out, t0 = {}, time.time()
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        futs = {ex.submit(fn, it): it for it in items}
+        for f in as_completed(futs):
+            try:
+                out[futs[f]] = f.result()
+            except Exception:
+                out[futs[f]] = None
+            if time.time() - t0 > limit:
+                break
+    return out
+
+
+# ---------------- 한국 ----------------
+def _kr_bars(code):
+    url = (f'https://fchart.stock.naver.com/sise.nhn?symbol={code}'
+           f'&timeframe=day&count=300&requestType=0')
+    text = _get(url, 12, {'Referer': 'https://finance.naver.com/'}).decode('utf-8', 'ignore')
+    bars = []
+    for m in re.finditer(r'data="(\d{8})\|([\d.]*)\|([\d.]*)\|([\d.]*)\|([\d.]+)', text):
+        d, hi, cl = m.group(1), m.group(3), m.group(5)
+        try:
+            h, c = float(hi or 0), float(cl)
+        except ValueError:
+            continue
+        if c > 0:
+            bars.append((f'{d[:4]}-{d[4:6]}-{d[6:]}', h or c, c))
+    return bars
+
+
+def kr_target(dash, now=None):
+    """한국: 종가가 확정된 가장 최근 거래일 (15:45 이후면 오늘)"""
+    now = now or datetime.datetime.now(KST)
+    d = now.date()
+    if not (_ok_day(dash, d) and (now.hour, now.minute) >= (15, 45)):
+        d -= datetime.timedelta(days=1)
+        while not _ok_day(dash, d):
+            d -= datetime.timedelta(days=1)
+    return d.isoformat()
+
+
+def _ok_day(dash, d):
+    try:
+        return dash._is_krx_trading_day(d)
+    except Exception:
+        return d.weekday() < 5
+
+
+def build_kr(dash, heatmap, target):
+    stocks = [s for s in (heatmap or {}).get('stocks') or []
+              if dash._rs_is_common_stock(s.get('code'), s.get('name'))]
+    if len(stocks) < 500:
+        raise RuntimeError(f'히트맵 종목이 {len(stocks)}개뿐')
+    res = _parallel(_kr_bars, [s['code'] for s in stocks], 10, 420)
+    ok = sum(1 for v in res.values() if v)
+    if ok < len(stocks) * 0.7:
+        raise RuntimeError(f'일봉 수집 {ok}/{len(stocks)}종목만 성공')
+    lasts = {}
+    for v in res.values():
+        if v:
+            lasts[v[-1][0]] = lasts.get(v[-1][0], 0) + 1
+    latest = max(lasts, key=lasts.get) if lasts else None
+    if latest != target:
+        raise RuntimeError(f'일봉 최신일 {latest} ≠ 기준일 {target}')
+    meta = {s['code']: s for s in stocks}
+    out = {'KOSPI': [], 'KOSDAQ': []}
+    uni = {'KOSPI': 0, 'KOSDAQ': 0}
+    for code, bars in res.items():
+        m = meta[code]
+        if m.get('market') not in out or not bars:
+            continue
+        uni[m['market']] += 1
+        j = _judge(bars, target)
+        if not j:
+            continue
+        try:
+            sec = dash._rs_sector_group(m.get('sector') or '')
+        except Exception:
+            sec = m.get('sector') or ''
+        out[m['market']].append({'code': code, 'name': m.get('name'), 'sector': sec or '기타',
+                                 'cap': m.get('market_cap'), **j})
+    for k in out:
+        out[k].sort(key=lambda x: -(x.get('cap') or 0))
+    return {k: {'date': target, 'n': uni[k], 'items': out[k]} for k in out}
+
+
+# ---------------- 미국 ----------------
+def _sp500():
+    text = _get(SP500_CSV, 20).decode('utf-8', 'ignore')
+    out = {}
+    for r in csv.DictReader(io.StringIO(text)):
+        sym = (r.get('Symbol') or '').strip()
+        if sym:
+            out[sym.replace('.', '-')] = {'name': (r.get('Security') or '').strip(),
+                                          'sector': SECTOR_KO.get((r.get('GICS Sector') or '').strip(), '기타')}
+    if len(out) < 450:
+        raise RuntimeError(f'S&P 500 구성종목 {len(out)}개')
+    return out
+
+
+def _ndx():
+    page = _get(NDX_WIKI, 20).decode('utf-8', 'ignore')
+    m = re.search(r'<table[^>]*id="constituents".*?</table>', page, re.S)
+    if not m:
+        raise RuntimeError('나스닥 100 표를 찾지 못함')
+    tbl = m.group(0)
+    clean = lambda s: htmllib.unescape(re.sub(r'<[^>]+>', '', s)).strip()
+    hdr = [clean(h) for h in re.findall(r'<th[^>]*>(.*?)</th>', tbl, re.S)]
+    ti = next(i for i, h in enumerate(hdr) if h.lower().startswith('ticker') or h.lower() == 'symbol')
+    ci = next(i for i, h in enumerate(hdr) if h.lower().startswith('company'))
+    si = next((i for i, h in enumerate(hdr) if 'industry' in h.lower() or 'sector' in h.lower()), None)
+    out = {}
+    for row in re.findall(r'<tr[^>]*>(.*?)</tr>', tbl, re.S):
+        cells = [clean(c) for c in re.findall(r'<t[dh][^>]*>(.*?)</t[dh]>', row, re.S)]
+        if len(cells) <= max(ti, ci) or not cells[ti] or cells[ti] == hdr[ti]:
+            continue
+        sym = cells[ti].replace('.', '-')
+        out[sym] = {'name': cells[ci],
+                    'sector': SECTOR_KO.get(cells[si], '기타') if si is not None and si < len(cells) else '기타'}
+    if len(out) < 90:
+        raise RuntimeError(f'나스닥 100 구성종목 {len(out)}개')
+    return out
+
+
+def us_universe(cache_path):
+    old = {}
+    try:
+        old = json.load(open(cache_path, encoding='utf-8'))
+    except Exception:
+        pass
+    uni = {}
+    for key, fn in (('SPX', _sp500), ('NDX', _ndx)):
+        try:
+            uni[key] = fn()
+        except Exception as e:
+            print(f'  {key} 구성종목 실패: {e} → 지난 목록 사용')
+            uni[key] = old.get(key) or {}
+    if uni.get('SPX') and uni.get('NDX'):
+        with open(cache_path, 'w', encoding='utf-8') as f:
+            json.dump(uni, f, ensure_ascii=False, separators=(',', ':'))
+    return uni
+
+
+def _us_bars(sym):
+    last = None
+    for host in ('query1', 'query2', 'query1'):
+        try:
+            raw = _get(f'https://{host}.finance.yahoo.com/v8/finance/chart/{sym}?range=1y&interval=1d',
+                       15, {'Accept': 'application/json'})
+            r = json.loads(raw)['chart']['result'][0]
+            q = r['indicators']['quote'][0]
+            tz = datetime.timezone(datetime.timedelta(seconds=r['meta'].get('gmtoffset', -18000)))
+            bars = []
+            for ts, h, c in zip(r.get('timestamp') or [], q.get('high') or [], q.get('close') or []):
+                if c is None:
+                    continue
+                d = datetime.datetime.fromtimestamp(ts, tz).date().isoformat()
+                bars.append((d, h if h is not None else c, c))
+            return {'bars': bars}
+        except Exception as e:
+            last = e
+            time.sleep(1.5)
+    raise last
+
+
+def us_target():
+    """미국: 정규장이 끝난 가장 최근 거래일 (S&P 500 지수 일봉 기준)"""
+    raw = _get('https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC?range=10d&interval=1d',
+               15, {'Accept': 'application/json'})
+    r = json.loads(raw)['chart']['result'][0]
+    tz = datetime.timezone(datetime.timedelta(seconds=r['meta'].get('gmtoffset', -18000)))
+    days = sorted({datetime.datetime.fromtimestamp(ts, tz).date().isoformat() for ts in r['timestamp']})
+    end = ((r['meta'].get('currentTradingPeriod') or {}).get('regular') or {}).get('end')
+    now = time.time()
+    if end and days and days[-1] == datetime.datetime.fromtimestamp(end, tz).date().isoformat() and now < end + 900:
+        return days[-2]           # 오늘 장이 아직 진행 중
+    return days[-1]
+
+
+def _us_caps(dash, syms):
+    caps = {}
+    for i in range(0, len(syms), 50):
+        part = syms[i:i + 50]
+        try:
+            j = dash.yahoo.fetch('https://query1.finance.yahoo.com/v7/finance/quote?symbols=' + ','.join(part))
+            for q in (j.get('quoteResponse') or {}).get('result') or []:
+                if q.get('marketCap'):
+                    caps[q['symbol']] = round(q['marketCap'] / 1e9, 1)       # $B
+        except Exception as e:
+            print(f'  시가총액 조회 실패: {e}')
+    return caps
+
+
+def build_us(dash, uni, target):
+    syms = sorted(set(uni['SPX']) | set(uni['NDX']))
+    res = _parallel(_us_bars, syms, 6, 420)
+    ok = sum(1 for v in res.values() if v)
+    if ok < len(syms) * 0.7:
+        raise RuntimeError(f'Yahoo 일봉 {ok}/{len(syms)}종목만 성공')
+    hits = {}
+    for s, v in res.items():
+        j = _judge(v['bars'], target) if v else None
+        if j:
+            hits[s] = j
+    caps = _us_caps(dash, list(hits))
+    out = {}
+    for key in ('SPX', 'NDX'):
+        items = []
+        for s, info in uni[key].items():
+            if s in hits:
+                items.append({'code': s, 'name': info['name'], 'sector': info['sector'],
+                              'cap': caps.get(s), **hits[s]})
+        items.sort(key=lambda x: -(x.get('cap') or 0))
+        n = sum(1 for s in uni[key] if res.get(s))
+        out[key] = {'date': target, 'n': n, 'items': items}
+    return out
+
+
+def build(dash, heatmap, path, uni_cache, force=False):
+    """기존 ath.json 을 읽어, 기준일이 바뀐 시장만 다시 계산한다"""
+    old = {}
+    try:
+        old = json.load(open(path, encoding='utf-8'))
+    except Exception:
+        pass
+    mk = dict(old.get('markets') or {})
+    changed = False
+    try:
+        kt = kr_target(dash)
+        if force or (mk.get('KOSPI') or {}).get('date') != kt:
+            kr = build_kr(dash, heatmap, kt)
+            mk.update(kr)
+            changed = True
+            print(f"  한국 {kt}: 코스피 {len(kr['KOSPI']['items'])} · 코스닥 {len(kr['KOSDAQ']['items'])}종목")
+        else:
+            print(f'  한국 {kt}: 이미 계산됨')
+    except Exception as e:
+        print(f'  한국 실패: {e}')
+    try:
+        ut = us_target()
+        if force or (mk.get('SPX') or {}).get('date') != ut:
+            us = build_us(dash, us_universe(uni_cache), ut)
+            mk.update(us)
+            changed = True
+            print(f"  미국 {ut}: S&P 500 {len(us['SPX']['items'])} · 나스닥 100 {len(us['NDX']['items'])}종목")
+        else:
+            print(f'  미국 {ut}: 이미 계산됨')
+    except Exception as e:
+        print(f'  미국 실패: {e}')
+    if not changed:
+        return None
+    return {'asOf': datetime.datetime.now(KST).strftime('%Y-%m-%d %H:%M'), 'markets': mk}
