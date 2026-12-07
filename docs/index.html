@@ -351,7 +351,9 @@ button{font-family:inherit}
 .rt th.srt{cursor:pointer;user-select:none}
 .rt th.srt.on{color:var(--ink)}
 @media(max-width:900px){.rs-sum{grid-template-columns:repeat(2,minmax(0,1fr))}.dv{--nw:84px;--rw:38px}}
-.ath-sec{margin-top:16px}
+.ath-sec{margin-top:12px}
+.ath-say{margin-top:28px}
+.ath-say p{font-size:16px}
 .ath-sec h3 small{font-size:12px;font-weight:600;color:var(--text3);margin-left:8px}
 .rs-tbl{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
 .rs-tbl .hd{padding:14px 18px 0}
@@ -643,9 +645,9 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
 
   <main class="pane" id="tab-hm">
     <section class="title"><h1>히트맵</h1></section>
-    <div class="bar-row"><h2 id="hmTitle">한국 증시</h2>
+    <div class="bar-row"><div class="seg" id="hmSeg" role="group" aria-label="시장 선택"><button type="button" data-r="KR" class="on">한국 증시</button><button type="button" data-r="SPX">S&amp;P 500</button><button type="button" data-r="NDX">나스닥 100</button></div>
       <div class="ctl">
-        <select class="sel" id="hmRegion"><option value="KR">한국 증시</option><option value="SPX">S&amp;P 500</option><option value="NDX">나스닥 100</option></select>
+        <select class="sel" id="hmRegion" hidden><option value="KR">한국 증시</option><option value="SPX">S&amp;P 500</option><option value="NDX">나스닥 100</option></select>
         <select class="sel" id="hmMarket"><option value="ALL">전체 시장</option><option value="KOSPI">KOSPI</option><option value="KOSDAQ">KOSDAQ</option></select>
         <select class="sel" id="hmMinCap"><option value="0">시총 전체</option><option value="1000" selected>시총 1,000억 이상</option><option value="5000">시총 5,000억 이상</option><option value="10000">시총 1조 이상</option><option value="50000">시총 5조 이상</option></select>
         <select class="sel" id="hmTopN"><option value="0">섹터 전체</option><option value="10">상위 10 섹터</option><option value="15" selected>상위 15 섹터</option><option value="20">상위 20 섹터</option></select>
@@ -2769,9 +2771,11 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     sel.innerHTML = HM_CAP[us ? 'US' : 'KR'].map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
     sel.value = hmCap[us ? 'US' : 'KR'];
     document.getElementById('hmMarket').hidden = us;
-    document.getElementById('hmTitle').textContent = document.getElementById('hmRegion').selectedOptions[0].textContent;
+    document.querySelectorAll('#hmSeg button').forEach(b => b.classList.toggle('on', b.dataset.r === rg));
     hmAsofTxt(); renderHm(); if (us) loadHmUs();
   });
+  document.getElementById('hmSeg').addEventListener('click', e => { const b = e.target.closest('button[data-r]'); if (!b) return;
+    const sel = document.getElementById('hmRegion'); if (sel.value === b.dataset.r) return; sel.value = b.dataset.r; sel.dispatchEvent(new Event('change')); });
   function hmAsofTxt(){
     const us = document.getElementById('hmRegion').value !== 'KR', D = us ? HMUS : HM;
     document.getElementById('hmAsof').textContent = !D ? (D === false ? '–' : '불러오는 중…') : us ? `${dateKo(D.date)} 종가 기준` : `${String(D.asOf).slice(5, 16).replace('-', '/')} 기준`;
@@ -2956,7 +2960,11 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
           <td style="color:var(--text2)">${athPx(x.prevHigh, kr)}</td>
           <td class="${x.vsHigh > 0 ? 'cu' : (x.vsHigh < 0 ? 'cd' : 'cz')}">${athPct(x.vsHigh)}</td>
           <td style="color:var(--text2)">${athCap(x.cap, kr)}</td></tr>`).join('');
-      return `<section class="rs-tbl ath-sec" id="ath-${k}"><div class="hd"><h3>${nm}<small>${m ? dateKo(m.date) + ' · ' + m.items.length + '종목' : ''}</small></h3></div>
+      const lead = !m ? '' : !m.items.length ? `오늘 ${nm} 신고가 종목은 없습니다.` : (() => {
+        const g = new Map(); m.items.forEach(x => { const s = x.sector || '기타', v = g.get(s) || {n: 0, cap: 0}; v.n++; v.cap += x.cap || 0; g.set(s, v); });
+        const top = [...g.entries()].sort((a, b) => b[1].n - a[1].n || b[1].cap - a[1].cap).slice(0, 3);
+        return `${nm} 신고가 주도 섹터는 ${top.map(([s, v]) => `<b class="dv-i">${esc(s)} (${v.n}종목)</b>`).join(', ')}입니다.`; })();
+      return `${lead ? `<section class="say ath-say" id="ath-${k}">${GHOST}<div><div class="k">주도 섹터</div><p>${lead}</p></div></section>` : ''}<section class="rs-tbl ath-sec"${lead ? '' : ` id="ath-${k}"`}><div class="hd"><h3>${nm}<small>${m ? dateKo(m.date) + ' · ' + m.items.length + '종목' : ''}</small></h3></div>
         <div style="overflow-x:auto;margin-top:10px"><table class="rt" style="table-layout:fixed"><thead><tr><th style="width:44px">#</th><th style="width:210px">종목</th><th style="width:130px">섹터</th><th>종가</th><th>등락</th><th>직전 52주 고가</th><th>직전 고가 대비</th><th>시가총액</th></tr></thead>
         <tbody>${rows}</tbody></table></div></section>`; }).join('');
   }

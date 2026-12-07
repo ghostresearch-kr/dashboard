@@ -21,6 +21,7 @@ UA = ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
       '(KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36')
 _CTX = ssl.create_default_context()
 MIN_BARS = 200            # 1년 가까운 이력이 있는 종목만
+ATH_VER = 2               # 계산 방식이 바뀌면 올림 → 기준일이 같아도 다시 계산
 
 SP500_CSV = 'https://raw.githubusercontent.com/datasets/s-and-p-500-companies/main/data/constituents.csv'
 NDX_WIKI = 'https://en.wikipedia.org/wiki/List_of_NASDAQ-100_companies'
@@ -137,10 +138,7 @@ def build_kr(dash, heatmap, target):
         j = _judge(bars, target)
         if not j:
             continue
-        try:
-            sec = dash._rs_sector_group(m.get('sector') or '')
-        except Exception:
-            sec = m.get('sector') or ''
+        sec = m.get('sector') or ''
         out[m['market']].append({'code': code, 'name': m.get('name'), 'sector': sec or '기타',
                                  'cap': m.get('market_cap'), **j})
     for k in out:
@@ -288,6 +286,7 @@ def build(dash, heatmap, path, uni_cache, force=False):
     except Exception:
         pass
     mk = dict(old.get('markets') or {})
+    force = force or old.get('ver') != ATH_VER
     changed = False
     try:
         kt = kr_target(dash)
@@ -313,7 +312,7 @@ def build(dash, heatmap, path, uni_cache, force=False):
         print(f'  미국 실패: {e}')
     if not changed:
         return None
-    return {'asOf': datetime.datetime.now(KST).strftime('%Y-%m-%d %H:%M'), 'markets': mk}
+    return {'asOf': datetime.datetime.now(KST).strftime('%Y-%m-%d %H:%M'), 'ver': ATH_VER, 'markets': mk}
 
 
 # ---------------- 미국 히트맵 (S&P 500 · 나스닥 100) ----------------
