@@ -3956,6 +3956,35 @@ def _save_rs_disk_cache(data):
 
 # ---------- 본체 ----------
 
+_RS_CLOSE_HOUR = 16   # 장 마감(15:30) 뒤 종가가 확정됐다고 보는 시각 (KST)
+
+
+def _rs_expected_date(now=None):
+    """RS가 '있어야 하는' 기준일: 거래일 16시 이후면 오늘, 아니면 직전 거래일"""
+    return _last_expected_krx_date(now, post_hour=_RS_CLOSE_HOUR)
+
+
+def _rs_in_session(now=None):
+    """장중(거래일 09~16시)이면 True — 이때 계산한 값은 종가가 아니라 사이트에 올리지 않는다"""
+    now = now or datetime.datetime.now(_KST)
+    return _is_krx_trading_day(now.date()) and 9 <= now.hour < _RS_CLOSE_HOUR
+
+
+def _rs_is_final(data):
+    """계산 시각이 기준일 16시 이후(또는 다음 날 이후)면 종가 기준 확정값"""
+    try:
+        a = str(data.get('asOf', ''))
+        b = str(data.get('baseDate', ''))
+        ad, ah = a[:10], int(a[11:13])
+        return bool(b) and (ad > b or (ad == b and ah >= _RS_CLOSE_HOUR))
+    except Exception:
+        return False
+
+
+def _rs_is_fresh(data, now=None):
+    return bool(data) and _rs_is_final(data) and str(data.get('baseDate', '')) >= _rs_expected_date(now)
+
+
 def fetch_kr_rs(force=False):
     """동시 요청 직렬화 래퍼"""
     with _KR_RS_FETCH_LOCK:
@@ -3967,7 +3996,8 @@ def _fetch_kr_rs_impl(force=False):
 
     if (not force and _KR_RS_CACHE.get('data')
             and _KR_RS_CACHE['data'].get('algo') == _RS_ALGO_VERSION
-            and (now - _KR_RS_CACHE['ts'] < _KR_RS_TTL)):
+            and (now - _KR_RS_CACHE['ts'] < _KR_RS_TTL)
+            and (_rs_in_session() or _rs_is_fresh(_KR_RS_CACHE['data']))):
         print(f"  RS: 메모리 캐시 사용 ({int(now - _KR_RS_CACHE['ts'])}초 전)")
         return _KR_RS_CACHE['data']
 
@@ -3977,7 +4007,7 @@ def _fetch_kr_rs_impl(force=False):
             print(f"  RS: 캐시가 이전 계산 방식(v{cached.get('algo', 1)}) → 버리고 재계산 "
                   f"(현재 v{_RS_ALGO_VERSION})")
             cached = None
-        if cached and cached.get('baseDate', '') >= _last_expected_krx_date(post_hour=24):
+        if cached and _rs_is_fresh(cached):
             _KR_RS_CACHE['ts'] = now
             _KR_RS_CACHE['data'] = cached
             print(f"  RS: 디스크 캐시 사용 (기준일 {cached['baseDate']}, "
@@ -5308,16 +5338,17 @@ html,body{width:1080px;background:#F3F4F7;color:#0D1117;overflow:hidden;
   box-shadow:0 1px 3px rgba(13,17,23,.08);min-width:0}
 .nm{font-size:28px;font-weight:700}
 .ds{font-size:21px;color:#5B6472;margin-top:4px}
-.vr{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:12px;row-gap:8px;margin-top:4px}
+.vr{display:flex;flex-direction:column;align-items:flex-start;gap:12px;margin-top:4px}
 .v{font-size:58px;font-weight:800;letter-spacing:-0.02em;line-height:1;font-family:'Segoe UI','Pretendard','Malgun Gothic',sans-serif}
 .v small{font-size:30px;margin-left:3px;font-weight:700}
 .pill{font-size:21px;font-weight:700;border-radius:999px;padding:5px 12px;white-space:nowrap}
 .up{color:#D92D3A;background:#FDECEE}.down{color:#2563D9;background:#E8F0FE}.flat{color:#5B6472;background:#EEF0F3}
-svg.sp{display:block;width:100%;height:70px}
-.bar{position:relative;height:10px;border-radius:999px;background:#E9ECF1;margin-top:6px}
-.dot{position:absolute;top:-4px;width:18px;height:18px;border-radius:50%;background:#FF8A3D;box-shadow:0 0 0 3px #fff}
-.rg{display:flex;justify-content:space-between;align-items:center;font-size:20px;color:#5B6472;margin-top:8px}
-.rg b{color:#0D1117}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.cdot{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:10px;vertical-align:3px}
+.meta{font-size:18px;color:#5B6472;white-space:nowrap}
+.meta i{display:inline-block;width:22px;border-top:2px dashed #9AA3B2;vertical-align:middle;margin-right:6px}
+svg.ch{display:block;width:100%;height:auto;margin-top:10px;overflow:visible}
+svg.ch text{font-size:17px;fill:#5B6472;font-family:'Pretendard','Noto Sans KR','Malgun Gothic','Segoe UI',sans-serif}
 .foot{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;font-size:19px;color:#5B6472}
 .foot .l{display:flex;gap:16px;flex-wrap:wrap}
 .foot .r{font-weight:800;letter-spacing:.12em;color:#0D1117;font-family:'Segoe UI',sans-serif}
@@ -5342,7 +5373,7 @@ svg.sp{display:block;width:100%;height:70px}
 </div>
 <div class="grid" id="grid"></div>
 <div class="foot">
-  <div class="l"><span><span class="cu">▲ 빨강</span> 증가 · <span class="cd">▼ 파랑</span> 감소</span><span>출처: 네이버 금융 · 금융투자협회 · 투자 권유 아님</span></div>
+  <div class="l"><span><span class="cu">▲ 빨강</span> 증가 · <span class="cd">▼ 파랑</span> 감소</span></div>
   <div class="r">G·H·O·S·T</div>
 </div>
 </div>
@@ -5350,10 +5381,10 @@ svg.sp{display:block;width:100%;height:70px}
 const D = __DATA__;
 const rows = D.rows, L = rows.length - 1, last = rows[L], prev = rows[L - 1];
 const M = [
-  {k:'deposit',       nm:'투자자예탁금',    ds:'주식을 사려고 증권계좌에 넣어 둔 돈', amt:true},
-  {k:'credit_ratio',  nm:'신용비율',        ds:'예탁금 대비 신용잔고 비중',     amt:false},
-  {k:'credit_kospi',  nm:'코스피 신용잔고', ds:'코스피에서 돈을 빌려 산 주식 규모',   amt:true},
-  {k:'credit_kosdaq', nm:'코스닥 신용잔고', ds:'코스닥에서 돈을 빌려 산 주식 규모',   amt:true},
+  {k:'deposit',       nm:'투자자예탁금',    ds:'주식을 사려고 증권계좌에 넣어 둔 돈', amt:true, c:'#4F46E5', f:'rgba(79,70,229,0.08)'},
+  {k:'credit_ratio',  nm:'신용비율',        ds:'예탁금 대비 신용잔고 비중',     amt:false, c:'#F2780C', f:'rgba(242,120,12,0.08)'},
+  {k:'credit_kospi',  nm:'코스피 신용잔고', ds:'코스피에서 돈을 빌려 산 주식 규모',   amt:true, c:'#0F9D8A', f:'rgba(15,157,138,0.08)'},
+  {k:'credit_kosdaq', nm:'코스닥 신용잔고', ds:'코스닥에서 돈을 빌려 산 주식 규모',   amt:true, c:'#8B5CF6', f:'rgba(139,92,246,0.08)'},
 ];
 const MINUS = '−';
 // 억원 → '1조 2,457억' / '477억'
@@ -5364,51 +5395,74 @@ function eok(a){ a = Math.round(Math.abs(a));
 // 받침 유무로 은/는
 function josa(w){ const c = w.charCodeAt(w.length - 1);
   return (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28) ? '은' : '는'; }
-const W = 422, H = 70;   // 카드 안쪽 폭에 맞춘 스파크라인 크기 (점이 찌그러지지 않게)
+const W = 422, H = 230, PL = 54, PR = 10, PT = 10, PB = 34;   // 카드 안쪽 폭에 맞춘 차트 크기
 
-function spark(vals){
-  const step = Math.max(1, Math.ceil(vals.length / 90));
-  const pick = vals.filter((_, i) => i % step === 0);
-  if (pick[pick.length - 1] !== vals[vals.length - 1]) pick.push(vals[vals.length - 1]);
-  const lo = Math.min(...pick), hi = Math.max(...pick), n = pick.length;
-  const pts = pick.map((v, i) => [ (i * (W - 12) / (n - 1) + 2).toFixed(1),
-                                   (6 + (1 - (v - lo) / ((hi - lo) || 1)) * (H - 12)).toFixed(1) ]);
-  const line = pts.map(p => p.join(',')).join(' ');
-  const area = `M${pts[0][0]},${H} L` + pts.map(p => p.join(',')).join(' L') + ` L${pts[n-1][0]},${H} Z`;
-  const [ex, ey] = pts[n - 1];
-  return `<svg class="sp" viewBox="0 0 ${W} ${H}" aria-hidden="true">
-    <path d="${area}" fill="rgba(13,17,23,0.05)"/>
-    <polyline points="${line}" fill="none" stroke="#3B4350" stroke-width="2.5" stroke-linejoin="round"/>
-    <circle cx="${ex}" cy="${ey}" r="6" fill="#FF8A3D" stroke="#fff" stroke-width="2.5"/></svg>`;
+// 보기 좋은 눈금 (사이트 차트처럼 4~5칸)
+function nice(lo, hi){
+  const raw = (hi - lo) / 4 || Math.abs(hi) * 0.1 || 1;
+  const p = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map(x => x * p).find(x => x >= raw - 1e-9);
+  return {step, lo: Math.floor(lo / step) * step, hi: Math.ceil(hi / step) * step};
 }
 
-const stats = {};
+// 사이트 '흐름' 차트와 같은 형식: 지표 색 선 + 옅은 면 + 기간 평균 점선 + 축 눈금
+function chart(m, pts){
+  const vs = pts.map(p => p.v), n = pts.length;
+  const avg = vs.reduce((a, b) => a + b, 0) / n;
+  const ax = nice(Math.min(...vs), Math.max(...vs));
+  const X = i => PL + i * (W - PL - PR) / (n - 1);
+  const Y = v => PT + (1 - (v - ax.lo) / ((ax.hi - ax.lo) || 1)) * (H - PT - PB);
+  const dec = ax.step % 1 ? 1 : 0, unit = m.amt ? '조' : '%';
+  let g = '';
+  const steps = Math.round((ax.hi - ax.lo) / ax.step);
+  for (let k = 0; k <= steps; k++){
+    const v = ax.lo + k * ax.step, y = Y(v).toFixed(1);
+    g += `<line x1="${PL}" x2="${W - PR}" y1="${y}" y2="${y}" stroke="rgba(13,17,23,0.07)" stroke-width="1"/>`
+       + `<text x="${PL - 8}" y="${y}" text-anchor="end" dominant-baseline="middle">${v.toFixed(dec)}${unit}</text>`;
+  }
+  // x축: 분기 첫 달(01·04·07·10)이 시작하는 지점
+  const ms = [];
+  for (let i = 1; i < n; i++)
+    if (pts[i].d.slice(0, 7) !== pts[i - 1].d.slice(0, 7) && +pts[i].d.slice(5, 7) % 3 === 1) ms.push(i);
+  let xl = '', lastX = -1e9;
+  ms.forEach(i => {
+    const x = Math.max(PL + 22, Math.min(W - PR - 22, X(i)));
+    if (x - lastX < 50) return;
+    lastX = x;
+    xl += `<text x="${x.toFixed(1)}" y="${H - 6}" text-anchor="middle">${pts[i].d.slice(2, 4)}.${pts[i].d.slice(5, 7)}</text>`;
+  });
+  const line = pts.map((p, i) => X(i).toFixed(1) + ',' + Y(p.v).toFixed(1)).join(' ');
+  const base = (H - PB).toFixed(1);
+  const area = `M${X(0).toFixed(1)},${base} L` + line.split(' ').join(' L') + ` L${X(n - 1).toFixed(1)},${base} Z`;
+  const ya = Y(avg).toFixed(1);
+  return `<svg class="ch" viewBox="0 0 ${W} ${H}" aria-hidden="true">${g}
+    <path d="${area}" fill="${m.f}"/>
+    <line x1="${PL}" x2="${W - PR}" y1="${ya}" y2="${ya}" stroke="#9AA3B2" stroke-width="1.6" stroke-dasharray="6 6"/>
+    <polyline points="${line}" fill="none" stroke="${m.c}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${X(n - 1).toFixed(1)}" cy="${Y(vs[n - 1]).toFixed(1)}" r="6.5" fill="${m.c}" stroke="#fff" stroke-width="2.5"/>
+    ${xl}</svg>`;
+}
+
 const cards = M.map(m => {
-  const vals = rows.slice(-250).map(r => r[m.k]).filter(v => v > 0);
+  const pts = rows.slice(-250).filter(r => r[m.k] > 0)
+                  .map(r => ({d: r.date, v: m.amt ? r[m.k] / 10000 : r[m.k]}));
   const cur = last[m.k], pv = prev[m.k], d = cur - pv;
-  const lo = Math.min(...vals), hi = Math.max(...vals);
-  const pos = Math.max(0, Math.min(100, (cur - lo) / ((hi - lo) || 1) * 100));
-  const level = pos < 25 ? '1년 중 낮은 편' : (pos > 75 ? '1년 중 높은 편' : '1년 중 중간');
-  stats[m.k] = pos;
   const cls = Math.abs(d) < 1e-9 ? 'flat' : (d > 0 ? 'up' : 'down');
   const arrow = cls === 'flat' ? '–' : (d > 0 ? '▲' : '▼');
   const sign = d > 0 ? '+' : (d < 0 ? MINUS : '');
-  let val, unit, chg, loT, hiT;
+  let val, unit, chg;
   if (m.amt) {
     val = (cur / 10000).toFixed(2); unit = '조';
     chg = `${arrow} ${sign}${eok(d)} (${sign}${Math.abs(pv ? d / pv * 100 : 0).toFixed(2)}%)`;
-    loT = (lo / 10000).toFixed(1) + '조'; hiT = (hi / 10000).toFixed(1) + '조';
   } else {
     val = cur.toFixed(2); unit = '%';
     chg = `${arrow} ${sign}${Math.abs(d).toFixed(2)}%p`;
-    loT = lo.toFixed(1) + '%'; hiT = hi.toFixed(1) + '%';
   }
   return `<div class="card">
-    <div><div class="nm">${m.nm}</div><div class="ds">${m.ds}</div></div>
+    <div><div class="hd"><div class="nm"><i class="cdot" style="background:${m.c}"></i>${m.nm}</div>
+      <span class="meta"><i></i>1년 평균</span></div><div class="ds">${m.ds}</div></div>
     <div class="vr"><div class="v">${val}<small>${unit}</small></div><div class="pill ${cls}">${chg}</div></div>
-    ${spark(vals)}
-    <div><div class="bar"><div class="dot" style="left:calc(${pos.toFixed(1)}% - 9px)"></div></div>
-    <div class="rg"><span>최저 ${loT}</span><b>${level}</b><span>최고 ${hiT}</span></div></div>
+    ${chart(m, pts)}
   </div>`;
 });
 document.getElementById('grid').innerHTML = cards.join('');
@@ -5658,7 +5712,7 @@ def _supply_sync_pa():
     with open(os.path.join(SUPPLY_DIR, f'supply_{latest}.txt'), encoding='utf-8') as f:
         caption = f.read().strip()
     new_card = state.get('pa_date') != latest
-    meta = {'date': latest, 'caption': caption,
+    meta = {'date': latest, 'caption': '',
             'sent': latest <= state.get('last_sent', ''),
             'uploaded_at': now if new_card else state.get('pa_uploaded_at', ''),
             'checked_at': now,
@@ -5760,7 +5814,7 @@ def _post_supply_run(force=False, dry_run=False):
         try:
             if has_png:
                 with open(png, 'rb') as f:
-                    _tg_request(token, 'sendPhoto', {'chat_id': chat_id, 'caption': caption},
+                    _tg_request(token, 'sendPhoto', {'chat_id': chat_id},
                                 {'photo': (os.path.basename(png), f.read(), 'image/png')})
             else:
                 _tg_request(token, 'sendMessage', {'chat_id': chat_id, 'text': caption})
@@ -6100,7 +6154,12 @@ def push_site_kr_rs(only_if_new=False):
         sent = open(_SITE_RS_MARK, encoding='utf-8').read().strip()
     except Exception:
         sent = ''
-    if only_if_new and sent and sent >= _last_expected_krx_date(post_hour=24):
+    expected = _rs_expected_date()
+    if sent and sent >= expected:
+        if only_if_new:
+            return True
+    if _rs_in_session():
+        print(f"  [사이트] RS: 장중이라 종가 확정(16시) 뒤에 전송 (마지막 전송 기준일 {sent or '없음'})")
         return True
     try:
         if _port_in_use(PORT):
@@ -6115,6 +6174,10 @@ def push_site_kr_rs(only_if_new=False):
         return False
     if not data or data.get('error') or len(data.get('stocks') or []) < 100:
         print("  [사이트] RS 데이터가 비어 있음 → 전송 안 함")
+        return False
+    if not _rs_is_fresh(data):
+        print(f"  [사이트] RS: 기준일 {data.get('baseDate')} (계산 {data.get('asOf')}) — "
+              f"{expected} 종가 기준 값이 아직 아님 → 다음 실행 때 다시 시도")
         return False
     if only_if_new and sent and sent >= str(data.get('baseDate', '')):
         return True
