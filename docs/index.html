@@ -218,7 +218,8 @@ button{font-family:inherit}
 .cpy{position:absolute;right:10px;bottom:10px;z-index:6;width:30px;height:30px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--text2);display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;transition:opacity .15s,background .15s;box-shadow:0 1px 3px rgba(13,17,23,.08)}
 .cpy svg{width:15px;height:15px}
 .cpy:hover{background:#F6F7F9;color:var(--ink)}
-.drv-c:hover .cpy,.drv-pl:hover .cpy,.drv-raw:hover .cpy,.cpy.busy{opacity:1}
+.drv-c:hover .cpy,.drv-pl:hover .cpy,.drv-raw:hover .cpy,.ath-blk:hover .cpy,.cpy.busy{opacity:1}
+.ath-blk{position:relative}
 @media (hover:none){.cpy{opacity:.75}}
 .cpy-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#0D1117;color:#fff;font-size:13px;font-weight:700;padding:10px 16px;border-radius:12px;z-index:9999;box-shadow:0 6px 20px rgba(13,17,23,.25);pointer-events:none}
 .drv-pl{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;position:relative}
@@ -2647,7 +2648,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
       ignoreElements: n => n.classList && n.classList.contains('cpy'),
       onclone: (doc, cl) => { cl.style.width = W + 'px'; cl.style.boxShadow = 'none';
         cl.querySelectorAll('.sc').forEach(sc => { sc.style.overflow = 'visible'; sc.scrollLeft = 0; });
-        cl.querySelectorAll('*').forEach(n => { n.style.fontVariantNumeric = 'normal'; n.style.fontFeatureSettings = 'normal'; }); }});
+        cl.querySelectorAll('*').forEach(n => { n.style.fontVariantNumeric = 'normal'; n.style.fontFeatureSettings = 'normal'; n.style.boxShadow = 'none'; }); }});
     return new Promise(ok => cv.toBlob(ok, 'image/png'));
   }
   async function copyCard(el, btn){
@@ -2668,7 +2669,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     } finally { btn.classList.remove('busy'); }
   }
   function addCopyBtns(root){
-    root.querySelectorAll('.drv-c, .drv-pl, .drv-raw').forEach(el => {
+    root.querySelectorAll('.drv-c, .drv-pl, .drv-raw, .ath-blk').forEach(el => {
       if (el.querySelector(':scope > .cpy')) return;
       const b = document.createElement('button'); b.type = 'button'; b.className = 'cpy'; b.title = '이미지로 복사'; b.setAttribute('aria-label', '이미지로 복사'); b.innerHTML = CPY_SVG;
       b.addEventListener('click', ev => { ev.stopPropagation(); copyCard(el, b); });
@@ -2983,9 +2984,10 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
         const g = new Map(); m.items.forEach(x => { const s = x.sector || '기타', v = g.get(s) || {n: 0, cap: 0}; v.n++; v.cap += x.cap || 0; g.set(s, v); });
         const top = [...g.entries()].sort((a, b) => b[1].n - a[1].n || b[1].cap - a[1].cap).slice(0, 3);
         return `${nm} 신고가 주도 섹터는 ${top.map(([s, v]) => `<b class="dv-i">${esc(s)} (${v.n}종목)</b>`).join(', ')}입니다.`; })();
-      return `${lead ? `<section class="say ath-say" id="ath-${k}">${GHOST}<div><div class="k">주도 ${kind}</div><p>${lead}</p></div></section>` : ''}<section class="rs-tbl ath-sec"${lead ? '' : ` id="ath-${k}"`}><div class="hd"><h3>${nm}<small>${m ? dateKo(m.date) + ' · ' + m.items.length + '종목' : ''}</small></h3></div>
+      return `<div class="ath-blk" id="ath-${k}">${lead ? `<section class="say ath-say">${GHOST}<div><div class="k">주도 ${kind}</div><p>${lead}</p></div></section>` : ''}<section class="rs-tbl ath-sec"><div class="hd"><h3>${nm}<small>${m ? dateKo(m.date) + ' · ' + m.items.length + '종목' : ''}</small></h3></div>
         <div style="overflow-x:auto;margin-top:10px"><table class="rt" style="table-layout:fixed"><thead><tr><th style="width:44px">#</th><th style="width:210px">종목</th><th style="width:130px">섹터</th><th>종가</th><th>등락</th><th>직전 52주 고가</th><th>직전 고가 대비</th><th>시가총액</th></tr></thead>
-        <tbody>${rows}</tbody></table></div>${WM}</section>`; }).join('');
+        <tbody>${rows}</tbody></table></div>${WM}</section></div>`; }).join('');
+    addCopyBtns(list);
   }
   document.getElementById('athSum').addEventListener('click', e => { const c = e.target.closest('.c[data-mk]'); if (c) document.getElementById('ath-' + c.dataset.mk).scrollIntoView({behavior:'smooth', block:'start'}); });
   async function loadAth(){
