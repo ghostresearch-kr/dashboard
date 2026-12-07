@@ -699,7 +699,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
   <footer class="foot">
     <div class="l"><span><span class="cu" style="font-weight:700">▲ 빨강</span> 증가 · <span class="cd" style="font-weight:700">▼ 파랑</span> 감소</span>
       <span id="src"></span></div>
-    <div class="r"><span class="disc">투자 권유 아님 · 투자 판단의 책임은 본인에게 있습니다</span>G·H·O·S·T</div>
+    <div class="r"><span class="disc" hidden>투자 권유 아님 · 투자 판단의 책임은 본인에게 있습니다</span>G·H·O·S·T</div>
   </footer>
 </div>
 
@@ -1278,6 +1278,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'tab-' + name));
     if (name === 'supply') Object.values(charts).forEach(c => c.resize());
     document.querySelector('.wrap').classList.toggle('wide', name === 'coverage');
+    document.querySelector('.foot .disc').hidden = name !== 'coverage';
     if (name === 'coverage') loadCovPrices();
     if (name === 'macro') loadMacro();
     if (name === 'val') loadVal();
