@@ -207,6 +207,12 @@ button{font-family:inherit}
 .wm b{font-size:15px;font-weight:800;color:var(--ink);letter-spacing:-.01em}
 .wm .sl{width:68px;height:68px;border-radius:50%;background:var(--ink);display:flex;align-items:center;justify-content:center}
 .wm .sl svg{width:38px;height:44px}
+.wm-hm{opacity:.3;gap:12px}
+.wm-hm .sl{width:110px;height:110px}
+.wm-hm .sl svg{width:62px;height:72px}
+.wm-hm b{font-size:26px;color:#fff;text-shadow:0 0 6px rgba(13,17,23,.6)}
+.ath-sec{position:relative}
+.ath-sec .wm .sl{width:54px;height:54px}.ath-sec .wm .sl svg{width:30px;height:35px}
 .drv-raw{position:relative}
 .drv-c{position:relative}
 .cpy{position:absolute;right:10px;bottom:10px;z-index:6;width:30px;height:30px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--text2);display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;transition:opacity .15s,background .15s;box-shadow:0 1px 3px rgba(13,17,23,.08)}
@@ -2762,7 +2768,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
         }
       });
     });
-    box.innerHTML = svg + '</svg>';
+    box.innerHTML = svg + '</svg>' + WM.replace('class="wm"', 'class="wm wm-hm"');
     const tot = stocks.reduce((a, x) => a + x.market_cap, 0);
     document.getElementById('hmCount').textContent = `${stocks.length.toLocaleString()}종목 · 합계 시총 ${us ? hmUsCap(tot) : capTxt(tot)}`;
   }
@@ -2979,7 +2985,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
         return `${nm} 신고가 주도 섹터는 ${top.map(([s, v]) => `<b class="dv-i">${esc(s)} (${v.n}종목)</b>`).join(', ')}입니다.`; })();
       return `${lead ? `<section class="say ath-say" id="ath-${k}">${GHOST}<div><div class="k">주도 ${kind}</div><p>${lead}</p></div></section>` : ''}<section class="rs-tbl ath-sec"${lead ? '' : ` id="ath-${k}"`}><div class="hd"><h3>${nm}<small>${m ? dateKo(m.date) + ' · ' + m.items.length + '종목' : ''}</small></h3></div>
         <div style="overflow-x:auto;margin-top:10px"><table class="rt" style="table-layout:fixed"><thead><tr><th style="width:44px">#</th><th style="width:210px">종목</th><th style="width:130px">섹터</th><th>종가</th><th>등락</th><th>직전 52주 고가</th><th>직전 고가 대비</th><th>시가총액</th></tr></thead>
-        <tbody>${rows}</tbody></table></div></section>`; }).join('');
+        <tbody>${rows}</tbody></table></div>${WM}</section>`; }).join('');
   }
   document.getElementById('athSum').addEventListener('click', e => { const c = e.target.closest('.c[data-mk]'); if (c) document.getElementById('ath-' + c.dataset.mk).scrollIntoView({behavior:'smooth', block:'start'}); });
   async function loadAth(){
