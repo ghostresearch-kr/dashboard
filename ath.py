@@ -21,7 +21,7 @@ UA = ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
       '(KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36')
 _CTX = ssl.create_default_context()
 MIN_BARS = 200            # 1년 가까운 이력이 있는 종목만
-ATH_VER = 2               # 계산 방식이 바뀌면 올림 → 기준일이 같아도 다시 계산
+ATH_VER = 3               # 계산 방식이 바뀌면 올림 → 기준일이 같아도 다시 계산
 
 SP500_CSV = 'https://raw.githubusercontent.com/datasets/s-and-p-500-companies/main/data/constituents.csv'
 NDX_WIKI = 'https://en.wikipedia.org/wiki/List_of_NASDAQ-100_companies'
@@ -45,6 +45,7 @@ def _get(url, timeout=15, headers=None):
 
 def _judge(bars, target):
     """bars: [(iso, high, close)] 오름차순. target 날짜 봉이 52주 신고가인지 판정"""
+    bars = [b for b in bars if b[0] <= target]     # 장중에 받은 오늘 봉은 버림
     if len(bars) < MIN_BARS or bars[-1][0] != target:
         return None
     t = datetime.date.fromisoformat(target)
