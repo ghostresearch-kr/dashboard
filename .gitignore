@@ -4,3 +4,4 @@ telegram_config.json
 supply_post/
 .debug_*
 *.tmp
+.ath_cards/

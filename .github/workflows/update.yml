@@ -11,7 +11,7 @@ on:
   workflow_dispatch:          # Actions 탭에서 'Run workflow' 버튼으로 바로 실행
   push:
     branches: [main]
-    paths: ['docs/index.html', 'build_data.py', 'ath.py', 'start-dashboard.py', 'docs/data/kr-market.json', 'docs/data/kr-consensus.json', 'docs/data/kr-rs.json']
+    paths: ['docs/index.html', 'build_data.py', 'ath.py', 'ath_post.py', 'start-dashboard.py', 'docs/data/kr-market.json', 'docs/data/kr-consensus.json', 'docs/data/kr-rs.json']
 
 permissions:
   contents: write
@@ -44,6 +44,16 @@ jobs:
       - name: 데이터 수집
         run: python build_data.py
         timeout-minutes: 22
+
+      - name: 신고가 카드 텔레그램 전송
+        continue-on-error: true
+        env:
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+        run: |
+          if python ath_post.py --check; then
+            pip install -q playwright && python -m playwright install --with-deps chromium && python ath_post.py
+          fi
 
       - name: 수집한 데이터 저장 (다음 실행 때 이어서 쓰도록)
         run: |
