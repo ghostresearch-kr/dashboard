@@ -185,7 +185,7 @@ def card_html(key, nm, m):
 # ---------- 투자자별 매매동향 카드 ----------
 INV = os.path.join(ROOT, 'docs', 'data', 'kr-investor.json')
 INV_WHO = [('foreign', '외국인', '#6D5BD0'), ('institution', '기관', '#F2780C'), ('individual', '개인', '#14A38B')]
-INV_READY_HOUR = 18      # 장 마감 직후 값은 잠정치라 18시 이후 수집분부터 보낸다
+INV_READY = '15:40'      # 장 마감(15:30) 뒤에 모은 값부터 보낸다 (15:50 갱신분 → 보통 16~17시 도착)
 
 
 def inv_pending(inv, state, now=None):
@@ -194,7 +194,8 @@ def inv_pending(inv, state, now=None):
         return None
     d = ks[-1]['date']
     now = now or datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))
-    if d > state.get('inv', '') and (d < now.date().isoformat() or now.hour >= INV_READY_HOUR):
+    asof = str(inv.get('asOf') or '')
+    if d > state.get('inv', '') and (d < now.date().isoformat() or asof >= f'{d} {INV_READY}'):
         return d
     return None
 
