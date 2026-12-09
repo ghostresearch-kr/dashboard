@@ -225,10 +225,11 @@ def _tg(token, method, fields, files):
         raise RuntimeError(f"텔레그램 오류: {resp.get('description')}")
 
 
-def send_group(token, chat, paths):
-    files = {f'p{i}': (os.path.basename(p), open(p, 'rb').read()) for i, p in enumerate(paths)}
-    media = [{'type': 'photo', 'media': f'attach://p{i}'} for i in range(len(paths))]
-    _tg(token, 'sendMediaGroup', {'chat_id': chat, 'media': json.dumps(media)}, files)
+def send_each(token, chat, paths):
+    """시장마다 사진 한 장씩 따로 보낸다 (채널로 하나씩 전달하기 쉽게)"""
+    for p in paths:
+        with open(p, 'rb') as f:
+            _tg(token, 'sendPhoto', {'chat_id': chat}, {'photo': (os.path.basename(p), f.read())})
 
 
 def main():
@@ -253,7 +254,7 @@ def main():
     for g, d in todo.items():
         try:
             cards = [(f'ath_{k}_{d}.png', card_html(k, nm, mk[k])) for k, nm in GROUPS[g]]
-            send_group(token, chat, render(cards, os.path.join(ROOT, '.ath_cards')))
+            send_each(token, chat, render(cards, os.path.join(ROOT, '.ath_cards')))
             state[g] = d
             state[g + '_at'] = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).strftime('%Y-%m-%d %H:%M')
             with open(STATE, 'w', encoding='utf-8') as f:
