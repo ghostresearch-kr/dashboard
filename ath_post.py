@@ -82,6 +82,7 @@ html,body{width:1080px;background:#F3F4F7;color:#0D1117;
 .say{background:#FFF1E7;border-radius:24px;padding:24px 28px;display:flex;align-items:center;gap:20px}
 .say .k{font-size:21px;font-weight:700;color:#B4470E;margin-bottom:6px}
 .say p{font-size:28px;line-height:1.5}.say b{font-weight:700;color:#B4470E}
+.say b.cu{color:#D92D3A}.say b.cd{color:#2563D9}
 .tb{background:#fff;border-radius:24px;padding:10px 24px 14px;box-shadow:0 1px 3px rgba(13,17,23,.08)}
 table{width:100%;border-collapse:collapse;table-layout:fixed}
 th{font-size:20px;font-weight:600;color:#5B6472;text-align:right;padding:16px 6px 12px;border-bottom:1px solid #E6E8EC}
@@ -181,6 +182,147 @@ def card_html(key, nm, m):
             f'<div class="foot"><div class="r">G·H·O·S·T</div></div></div></body></html>')
 
 
+# ---------- 투자자별 매매동향 카드 ----------
+INV = os.path.join(ROOT, 'docs', 'data', 'kr-investor.json')
+INV_WHO = [('foreign', '외국인', '#6D5BD0'), ('institution', '기관', '#F2780C'), ('individual', '개인', '#14A38B')]
+INV_READY_HOUR = 18      # 장 마감 직후 값은 잠정치라 18시 이후 수집분부터 보낸다
+
+
+def inv_pending(inv, state, now=None):
+    ks, kq = inv.get('kospi') or [], inv.get('kosdaq') or []
+    if not ks or not kq or ks[-1]['date'] != kq[-1]['date']:
+        return None
+    d = ks[-1]['date']
+    now = now or datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))
+    if d > state.get('inv', '') and (d < now.date().isoformat() or now.hour >= INV_READY_HOUR):
+        return d
+    return None
+
+
+def _eok(v):
+    a = round(abs(v))
+    if a >= 10000:
+        j, r = divmod(a, 10000)
+        return f'{j}조' + (f' {r:,}억' if r else '')
+    return f'{a:,}억'
+
+
+def _net(v):
+    if v is None:
+        return '–', 'cz'
+    s = '+' if round(v) > 0 else (MINUS if round(v) < 0 else '')
+    return s + _eok(v), ('cu' if round(v) > 0 else ('cd' if round(v) < 0 else 'cz'))
+
+
+def _streak(ser, k):
+    """마지막 날부터 같은 방향(순매수/순매도)이 며칠 이어졌는지"""
+    if not ser or round(ser[-1].get(k) or 0) == 0:
+        return 0
+    sign = 1 if ser[-1][k] > 0 else -1
+    n = 0
+    for r in reversed(ser):
+        v = r.get(k) or 0
+        if round(v) == 0 or (v > 0) != (sign > 0):
+            break
+        n += 1
+    return n * sign
+
+
+def _inv_sentence(nm, last):
+    buy = [(w, last[k]) for k, w, _ in INV_WHO if round(last.get(k) or 0) > 0]
+    sell = [(w, last[k]) for k, w, _ in INV_WHO if round(last.get(k) or 0) < 0]
+    j = lambda xs: '·'.join(f'{w} {_eok(v)}' for w, v in xs)
+    parts = []
+    if buy:
+        parts.append(f'<b class="cu">{j(buy)} 순매수</b>')
+    if sell:
+        parts.append(f'<b class="cd">{j(sell)} 순매도</b>')
+    return f'{nm}는 ' + ', '.join(parts) + '했어요.' if parts else f'{nm}는 큰 순매매가 없었어요.'
+
+
+def _inv_chart(ser):
+    W, H, PL, PR, PT, PB = 920, 300, 78, 8, 12, 36
+    vals = [r.get(k) or 0 for r in ser for k, _, _ in INV_WHO]
+    lo, hi = min(vals + [0]), max(vals + [0])
+    raw = (hi - lo) / 4 or 1
+    import math
+    p = 10 ** math.floor(math.log10(raw))
+    step = next(x * p for x in (1, 2, 2.5, 5, 10) if x * p >= raw - 1e-9)
+    lo, hi = math.floor(lo / step) * step, math.ceil(hi / step) * step
+    Y = lambda v: PT + (1 - (v - lo) / ((hi - lo) or 1)) * (H - PT - PB)
+    n = len(ser)
+    slot = (W - PL - PR) / n
+    bw = min(9, slot / 3.6)
+    g = []
+    v = lo
+    while v <= hi + 1e-9:
+        y = Y(v)
+        lab = (f'{v / 10000:.1f}조' if abs(v) >= 10000 else f'{round(v):,}억').replace('-', MINUS)
+        g.append(f'<line x1="{PL}" x2="{W - PR}" y1="{y:.1f}" y2="{y:.1f}" stroke="{"#9AA3B2" if abs(v) < 1e-9 else "rgba(13,17,23,0.07)"}" stroke-width="1"/>'
+                 f'<text x="{PL - 10}" y="{y:.1f}" text-anchor="end" dominant-baseline="middle">{lab}</text>')
+        v += step
+    y0 = Y(0)
+    for i, r in enumerate(ser):
+        cx = PL + slot * (i + 0.5)
+        for j, (k, _, c) in enumerate(INV_WHO):
+            val = r.get(k) or 0
+            x = cx + (j - 1.5) * bw + 0.5
+            y1, y2 = sorted((Y(val), y0))
+            g.append(f'<rect x="{x:.1f}" y="{y1:.1f}" width="{bw - 1:.1f}" height="{max(y2 - y1, 0.8):.1f}" rx="1.5" fill="{c}"/>')
+        if i % 4 == (n - 1) % 4:
+            g.append(f'<text x="{cx:.1f}" y="{H - 8}" text-anchor="middle">{r["date"][5:7]}.{r["date"][8:10]}</text>')
+    return f'<svg class="ch" viewBox="0 0 {W} {H}" aria-hidden="true">{"".join(g)}</svg>'
+
+
+INV_CSS = """
+.mk{background:#fff;border-radius:24px;padding:26px;box-shadow:0 1px 3px rgba(13,17,23,.08);display:flex;flex-direction:column;gap:18px}
+.mk h2{font-size:32px;font-weight:800}
+.cells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.cell{background:#F3F4F7;border-radius:18px;padding:18px 20px;min-width:0}
+.cell .who{font-size:22px;font-weight:700;color:#5B6472}
+.cell .v{font-size:36px;font-weight:800;letter-spacing:-0.02em;margin-top:8px;white-space:nowrap}
+.cell .acc{font-size:19px;color:#5B6472;margin-top:8px;white-space:nowrap}
+.cell .acc b{font-weight:700}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:8px;vertical-align:1px}
+.leg{display:flex;gap:22px;font-size:20px;color:#5B6472}
+.leg i{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:7px;vertical-align:-1px}
+svg.ch{display:block;width:100%;height:auto}
+svg.ch text{font-size:17px;fill:#5B6472;font-family:'Pretendard','Noto Sans KR',sans-serif}
+"""
+
+
+def inv_card_html(inv):
+    ks, kq = inv['kospi'][-20:], inv['kosdaq'][-20:]
+    d = ks[-1]['date']
+    say = [_inv_sentence('코스피', ks[-1]), _inv_sentence('코스닥', kq[-1])]
+    sts = [(nm, _streak(ser, 'foreign')) for nm, ser in (('코스피', ks), ('코스닥', kq))]
+    for sign, word, cls in ((-1, '순매도', 'cd'), (1, '순매수', 'cu')):
+        hit = [(nm, abs(st)) for nm, st in sts if abs(st) >= 3 and (st > 0) == (sign > 0)]
+        if hit:
+            say.append('외국인은 ' + '·'.join(f'{nm} {n}거래일' for nm, n in hit)
+                       + f' <b class="{cls}">연속 {word}</b> 중이에요.')
+    leg = ''.join(f'<span><i style="background:{c}"></i>{w}</span>' for _, w, c in INV_WHO)
+
+    def block(nm, ser):
+        last = ser[-1]
+        cells = []
+        for k, w, c in INV_WHO:
+            v, vc = _net(last.get(k))
+            acc, ac = _net(sum(r.get(k) or 0 for r in ser))
+            cells.append(f'<div class="cell"><div class="who"><i class="dot" style="background:{c}"></i>{w}</div>'
+                         f'<div class="v {vc}">{v}</div><div class="acc">{len(ser)}일 누적 <b class="{ac}">{acc}</b></div></div>')
+        return (f'<div class="mk"><h2>{nm}</h2><div class="cells">{"".join(cells)}</div>'
+                f'<div class="leg">{leg}</div>{_inv_chart(ser)}</div>')
+
+    return (f'<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><style>{CSS}{INV_CSS}</style></head>'
+            f'<body><div class="wrap" id="wrap"><div class="head"><div class="logo">{GHOST_DARK}</div>'
+            f'<div class="ttl"><h1>투자자별 매매동향</h1><div class="d">{_date_ko(d)} · 순매수</div></div>'
+            f'<div class="brand"><b>Ghost</b>Research</div></div>'
+            f'<div class="say">{GHOST_SAY}<div><div class="k">오늘의 한 줄</div><p>{" ".join(say)}</p></div></div>'
+            f'{block("코스피", ks)}{block("코스닥", kq)}'
+            f'<div class="foot"><div class="r">G·H·O·S·T</div></div></div></body></html>')
+
+
 def render(cards, out_dir):
     """[(파일명, html)] → PNG 경로 목록 (Playwright Chromium, 2배 해상도)"""
     from playwright.sync_api import sync_playwright
@@ -235,36 +377,44 @@ def send_each(token, chat, paths):
 def main():
     data = _read(ATH, {})
     mk = data.get('markets') or {}
+    inv = _read(INV, {})
     if '--preview' in sys.argv:
         out = sys.argv[sys.argv.index('--preview') + 1]
         cards = [(f'ath_{k}.png', card_html(k, nm, mk[k])) for g in GROUPS.values() for k, nm in g if k in mk]
+        if inv.get('kospi') and inv.get('kosdaq'):
+            cards.append(('investor.png', inv_card_html(inv)))
         for p in render(cards, out):
             print(p)
         return 0
     state = _read(STATE, {})
     todo = pending(data, state)
+    di = inv_pending(inv, state)
+    if di:
+        todo['inv'] = di
     token, chat = _config()
     if '--check' in sys.argv:
-        print(f"신고가 카드: 보낼 것 {todo or '없음'} · 텔레그램 설정 {'있음' if token else '없음'}")
+        print(f"카드: 보낼 것 {todo or '없음'} · 텔레그램 설정 {'있음' if token else '없음'}")
         return 0 if (todo and token) else 1
     if not (todo and token):
-        print('보낼 신고가 카드 없음')
+        print('보낼 카드 없음')
         return 0
     ok = True
     for g, d in todo.items():
         try:
-            cards = [(f'ath_{k}_{d}.png', card_html(k, nm, mk[k])) for k, nm in GROUPS[g]]
+            if g == 'inv':
+                cards = [(f'investor_{d}.png', inv_card_html(inv))]
+            else:
+                cards = [(f'ath_{k}_{d}.png', card_html(k, nm, mk[k])) for k, nm in GROUPS[g]]
             send_each(token, chat, render(cards, os.path.join(ROOT, '.ath_cards')))
             state[g] = d
             state[g + '_at'] = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).strftime('%Y-%m-%d %H:%M')
             with open(STATE, 'w', encoding='utf-8') as f:
                 json.dump(state, f, ensure_ascii=False, indent=1)
-            print(f'✓ {g} 신고가 카드 전송 ({d})')
+            print(f'✓ {g} 카드 전송 ({d})')
         except Exception as e:
             ok = False
-            print(f'✗ {g} 신고가 카드 전송 실패: {e}')
+            print(f'✗ {g} 카드 전송 실패: {e}')
     return 0 if ok else 1
-
 
 if __name__ == '__main__':
     sys.exit(main())
