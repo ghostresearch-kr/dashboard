@@ -2,7 +2,7 @@
 
 키워드는 아래 GT 목록에 추가. 최근 5년 주간 데이터를 통째로 받아 덮어쓴다
 (구글 트렌드 값은 기간 안 최고점을 100으로 다시 맞추기 때문에 이어 붙이지 않고 전체를 새로 받는다).
-같은 키워드는 MIN_DAYS 안에 다시 받지 않는다. --force 로 무시.
+같은 키워드는 MIN_HOURS 안에 다시 받지 않는다 (하루 한 번). --force 로 무시.
 """
 import datetime
 import http.cookiejar
@@ -15,9 +15,10 @@ import urllib.request
 
 GT = [
     {'k': 'birk', 'kw': 'Birkenstock', 'geo': ''},
+    {'k': 'buldak', 'kw': 'Buldak', 'geo': ''},
 ]
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'docs', 'data', 'gtrends.json')
-MIN_DAYS = 3
+MIN_HOURS = 20
 UA = ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) '
       'Chrome/131.0.0.0 Safari/537.36')
 
@@ -66,7 +67,7 @@ def main():
     for it in GT:
         s = cur['series'].get(it['k'])
         fresh = s and s.get('kw') == it['kw'] and s.get('geo') == it['geo'] and \
-            (now - datetime.datetime.strptime(s['at'], '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=datetime.timezone.utc)).days < MIN_DAYS
+            (now - datetime.datetime.strptime(s['at'], '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=datetime.timezone.utc)).total_seconds() < MIN_HOURS * 3600
         if force or not fresh:
             todo.append(it)
     if not todo:
