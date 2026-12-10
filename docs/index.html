@@ -245,6 +245,9 @@ button{font-family:inherit}
 .plt .gb.t{border-radius:0 5px 5px 0;margin-right:3px}
 .plt .gb.h.t{border-radius:5px}
 .plt td.yc .gb:not(.h){margin-left:-1px}
+.plt td.kva{white-space:nowrap;font-variant-numeric:tabular-nums}
+.plt td.kvg,.plt th.kvg{white-space:nowrap;font-weight:800;color:var(--accent-ink)}
+.drv-kv .plt{min-width:640px}
 .plt td.pd{white-space:nowrap;font-weight:700;font-size:12px;font-variant-numeric:tabular-nums}
 .plt td.pd.on{color:var(--accent-ink)}
 .plt td.pd.dn{color:var(--text3)}
@@ -2598,6 +2601,55 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
       ['현금흐름', [['영업현금흐름', 'ocf', 'b1'], ['CAPEX', 'capex', 'b1'], ['YoY', 'capexY', 'p', 1], ['FCF', 'fcf', 'b1']]]
     ],
     rawM: {xk:'m', unit:'NT$B', rows:[['월별 매출', [['매출액', 'mRev', 'b1'], ['YoY', 'mRevY', 'p', 1], ['MoM', 'mRevM', 'p', 1]]]]}
+  }, {
+    t:'BIRK', code:'BIRK', drivers:['Global Trend', '매출액 성장률'], name:'Birkenstock', domain:'birkenstock.com', unit:'€M',
+    d: {"q": ["1Q23", "2Q23", "3Q23", "4Q23", "1Q24", "2Q24", "3Q24", "4Q24", "1Q25", "2Q25", "3Q25", "4Q25", "1Q26", "2Q26", "3Q26", "4Q26"], "rev": [248.5, 396, 473, 375, 302.9, 481.2, 565, 455.8, 361.7, 574.3, 635, 526.3, 402, 618.3, 719.5, 610.3], "revY": [null, null, null, null, 21.9, 21.5, 19.5, 21.5, 19.4, 19.3, 12.4, 15.5, 11.1, 7.7, 13.3, 16.0], "revC": [null, null, null, null, 26, 23, 19, 22, 19, 18, 16, 20, 18, 14, 15, 15], "op": [14, 103, 118, 26, 35, 132, 155, 99, 64, 175, 198, 112.2, 78, 155, 203, 136.2], "opY": [null, null, null, null, 150.0, 28.2, 31.4, 280.8, 82.9, 32.6, 27.7, 13.3, 21.9, -11.4, 2.5, 21.4], "opm": [5.6, 26.0, 24.9, 6.9, 11.6, 27.4, 27.4, 21.7, 17.7, 30.5, 31.2, 21.3, 19.4, 25.1, 28.2, 22.3], "b2b": [118, 304, 276, 190, 140, 362, 340, 241, 182, 432, 390, 293.2, 215, 471, 442, 342.1], "b2bY": [null, null, null, null, 18.6, 19.1, 23.2, 26.8, 30.0, 19.3, 14.7, 21.7, 18.1, 9.0, 13.3, 16.7], "dtc": [129, 90, 196, 183, 160.7, 118, 223, 215, 178, 140, 243, 231.7, 186, 146.4, 278, 268.0], "dtcY": [null, null, null, null, 24.6, 31.1, 13.8, 17.5, 10.8, 18.6, 9.0, 7.8, 4.5, 4.6, 14.4, 15.7], "dtcS": [52.2, 22.8, 41.5, 49.1, 53.4, 24.6, 39.6, 47.1, 49.4, 24.5, 38.4, 44.1, 46.4, 23.7, 38.6, 43.9], "am": [160, 213, 244, 188, 181, 254, 283, 225, 211, 312, 312.3, 250.2, 222, 324.4, 347, 282.8], "amY": [null, null, null, null, 13.1, 19.2, 16.0, 19.7, 16.6, 22.8, 10.4, 11.2, 5.2, 4.0, 11.1, 13.0], "em": [60, 144, 181, 144, 87, 189, 229, 182, 103, 213, 258, 211.0, 119, 235, 297, 244.7], "emY": [null, null, null, null, 45.0, 31.2, 26.5, 26.4, 18.4, 12.7, 12.7, 15.9, 15.5, 10.3, 15.1, 16.0], "ap": [27, 36, 47, 42, 32, 37, 52, 48, 47, 48, 63, 63.7, 60, 58, 74, 82.6], "apY": [null, null, null, null, 18.5, 2.8, 10.6, 14.3, 46.9, 29.7, 21.2, 32.7, 27.7, 20.8, 17.5, 29.7], "st": [null, null, null, null, null, 57, 64, 67, 71, 77, 90, 97, 106, 111, 124, 134], "stA": [null, null, null, null, null, null, null, null, 9, 10, 13, 14, 15, 17, 21, 24], "stE": [null, null, null, null, null, null, null, null, 35, 37, 39, 42, 45, 46, 50, 53], "stP": [null, null, null, null, null, null, null, null, 27, 30, 38, 41, 46, 48, 53, 57], "stO": [null, null, null, null, null, 57, 64, 67, null, null, null, null, null, null, null, null], "ocf": [-45, 49, 236.9, 117.7, -45.4, 50, 281.5, 142.6, -11.3, -18, 260, 153.6, -28, 29, 245.8, 179.9], "cap": [18, 32, 28, 24, 18, 17, 14, 16, 15, 19, 20, 22.6, 37, 22, 26, 24.3], "fcf": [-63, 17, 208.9, 93.7, -63.4, 33, 267.5, 126.6, -26.3, -37, 240, 131.0, -65, 7, 219.8, 155.6], "fcfT": [null, null, null, 256.6, 256.2, 272.2, 330.8, 363.7, 400.8, 330.8, 303.3, 307.7, 269.0, 313.0, 292.8, 317.4], "mcapQ": [null, null, null, null, 8268.4, 8206.4, 9542.6, 8311.6, 10225.6, 7958.8, 7673.0, 7094.4, 6406.4, 5696.1, 6707.3, 4721.2], "pfQ": [null, null, null, null, 32.3, 30.1, 28.8, 22.9, 25.5, 24.1, 25.3, 23.1, 23.8, 18.2, 22.9, 14.9], "vq": ["1Q24", "2Q24", "3Q24", "4Q24", "1Q25", "2Q25", "3Q25", "4Q25", "1Q26", "2Q26", "3Q26", "4Q26", "12/9"], "mcapV": [8268.4, 8206.4, 9542.6, 8311.6, 10225.6, 7958.8, 7673.0, 7094.4, 6406.4, 5696.1, 6707.3, 4721.2, 4935.1], "pfV": [32.3, 30.1, 28.8, 22.9, 25.5, 24.1, 25.3, 23.1, 23.8, 18.2, 22.9, 14.9, 15.5], "yr": ["FY22", "FY23", "FY24", "FY25", "FY26", "FY27E"], "aRev": [1242.8, 1492.0, 1804.1, 2097.4, 2350.0, null], "aRevE": [null, null, null, null, null, 2545.0], "aRevY": [null, 20.1, 20.9, 16.3, 12.0, null], "aRevYE": [null, null, null, null, 12.0, 8.3], "aRevYcc": [null, 20, 22, 18, 15, null], "aRevYccE": [null, null, null, null, 15, 5.5], "aOp": [363, 261, 421, 549.5, 573.0, null], "aOpY": [null, -28.1, 61.3, 30.5, 4.3, null], "aOpm": [29.2, 17.5, 23.3, 26.2, 24.4, null], "aEb": [null, 483, 555, 667.0, 728.1, null], "aEbE": [null, null, null, null, null, 790.0], "aEbm": [null, 32.4, 30.8, 31.8, 31.0, null], "aEbmE": [null, null, null, null, 31.0, 31.45], "ct": [24, 28, 33, 38, 42, null], "yAm": [null, 805, 943, 1085.7, 1176.3, null], "yAmY": [null, null, 17.1, 15.1, 8.3, null], "yEm": [null, 529, 688, 785.2, 896.3, null], "yEmY": [null, null, 30.1, 14.1, 14.1, null], "yAp": [null, 152, 169, 221.8, 276.2, null], "yApY": [null, null, 11.2, 31.2, 24.5, null], "g27": [["매출 성장률 (환율 제외)", "+15%", "+5~6%", "미주 보합 · EMEA 10%대 초반 · APAC 20%대 초·중반 (모두 환율 제외)"], ["매출액", "€2,350M", "€2,530~2,560M", "EUR/USD 1.09 가정"], ["조정 매출총이익률", "57.8%", "58.0~58.5%", "환율 효과 약 +90bp 포함"], ["Adj. EBITDA", "€728M", "€790M 이상", "EUR/USD 1.09 가정"], ["Adj. EBITDA 마진", "31.0%", "31.2~31.7%", "환율 효과 약 +90bp 포함"], ["Adj. EPS", "€2.02", "€2.15~2.30", "환율 효과 약 €0.15 포함 · 추가 자사주 매입 제외"], ["세율", "29.8%", "30~32%", ""], ["CAPEX", "€113M", "€110~130M", ""], ["순레버리지 (연말)", "2.2x", "1.8~1.9x", "추가 자사주 매입 제외"], ["자사주 매입", "€661M", "최대 $200M", "시장 상황에 따라"]]},
+    hl: [['매출 YoY', 'revY', 'p'], ['환율 제외 성장률', 'revC', 'p'], ['OPM', 'opm', 'pp'], ['자체 매장', 'st', 'ea'], ['4Q 합산 FCF', 'fcfT', 'eM'], ['시총 / 4Q 합산 FCF', 'pfV', 'x1', 'vq']],
+    charts: [
+      {title:'매출액 성장률', bars:[{k:'rev', nm:'매출액 (€M)', hi:true, f:'eM'}], lines:[{k:'revY', nm:'YoY', c:'#FF8A3D'}, {k:'revC', nm:'환율 제외 YoY', c:'#2563D9'}],
+        now:[['rev', 'eM'], ['revY', 'p'], ['revC', 'p', '환율 제외 ']]},
+      {title:'영업이익 성장률', bars:[{k:'op', nm:'영업이익 (€M)', hi:true, f:'eM'}], lines:[{k:'opY', nm:'YoY', c:'#FF8A3D'}], now:[['op', 'eM'], ['opY', 'p']]},
+      {title:'OPM 추이', full:true, bars:[], pctL:true, lines:[{k:'opm', nm:'OPM', c:'#FF8A3D', ax:'y', fill:true, f:'pp'}], now:[['opm', 'pp', 'OPM ']]},
+      {title:'연간 매출 · FY27 Outlook', xk:'yr', estFrom:'FY27E', bars:[{k:'aRev', nm:'매출액 (€M)', hi:true, f:'eM'}, {k:'aRevE', nm:'FY27 가이던스', est:true, f:'eM'}],
+        lines:[{k:'aRevY', nm:'YoY', c:'#FF8A3D'}, {k:'aRevYcc', nm:'환율 제외 YoY', c:'#2563D9'}, {k:'aRevYE', nm:'가이던스 YoY', c:'#FF8A3D', est:true}, {k:'aRevYccE', nm:'가이던스 환율 제외 YoY', c:'#2563D9', est:true}],
+        nowAt:'FY27E', now:[['aRevE', 'eM', '가이던스 '], ['aRevYE', 'p', 'YoY '], ['aRevYccE', 'p', '환율 제외 ']]},
+      {title:'Adj. EBITDA · FY27 Outlook', xk:'yr', from:'FY23', estFrom:'FY27E', bars:[{k:'aEb', nm:'Adj. EBITDA (€M)', hi:true, f:'eM'}, {k:'aEbE', nm:'FY27 가이던스', est:true, f:'eM'}],
+        lines:[{k:'aEbm', nm:'Adj. EBITDA 마진', c:'#FF8A3D', f:'pp'}, {k:'aEbmE', nm:'가이던스 마진', c:'#FF8A3D', f:'pp', est:true}],
+        nowAt:'FY27E', now:[['aEbE', 'eM', '가이던스 '], ['aEbmE', 'pp', '마진 ']]},
+      {title:'연간 영업이익 · OPM', xk:'yr', to:'FY26', bars:[{k:'aOp', nm:'영업이익 (€M)', hi:true, f:'eM'}], lines:[{k:'aOpm', nm:'OPM', c:'#FF8A3D', f:'pp'}, {k:'aOpY', nm:'YoY', c:'#2563D9'}],
+        now:[['aOp', 'eM'], ['aOpm', 'pp', 'OPM '], ['aOpY', 'p', 'YoY ']]},
+      {title:'부문별 매출액 (채널)', full:true, stack:true, bars:[{k:'b2b', nm:'B2B', c:'#0D1117', f:'eM'}, {k:'dtc', nm:'DTC', c:'#FF8A3D', f:'eM'}],
+        lines:[{k:'b2bY', nm:'B2B YoY', c:'#2563D9'}, {k:'dtcY', nm:'DTC YoY', c:'#D92D3A'}],
+        now:[['b2b', 'eM', 'B2B '], ['b2bY', 'p', 'YoY '], ['dtc', 'eM', 'DTC '], ['dtcY', 'p', 'YoY ']]},
+      {title:'국가별 매출액', full:true, stack:true, bars:[["미주", "am", "#0D1117"], ["EMEA", "em", "#2563D9"], ["APAC", "ap", "#FF8A3D"]].map(([nm, k, c]) => ({k, nm, c, f:'eM'})),
+        lines:[{k:'amY', nm:'미주 YoY', c:'#16A34A'}, {k:'emY', nm:'EMEA YoY', c:'#7C9CF0'}, {k:'apY', nm:'APAC YoY', c:'#D92D3A'}],
+        now:[['am', 'eM', '미주 '], ['amY', 'p', 'YoY '], ['em', 'eM', 'EMEA '], ['emY', 'p', 'YoY '], ['ap', 'eM', 'APAC '], ['apY', 'p', 'YoY ']]},
+      {title:'국가별 매출액 (연간)', xk:'yr', from:'FY23', to:'FY26', stack:true, bars:[{k:'yAm', nm:'미주', c:'#0D1117', f:'eM'}, {k:'yEm', nm:'EMEA', c:'#2563D9', f:'eM'}, {k:'yAp', nm:'APAC', c:'#FF8A3D', f:'eM'}],
+        lines:[{k:'yAmY', nm:'미주 YoY', c:'#16A34A'}, {k:'yEmY', nm:'EMEA YoY', c:'#7C9CF0'}, {k:'yApY', nm:'APAC YoY', c:'#D92D3A'}],
+        now:[['yAmY', 'p', '미주 '], ['yEmY', 'p', 'EMEA '], ['yApY', 'p', 'APAC ']]},
+      {title:'Closed-toe 비중', xk:'yr', to:'FY26', pctL:true, bars:[{k:'ct', nm:'Closed-toe 매출 비중', hi:true, f:'pp'}], lines:[], now:[['ct', 'pp']]},
+      {title:'자체 매장 수', from:'2Q24', stack:true, bars:[{k:'stO', nm:'합계', c:'#9AA3B2', f:'ea'}, {k:'stA', nm:'미주', c:'#0D1117', f:'ea'}, {k:'stE', nm:'EMEA', c:'#2563D9', f:'ea'}, {k:'stP', nm:'APAC', c:'#FF8A3D', f:'ea'}],
+        lines:[], now:[['st', 'ea', '합계 '], ['stA', 'ea', '미주 '], ['stE', 'ea', 'EMEA '], ['stP', 'ea', 'APAC ']]},
+      {title:'4Q 합산 FCF', from:'4Q23', bars:[{k:'fcf', nm:'분기 FCF (€M)', sign:true, f:'eM'}], lines:[{k:'fcfT', nm:'4Q 합산 FCF', c:'#FF8A3D', ax:'y', w:3, f:'eM'}],
+        now:[['fcfT', 'eM', '4Q 합산 '], ['fcf', 'eM', '분기 ']]},
+      {title:'밸류에이션 (시총 / 4Q 합산 FCF)', xk:'vq', bars:[{k:'mcapV', nm:'시가총액 (€M)', hi:true, f:'eM'}], lines:[{k:'pfV', nm:'시총 / 4Q 합산 FCF', c:'#FF8A3D', r2:true, f:'x1'}],
+        now:[['pfV', 'x1'], ['mcapV', 'eB', '시총 ']]}
+    ],
+    tables: [{kind:'kv', k:'g27', title:'FY27 Outlook', cols:['항목', 'FY26 실적', 'FY27 가이던스', '비고'], chip:'2026.12.10 발표'}],
+    raw: [
+      ['손익', [['매출액', 'rev', 'm'], ['YoY', 'revY', 'p', 1], ['환율 제외 YoY', 'revC', 'p', 1], ['영업이익', 'op', 'm'], ['YoY', 'opY', 'p', 1], ['OPM', 'opm', 'pp', 1]]],
+      ['채널별 매출', [['B2B', 'b2b', 'm'], ['YoY', 'b2bY', 'p', 1], ['DTC', 'dtc', 'm'], ['YoY', 'dtcY', 'p', 1], ['DTC 비중', 'dtcS', 'pp', 1]]],
+      ['국가별 매출', [["미주", "am", "#0D1117"], ["EMEA", "em", "#2563D9"], ["APAC", "ap", "#FF8A3D"]].map(([nm, k]) => [[nm, k, 'm'], ['YoY', k + 'Y', 'p', 1]]).flat()],
+      ['자체 매장', [['합계', 'st', 'm'], ['미주', 'stA', 'm', 1], ['EMEA', 'stE', 'm', 1], ['APAC', 'stP', 'm', 1]]],
+      ['현금흐름', [['영업현금흐름', 'ocf', 'm'], ['CAPEX (유형자산)', 'cap', 'm'], ['FCF', 'fcf', 'm'], ['4Q 합산 FCF', 'fcfT', 'm', 1]]],
+      ['밸류에이션 (분기말)', [['시가총액', 'mcapQ', 'm'], ['시총 / 4Q 합산 FCF', 'pfQ', 'x1', 1]]]
+    ],
+    rawM: {xk:'yr', title:'RAW DATA · Annual', unit:'€M', rows:[
+      ['손익', [['매출액', 'aRev', 'm'], ['YoY', 'aRevY', 'p', 1], ['환율 제외 YoY', 'aRevYcc', 'p', 1], ['영업이익', 'aOp', 'm'], ['OPM', 'aOpm', 'pp', 1], ['Adj. EBITDA', 'aEb', 'm'], ['마진', 'aEbm', 'pp', 1]]],
+      ['FY27 가이던스', [['매출액 (중간값)', 'aRevE', 'm'], ['Adj. EBITDA (하단)', 'aEbE', 'm'], ['Adj. EBITDA 마진 (중간값)', 'aEbmE', 'pp', 1]]],
+      ['국가별 매출', [['미주', 'yAm', 'm'], ['EMEA', 'yEm', 'm'], ['APAC', 'yAp', 'm']]],
+      ['제품', [['Closed-toe 비중', 'ct', 'pp']]]
+    ]}
   }];
   let drvSel = null, drvCharts = [];
   const GHOST = document.querySelector('section.say svg').outerHTML;
@@ -2626,7 +2678,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     if (f === 'kM') return '$' + (v / 1000).toFixed(1) + 'M';
     if (f === 'x') return v.toFixed(2) + 'x';
     if (f === 'man') return Math.round(v).toLocaleString('ko-KR') + '만 명';
-    if (f === 'eM') return '€' + Math.round(v).toLocaleString('ko-KR') + 'M';
+    if (f === 'eM') return (v < 0 ? '−€' : '€') + Math.abs(Math.round(v)).toLocaleString('ko-KR') + 'M';
     if (f === 'usdM') return (v < 0 ? '−' : '') + '$' + Math.abs(Math.round(v)).toLocaleString('ko-KR') + 'M';
     if (f === 'co') return Math.round(v) + '개사';
     if (f === 'pt') return sgn(v) + Math.abs(v).toFixed(2) + '%p';
@@ -2638,6 +2690,9 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     if (f === 'ntB1') return 'NT$' + v.toFixed(1) + 'B';
     if (f === 'ntK') return 'NT$' + Math.round(v).toLocaleString('en-US') + 'K';
     if (f === 'kpc') return Math.round(v).toLocaleString('en-US') + 'K';
+    if (f === 'ea') return Math.round(v).toLocaleString('ko-KR') + '개';
+    if (f === 'x1') return v.toFixed(1) + 'x';
+    if (f === 'eB') return '€' + (v / 1000).toFixed(2) + 'B';
     if (f === 'm') return (v < 0 ? '−' : '') + Math.abs(Math.round(v)).toLocaleString('en-US');
     return v.toLocaleString('ko-KR');
   }
@@ -2835,6 +2890,13 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     return `<section class="drv-pl"><div class="hd"><h3>${tb.title}</h3><div class="r">${lg}<span class="chip">${rows.length}건${tb.noTot ? '' : ` · ${(tot / 10000).toFixed(1)}조원`}</span></div></div>
       <div class="sc"><table class="plt">${'<thead>' + head + '</thead>'}<tbody>${body}</tbody></table></div>${WM}</section>`;
   }
+  function kvTable(c, tb){
+    const rows = c.d[tb.k] || [], cols = tb.cols || [];
+    const head = `<tr>${cols.map((h, i) => `<th${i === 2 ? ' class="kvg"' : ''}>${esc(h)}</th>`).join('')}</tr>`;
+    const body = rows.map(r => `<tr>${r.map((v, i) => `<td class="${['w', 'kva', 'kvg', 'n'][i] || ''}">${esc(String(v))}</td>`).join('')}</tr>`).join('');
+    return `<section class="drv-pl drv-kv"><div class="hd"><h3>${tb.title}</h3><div class="r">${tb.chip ? `<span class="chip">${esc(tb.chip)}</span>` : ''}</div></div>
+      <div class="sc"><table class="plt">${'<thead>' + head + '</thead>'}<tbody>${body}</tbody></table></div>${WM}</section>`;
+  }
   function tlTable(c, tb){
     const rows = c.d[tb.k] || [], NOWY = new Date().getFullYear();
     let lastY = null;
@@ -2860,7 +2922,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     list.style.display = 'none'; view.style.display = 'flex';
     const d = c.d, li = lastIdx(d.rev), ini = esc(c.name.charAt(0));
     const kpi = c.hl.map(([nm, k, f, xk]) => { const i = lastIdx(d[k]); const pi = i - 1, X = d[xk || 'q'];
-      return `<div class="k"><span>${nm}</span><b class="${valCls(d[k][i], f)}">${dfmt(d[k][i], f)}</b><small>${X[i] || ''}${pi >= 0 && d[k][pi] != null ? (xk ? ' · 전월 ' : ' · 전분기 ') + dfmt(d[k][pi], f) : ''}</small></div>`; }).join('');
+      return `<div class="k"><span>${nm}</span><b class="${valCls(d[k][i], f)}">${dfmt(d[k][i], f)}</b><small>${X[i] || ''}${pi >= 0 && d[k][pi] != null ? (xk ? (/^m/.test(xk) ? ' · 전월 ' : ' · 직전 ') : ' · 전분기 ') + dfmt(d[k][pi], f) : ''}</small></div>`; }).join('');
     const charts = c.charts.map((sp, n) => sp.kind === 'aspT' ? aspTable(c, sp) : `<section class="drv-c${sp.full ? ' full' : ''}"><div class="hd"><h3>${sp.title}</h3><span class="now">${chartNow(c, sp)}</span></div>
         <div class="lg3">${chartLegend(c, sp)}</div><div class="cv"><canvas id="drvc${n}"></canvas>${WM}</div></section>`).join('');
     const head = d.q.map((q, i) => `<th class="${i === li ? 'last' : ''}">${q}</th>`).join('');
@@ -2871,7 +2933,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
       ${c.drivers ? `<section class="say">${GHOST}<div><div class="k">주가 Driver</div><p>${esc(c.name)}의 주가 Driver는 ${c.drivers.map(x => `<b class="dv-i">${esc(x)}</b>`).join(', ')}입니다.</p></div></section>` : ''}
       <div class="drv-kpi">${kpi}</div>
       <div class="drv-grid">${charts}</div>
-      ${(c.tables || []).map(tb => tb.kind === 'tl' ? tlTable(c, tb) : pipeTable(c, tb)).join('')}
+      ${(c.tables || []).map(tb => tb.kind === 'tl' ? tlTable(c, tb) : tb.kind === 'kv' ? kvTable(c, tb) : pipeTable(c, tb)).join('')}
       <section class="drv-raw"><div class="hd"><h3>RAW DATA</h3><span class="chip">${c.unit}</span></div>
         <div class="sc"><table class="drt"><thead><tr><th>항목</th>${head}</tr></thead><tbody>${body}</tbody></table></div>${WM}</section>
       ${c.rawM ? `<section class="drv-raw"><div class="hd"><h3>${c.rawM.title || 'RAW DATA · Monthly'}</h3><span class="chip">${c.rawM.unit}</span></div>
