@@ -50,7 +50,7 @@ def fetch(item):
     ml = strip(get('https://trends.google.com/trends/api/widgetdata/multiline?hl=en-US&tz=0&req='
                    + urllib.parse.quote(json.dumps(w['request'])) + '&token=' + w['token']))
     td = ml['default']['timelineData']
-    t = [datetime.datetime.utcfromtimestamp(int(x['time'])).strftime('%Y-%m-%d') for x in td]
+    t = [datetime.datetime.fromtimestamp(int(x['time']), datetime.timezone.utc).strftime('%Y-%m-%d') for x in td]
     v = [x['value'][0] if x.get('hasData', [True])[0] else None for x in td]
     return {'kw': item['kw'], 'geo': item['geo'], 't': t, 'v': v, 'partial': bool(td and td[-1].get('isPartial')),
             'at': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}
