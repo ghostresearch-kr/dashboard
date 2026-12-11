@@ -6,7 +6,8 @@
   python ath_post.py --preview DIR   전송 없이 카드 이미지만 DIR에 저장 (모든 시장)
 
 한국(코스피·코스닥)은 종가 확정 후, 미국(S&P 500·나스닥 100)은 정규장 마감 후의
-새 기준일이 ath.json에 생기면 한 번씩 보낸다. 수급 지표 카드처럼 '나에게' 보내고
+새 기준일이 ath.json에 생기면 한 번씩 보낸다. 한국 장 마감 뒤에는 투자자별 매매동향 카드,
+그날의 히트맵(한국 증시) 화면, RS 섹터 강도 화면도 한 번씩 보낸다. 수급 지표 카드처럼 '나에게' 보내고
 확인 후 채널로 전달하는 흐름. 상태: docs/data/ath-post.json {"kr": 날짜, "us": 날짜}
 환경변수: TG_BOT_TOKEN, TG_CHAT_ID (저장소 Secrets)
 """
@@ -324,6 +325,71 @@ def inv_card_html(inv):
             f'<div class="foot"><div class="r">G·H·O·S·T</div></div></div></body></html>')
 
 
+# ---------- 사이트 화면 캡처 (히트맵 · RS 섹터) ----------
+HM = os.path.join(ROOT, 'docs', 'data', 'kr-heatmap.json')
+RS = os.path.join(ROOT, 'docs', 'data', 'kr-rs.json')
+HM_UNTIL = '18:00'       # 이후 수집분은 NXT 시간외 가격이 섞여 종가와 달라질 수 있어 보내지 않는다
+SITE = 'https://ghost.test/'
+
+
+def site_pending(state):
+    out = {}
+    d = (((_read(ATH, {}).get('markets') or {}).get('KOSPI')) or {}).get('date')
+    a = str(_read(HM, {}).get('asOf') or '')
+    if d and a[:10] == d and INV_READY <= a[11:16] < HM_UNTIL and d > state.get('hm', ''):
+        out['hm'] = d
+    b = str(_read(RS, {}).get('baseDate') or '')
+    if b and b > state.get('rs', ''):
+        out['rs'] = b
+    return out
+
+
+def site_shots(kinds, out_dir):
+    """docs/ 를 그대로 띄워(브라우저 안에서만 쓰는 가짜 주소) 해당 탭을 캡처한다."""
+    from playwright.sync_api import sync_playwright
+    docs = os.path.join(ROOT, 'docs')
+    os.makedirs(out_dir, exist_ok=True)
+
+    def route(r):
+        path = r.request.url[len(SITE):].split('?')[0].split('#')[0] or 'index.html'
+        fp = os.path.normpath(os.path.join(docs, path))
+        if not fp.startswith(docs) or not os.path.isfile(fp):
+            return r.fulfill(status=404, body='')
+        ct = ('text/html' if fp.endswith('.html') else 'application/json' if fp.endswith('.json')
+              else 'image/png' if fp.endswith('.png') else 'image/svg+xml' if fp.endswith('.svg')
+              else 'application/octet-stream')
+        with open(fp, 'rb') as f:
+            r.fulfill(status=200, content_type=ct, body=f.read())
+
+    paths = []
+    with sync_playwright() as p:
+        b = p.chromium.launch(executable_path=os.environ.get('CHROME_PATH') or None)
+        pg = b.new_page(viewport={'width': 1280, 'height': 900}, device_scale_factor=2)
+        pg.route(SITE + '**', route)
+        pg.goto(SITE + 'index.html', wait_until='networkidle', timeout=90000)
+        for kind, d in kinds:
+            tab, last = ('hm', '#tab-hm .hm-card') if kind == 'hm' else ('rs', '#tab-rs .rs-div')
+            pg.click(f'button[data-tab="{tab}"]')
+            if kind == 'hm':
+                pg.wait_for_function("document.querySelector('#hmBox') && !document.querySelector('#hmBox .empty')", timeout=60000)
+            else:
+                pg.wait_for_function("document.querySelector('#rsDiv') && document.querySelector('#rsDiv').children.length > 0", timeout=60000)
+            pg.evaluate('document.fonts.ready')
+            pg.wait_for_timeout(800)
+            pg.evaluate('window.scrollTo(0, 0)')
+            box = pg.locator(last).bounding_box()
+            sy = pg.evaluate('window.scrollY')
+            h = box['y'] + sy + box['height'] + 24
+            path = os.path.join(out_dir, f'{kind}_{d}.png')
+            pg.set_viewport_size({'width': 1280, 'height': int(h) + 10})
+            pg.wait_for_timeout(400)
+            pg.screenshot(path=path, clip={'x': 0, 'y': 0, 'width': 1280, 'height': h})
+            pg.set_viewport_size({'width': 1280, 'height': 900})
+            paths.append(path)
+        b.close()
+    return paths
+
+
 def render(cards, out_dir):
     """[(파일명, html)] → PNG 경로 목록 (Playwright Chromium, 2배 해상도)"""
     from playwright.sync_api import sync_playwright
@@ -386,12 +452,15 @@ def main():
             cards.append(('investor.png', inv_card_html(inv)))
         for p in render(cards, out):
             print(p)
+        for p in site_shots([('hm', 'preview'), ('rs', 'preview')], out):
+            print(p)
         return 0
     state = _read(STATE, {})
     todo = pending(data, state)
     di = inv_pending(inv, state)
     if di:
         todo['inv'] = di
+    todo.update(site_pending(state))
     token, chat = _config()
     if '--check' in sys.argv:
         print(f"카드: 보낼 것 {todo or '없음'} · 텔레그램 설정 {'있음' if token else '없음'}")
@@ -402,11 +471,14 @@ def main():
     ok = True
     for g, d in todo.items():
         try:
-            if g == 'inv':
-                cards = [(f'investor_{d}.png', inv_card_html(inv))]
+            if g in ('hm', 'rs'):
+                send_each(token, chat, site_shots([(g, d)], os.path.join(ROOT, '.ath_cards')))
             else:
-                cards = [(f'ath_{k}_{d}.png', card_html(k, nm, mk[k])) for k, nm in GROUPS[g]]
-            send_each(token, chat, render(cards, os.path.join(ROOT, '.ath_cards')))
+                if g == 'inv':
+                    cards = [(f'investor_{d}.png', inv_card_html(inv))]
+                else:
+                    cards = [(f'ath_{k}_{d}.png', card_html(k, nm, mk[k])) for k, nm in GROUPS[g]]
+                send_each(token, chat, render(cards, os.path.join(ROOT, '.ath_cards')))
             state[g] = d
             state[g + '_at'] = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).strftime('%Y-%m-%d %H:%M')
             with open(STATE, 'w', encoding='utf-8') as f:
