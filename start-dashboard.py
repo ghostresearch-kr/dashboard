@@ -3435,7 +3435,7 @@ def _fetch_kr_heatmap_impl(force=False):
 
 # ===== 종합 RS (상대강도) — IBD 가중 + 기간별 백분위 =====
 # 전종목의 기간 수익률을 시장 전체 백분위(1~99)로 환산 → "내 종목이 몇 등인가".
-#   · RS(종합)  : IBD 방식 가중 — 최근 3개월 40%, 그 이전 3개 분기 각 20%
+#   · RS(종합)  : 기간별 백분위(3M·6M·9M·12M)를 IBD 가중(40/20/20/20)으로 평균 → 다시 백분위
 #   · RS(1M/3M/6M/12M) : 각 기간 수익률의 단순 백분위
 #   · 섹터 RS   : 시총가중 합성수익률을 섹터끼리 1~99로 펼친 값 (종목 RS와 다른 척도)
 #
@@ -3466,7 +3466,11 @@ _KR_RS_FETCH_LOCK = threading.Lock()
 #   3: 조선/해운과 기계를 분리
 #   4: 시장 기준선을 '지수 수익률'이 아니라 '시장 종목 RS 중앙값'으로 (섹터와 같은 통계량)
 #   5: 네이버 리뉴얼 대응 — 종목·업종을 신규 API로 수집 (업종 20개→79개 복구)
-_RS_ALGO_VERSION = 5
+#   6: 종합 RS = 기간별 백분위(3M·6M·9M·12M)의 IBD 가중 평균을 다시 백분위로.
+#      수익률(%)을 그대로 가중합하면 12개월 +500% 같은 값 하나가 합계를 지배해서
+#      최근 3~6개월 급락한 종목도 98~99로 남았다. 기간마다 순위로 바꾼 뒤 합치면 기간별 영향이 가중치대로 유지된다.
+#      종가 시계열의 하루짜리 튐(다음 날 원래 가격으로 복귀) 제거.
+_RS_ALGO_VERSION = 6
 
 # 앵커 = 며칠 전 거래일 종가와 비교할 것인가 (거래일 기준)
 _RS_WINDOWS = {'m1': 21, 'm3': 63, 'm6': 126, 'm9': 189, 'm12': 252}
@@ -3888,6 +3892,22 @@ def _rs_collect_series(universe, oldest_needed, today_iso, force=False):
 # ---------- 메타 ----------
 
 
+def _rs_despike(series):
+    """하루만 튀었다가 다음 거래일에 원래 수준으로 돌아온 종가(데이터 오류)를 뺀다."""
+    if not series or len(series) < 3:
+        return series
+    ks = sorted(series)
+    drop = set()
+    for i in range(1, len(ks) - 1):
+        a, b, c = series[ks[i - 1]], series[ks[i]], series[ks[i + 1]]
+        if a <= 0 or b <= 0:
+            continue
+        jump, back = b / a, c / a
+        if (jump > 1.4 or jump < 1 / 1.4) and 0.85 <= back <= 1.18:
+            drop.add(ks[i])
+    return {k: v for k, v in series.items() if k not in drop} if drop else series
+
+
 def _rs_spark(series, dates, points=30):
     """12개월 종가를 주간 간격 30점으로 줄이고 0~100으로 정규화.
        스파크라인은 절대가격이 아니라 '모양'만 보여주면 되므로 정수로 충분하다."""
@@ -4059,6 +4079,7 @@ def _fetch_kr_rs_impl(force=False):
         cur = {c: v for c, v in (snaps.get(base_iso) or {}).items()}
     else:
         series = _rs_collect_series(universe, oldest_needed, base_iso, force=force)
+        series = {c: _rs_despike(s) for c, s in series.items()}
         date_index = {c: sorted(s.keys()) for c, s in series.items()}
 
         def close_at(code, iso):
@@ -4082,9 +4103,9 @@ def _fetch_kr_rs_impl(force=False):
     if not cur:
         raise RuntimeError('종목 종가를 한 건도 확보하지 못했습니다')
 
-    # 4) 기간 수익률 + IBD 가중 raw
+    # 4) 기간 수익률
     rets = {key: {} for key in anchors}
-    raw_map, hist_map = {}, {}
+    elig, hist_map = [], {}
     skipped = 0
     for code, price in cur.items():
         m = meta.get(code) or {}
@@ -4095,38 +4116,44 @@ def _fetch_kr_rs_impl(force=False):
             past = close_at(code, iso)
             if past and past > 0:
                 rets[key][code] = (price / past - 1.0) * 100.0
-        parts = [(rets[k].get(code), w) for k, w in _RS_IBD_WEIGHTS]
-        parts = [(r, w) for r, w in parts if r is not None]
-        if not parts or rets.get('m3', {}).get(code) is None:
+        if rets.get('m3', {}).get(code) is None:
             continue
-        wsum = sum(w for _, w in parts)
-        raw_map[code] = sum(r * w for r, w in parts) / wsum
-        hist_map[code] = len(parts)
+        elig.append(code)
+        hist_map[code] = sum(1 for k, _ in _RS_IBD_WEIGHTS if rets[k].get(code) is not None)
 
-    if len(raw_map) < 30:
-        raise RuntimeError(f'수익률을 계산할 수 있는 종목이 {len(raw_map)}개뿐입니다 — '
+    if len(elig) < 30:
+        raise RuntimeError(f'수익률을 계산할 수 있는 종목이 {len(elig)}개뿐입니다 — '
                            f'종가 시계열 수집이 실패했을 가능성이 큽니다')
 
-    # 5) 백분위
-    base_codes = [c for c in raw_map
-                  if (meta.get(c, {}).get('cap') is None
-                      or meta[c]['cap'] >= _RS_MIN_CAP_BASE)]
-    base_raw = {c: raw_map[c] for c in base_codes} or raw_map
-    rs_all = _rs_percentile_map(base_raw)
-    sorted_base = sorted(base_raw.values())
-    for c, v in raw_map.items():
-        if c not in rs_all:
-            rs_all[c] = _rs_percentile_of(v, sorted_base) or 1
-
-    period_rs = {}
+    # 5) 기간별 백분위 → IBD 가중 평균(raw) → 다시 백분위
+    base_set = set(c for c in elig
+                   if (meta.get(c, {}).get('cap') is None
+                       or meta[c]['cap'] >= _RS_MIN_CAP_BASE)) or set(elig)
+    period_rs, sorted_period = {}, {}
     for key in anchors:
-        sub = {c: v for c, v in rets[key].items() if c in base_raw}
+        sub = {c: v for c, v in rets[key].items() if c in base_set}
         pm = _rs_percentile_map(sub)
         sorted_sub = sorted(sub.values())
         for c, v in rets[key].items():
             if c not in pm:
                 pm[c] = _rs_percentile_of(v, sorted_sub)
         period_rs[key] = pm
+        sorted_period[key] = sorted_sub
+
+    raw_map = {}
+    for code in elig:
+        parts = [(period_rs[k].get(code), w) for k, w in _RS_IBD_WEIGHTS if k in period_rs]
+        parts = [(r, w) for r, w in parts if r is not None]
+        if not parts:
+            continue
+        raw_map[code] = sum(r * w for r, w in parts) / sum(w for _, w in parts)
+
+    base_raw = {c: raw_map[c] for c in raw_map if c in base_set} or raw_map
+    rs_all = _rs_percentile_map(base_raw)
+    sorted_base = sorted(base_raw.values())
+    for c, v in raw_map.items():
+        if c not in rs_all:
+            rs_all[c] = _rs_percentile_of(v, sorted_base) or 1
 
     # 6) 종목 레코드
     stocks = []
@@ -4233,7 +4260,9 @@ def _fetch_kr_rs_impl(force=False):
                 past = hist.get(_closest_date(iso, hdates))
                 if past and past > 0:
                     prs[key] = (c_now / past - 1.0) * 100.0
-            wparts = [(prs[k], w) for k, w in _RS_IBD_WEIGHTS if k in prs]
+            wparts = [(_rs_percentile_of(prs[k], sorted_period.get(k) or []), w)
+                      for k, w in _RS_IBD_WEIGHTS if k in prs]
+            wparts = [(r, w) for r, w in wparts if r is not None]
             if not wparts:
                 continue
             wsum = sum(w for _, w in wparts)
@@ -4257,7 +4286,7 @@ def _fetch_kr_rs_impl(force=False):
         'asOf': datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
         'baseDate': base_iso,
         'algo': _RS_ALGO_VERSION,
-        'method': 'IBD 가중 (3M 40% + 6M/9M/12M 각 20%) · 백분위 1~99',
+        'method': '기간별 백분위의 IBD 가중 평균 (3M 40% + 6M/9M/12M 각 20%) · 백분위 1~99',
         'universe': len(base_raw),
         'minCapBase': _RS_MIN_CAP_BASE,
         'rsBreaks': [round(sorted_base[int(round(i / 98 * (len(sorted_base) - 1)))], 4)
