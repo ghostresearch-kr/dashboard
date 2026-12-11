@@ -344,8 +344,14 @@ def site_pending(state):
     return out
 
 
-def site_shots(kinds, out_dir):
-    """docs/ 를 그대로 띄워(브라우저 안에서만 쓰는 가짜 주소) 해당 탭을 캡처한다."""
+SITE_PARTS = {   # 탭, 캡처할 요소(위→아래), 카드 제목
+    'hm': ('hm', ['#tab-hm .lgd', '#tab-hm .hm-card'], '한국 증시 히트맵'),
+    'rs': ('rs', ['#rsSum', '#tab-rs .rs-div'], '상대강도 (RS) · 섹터 강도'),
+}
+
+
+def _site_raw(kinds, out_dir):
+    """docs/ 를 그대로 띄워(브라우저 안에서만 쓰는 가짜 주소) 해당 탭의 본문만 캡처 → {kind: (png, 부제)}"""
     from playwright.sync_api import sync_playwright
     docs = os.path.join(ROOT, 'docs')
     os.makedirs(out_dir, exist_ok=True)
@@ -361,14 +367,14 @@ def site_shots(kinds, out_dir):
         with open(fp, 'rb') as f:
             r.fulfill(status=200, content_type=ct, body=f.read())
 
-    paths = []
+    out = {}
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path=os.environ.get('CHROME_PATH') or None)
-        pg = b.new_page(viewport={'width': 1280, 'height': 900}, device_scale_factor=2)
+        pg = b.new_page(viewport={'width': 1240, 'height': 900}, device_scale_factor=2)
         pg.route(SITE + '**', route)
         pg.goto(SITE + 'index.html', wait_until='networkidle', timeout=90000)
         for kind, d in kinds:
-            tab, last = ('hm', '#tab-hm .hm-card') if kind == 'hm' else ('rs', '#tab-rs .rs-div')
+            tab, sels, _ = SITE_PARTS[kind]
             pg.click(f'button[data-tab="{tab}"]')
             if kind == 'hm':
                 pg.wait_for_function("document.querySelector('#hmBox') && !document.querySelector('#hmBox .empty')", timeout=60000)
@@ -376,18 +382,45 @@ def site_shots(kinds, out_dir):
                 pg.wait_for_function("document.querySelector('#rsDiv') && document.querySelector('#rsDiv').children.length > 0", timeout=60000)
             pg.evaluate('document.fonts.ready')
             pg.wait_for_timeout(800)
-            pg.evaluate('window.scrollTo(0, 0)')
-            box = pg.locator(last).bounding_box()
+            if kind == 'hm':
+                sub = ' · '.join(pg.evaluate("[...document.querySelectorAll('#hmMarket, #hmMinCap, #hmTopN')]"
+                                             ".map(e => e.options[e.selectedIndex].text)"))
+            else:
+                sub = ' · '.join(pg.evaluate("[...document.querySelectorAll('#rsMarket, #rsMinCap')]"
+                                             ".map(e => e.options[e.selectedIndex].text)"))
+            boxes = [pg.locator(x).bounding_box() for x in sels]
             sy = pg.evaluate('window.scrollY')
-            h = box['y'] + sy + box['height'] + 24
-            path = os.path.join(out_dir, f'{kind}_{d}.png')
-            pg.set_viewport_size({'width': 1280, 'height': int(h) + 10})
+            x0 = min(bx['x'] for bx in boxes); x1 = max(bx['x'] + bx['width'] for bx in boxes)
+            y0 = min(bx['y'] for bx in boxes) + sy; y1 = max(bx['y'] + bx['height'] for bx in boxes) + sy
+            pg.set_viewport_size({'width': 1240, 'height': int(y1) + 20})
+            pg.evaluate('window.scrollTo(0, 0)')
             pg.wait_for_timeout(400)
-            pg.screenshot(path=path, clip={'x': 0, 'y': 0, 'width': 1280, 'height': h})
-            pg.set_viewport_size({'width': 1280, 'height': 900})
-            paths.append(path)
+            path = os.path.join(out_dir, f'{kind}_{d}_raw.png')
+            pg.screenshot(path=path, clip={'x': x0, 'y': y0, 'width': x1 - x0, 'height': y1 - y0})
+            pg.set_viewport_size({'width': 1240, 'height': 900})
+            out[kind] = (path, sub)
         b.close()
-    return paths
+    return out
+
+
+def site_card_html(kind, d, png, sub):
+    import base64
+    with open(png, 'rb') as f:
+        src = 'data:image/png;base64,' + base64.b64encode(f.read()).decode()
+    date = _date_ko(d) if len(d) == 10 and d[4] == '-' else d
+    return (f'<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><style>{CSS}'
+            '.shot{width:100%;display:block}</style></head>'
+            f'<body><div class="wrap" id="wrap"><div class="head"><div class="logo">{GHOST_DARK}</div>'
+            f'<div class="ttl"><h1>{html.escape(SITE_PARTS[kind][2])}</h1>'
+            f'<div class="d">{date}{" · " + html.escape(sub) if sub else ""}</div></div>'
+            f'<div class="brand"><b>Ghost</b>Research</div></div><img class="shot" src="{src}">'
+            f'<div class="foot"><div class="r">G·H·O·S·T</div></div></div></body></html>')
+
+
+def site_shots(kinds, out_dir):
+    raw = _site_raw(kinds, out_dir)
+    cards = [(f'{k}_{d}.png', site_card_html(k, d, *raw[k])) for k, d in kinds if k in raw]
+    return render(cards, out_dir)
 
 
 def render(cards, out_dir):
@@ -396,7 +429,7 @@ def render(cards, out_dir):
     os.makedirs(out_dir, exist_ok=True)
     paths = []
     with sync_playwright() as p:
-        b = p.chromium.launch()
+        b = p.chromium.launch(executable_path=os.environ.get('CHROME_PATH') or None)
         pg = b.new_page(viewport={'width': 1080, 'height': 1000}, device_scale_factor=2)
         for name, doc in cards:
             pg.set_content(doc, wait_until='networkidle', timeout=60000)
@@ -472,7 +505,8 @@ def main():
     ok = True
     for g in test:                       # 시험 전송: 상태 파일에 기록하지 않는다
         try:
-            send_each(token, chat, site_shots([(g, 'test')], os.path.join(ROOT, '.ath_cards')))
+            td = (str(_read(HM, {}).get('asOf') or '')[:10] if g == 'hm' else str(_read(RS, {}).get('baseDate') or '')) or 'test'
+            send_each(token, chat, site_shots([(g, td)], os.path.join(ROOT, '.ath_cards')))
             print(f'✓ {g} 시험 전송')
         except Exception as e:
             ok = False
