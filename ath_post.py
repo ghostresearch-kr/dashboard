@@ -462,13 +462,21 @@ def main():
         todo['inv'] = di
     todo.update(site_pending(state))
     token, chat = _config()
+    test = [x.strip() for x in os.environ.get('TEST_CARDS', '').split(',') if x.strip() in ('hm', 'rs')]
     if '--check' in sys.argv:
-        print(f"카드: 보낼 것 {todo or '없음'} · 텔레그램 설정 {'있음' if token else '없음'}")
-        return 0 if (todo and token) else 1
-    if not (todo and token):
+        print(f"카드: 보낼 것 {todo or '없음'}{' · 시험 ' + ','.join(test) if test else ''} · 텔레그램 설정 {'있음' if token else '없음'}")
+        return 0 if ((todo or test) and token) else 1
+    if not ((todo or test) and token):
         print('보낼 카드 없음')
         return 0
     ok = True
+    for g in test:                       # 시험 전송: 상태 파일에 기록하지 않는다
+        try:
+            send_each(token, chat, site_shots([(g, 'test')], os.path.join(ROOT, '.ath_cards')))
+            print(f'✓ {g} 시험 전송')
+        except Exception as e:
+            ok = False
+            print(f'✗ {g} 시험 전송 실패: {e}')
     for g, d in todo.items():
         try:
             if g in ('hm', 'rs'):

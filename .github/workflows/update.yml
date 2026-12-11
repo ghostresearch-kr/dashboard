@@ -9,6 +9,11 @@ on:
     - cron: '50 6 * * 1-5'    # 평일 15:50 KST  한국장 마감
     - cron: '10 13 * * 1-5'   # 평일 22:10 KST  저녁 (외국인 보유·매매동향 확정치)
   workflow_dispatch:          # Actions 탭에서 'Run workflow' 버튼으로 바로 실행
+    inputs:
+      test_cards:
+        description: '텔레그램 시험 전송 (hm, rs — 쉼표로 구분, 상태 기록 안 함)'
+        required: false
+        default: ''
   push:
     branches: [main]
     paths: ['docs/index.html', 'build_data.py', 'ath.py', 'ath_post.py', 'gtrends.py', 'start-dashboard.py', 'docs/data/kr-market.json', 'docs/data/kr-consensus.json', 'docs/data/kr-rs.json']
@@ -55,6 +60,7 @@ jobs:
         env:
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+          TEST_CARDS: ${{ github.event.inputs.test_cards }}
         run: |
           if python ath_post.py --check; then
             pip install -q playwright && python -m playwright install --with-deps chromium && python ath_post.py
