@@ -196,6 +196,7 @@ button{font-family:inherit}
 .drv-c h3{font-size:16px;font-weight:800}
 .drv-c .now{font-size:13px;font-weight:700;color:var(--text2);white-space:nowrap}
 .drv-c .now b{color:var(--ink);font-weight:800}
+@media(max-width:600px){.drv-c .now{white-space:normal}}
 .drv-c .lg3{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;font-weight:700;color:var(--text2)}
 .drv-c .lg3 i{display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 .drv-c .lg3 i.ln{height:3px;border-radius:2px;vertical-align:2px}
@@ -2725,6 +2726,37 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
       ['부채', [['유동부채', 'cl', 'm'], ['선수금', 'adv', 'm'], ['선수금 / 유동부채', 'advS', 'pp', 1]]],
       ['자산', [['재고자산', 'invB', 'm']]]
     ]}
+  }, {
+    t:'260970.KQ', code:'260970', drivers:['소스 수출', '매출액 성장률', '삼양식품 주가'], name:'에스앤디', domain:'', unit:'억원',
+    px:{title:'삼양식품 · 에스앤디 주가 (3년 전 = 100)', series:[{t:'003230.KS', nm:'삼양식품', c:'#FF8A3D'}, {t:'260970.KQ', nm:'에스앤디', c:'#0D1117'}]},
+    d: {"q": ["1Q22", "2Q22", "3Q22", "4Q22", "1Q23", "2Q23", "3Q23", "4Q23", "1Q24", "2Q24", "3Q24", "4Q24", "1Q25", "2Q25", "3Q25", "4Q25", "1Q26", "2Q26", "3Q26"], "rev": [173.6514, 195.4865, 171.6465, 192.3899, 182.1206, 218.1493, 233.1307, 249.3585, 238.211, 288.1967, 288.5892, 346.397, 357, 381, 390, 381, 454, 499, 440], "revY": [null, null, null, null, 4.9, 11.6, 35.8, 29.6, 30.8, 32.1, 23.8, 38.9, 49.9, 32.2, 35.1, 10.0, 27.2, 31.0, 12.8], "revQ": [null, 12.6, -12.2, 12.1, -5.3, 19.8, 6.9, 7.0, -4.5, 21.0, 0.1, 20.0, 3.1, 6.7, 2.4, -2.3, 19.2, 9.9, -11.8], "gp": [45.8945, 48.3809, 39.7968, 39.6209, 35.7775, 46.7848, 58.0188, 58.2194, 57.2352, 69.2654, 70.073, 84.4494, 76, 85, 84, 80, 105, 108, 87], "gpm": [26.4, 24.7, 23.2, 20.6, 19.6, 21.4, 24.9, 23.3, 24.0, 24.0, 24.3, 24.4, 21.3, 22.3, 21.5, 21.0, 23.1, 21.6, 19.8], "op": [30.5009, 31.6173, 24.5684, 22.7719, 20.4051, 24.5539, 42.1966, 41.6346, 35.1359, 51.6113, 50.2631, 64.1478, 53, 60, 61, 56, 81, 83, 62], "opY": [null, null, null, null, -33.1, -22.3, 71.8, 82.8, 72.2, 110.2, 19.1, 54.1, 50.8, 16.3, 21.4, -12.7, 52.8, 38.3, 1.6], "opm": [17.6, 16.2, 14.3, 11.8, 11.2, 11.3, 18.1, 16.7, 14.7, 17.9, 17.4, 18.5, 14.8, 15.7, 15.6, 14.7, 17.8, 16.6, 14.1], "sauce": [137.83, 161.17, 137.69, 164.78, 148, 184.97, 188.7, 207.69, 211.16, 248, 255.08, 308.62, 326, 355, 364, 350, 444, 487, 434], "sauceY": [null, null, null, null, 7.4, 14.8, 37.0, 26.0, 42.7, 34.1, 35.2, 48.6, 54.4, 43.1, 42.7, 13.4, 36.2, 37.2, 19.2], "sauceSh": [79.4, 82.4, 80.2, 85.6, 81.3, 84.8, 80.9, 83.3, 88.6, 86.1, 88.4, 89.1, 91.3, 93.2, 93.3, 91.9, 97.8, 97.6, 98.6], "health": [33.21, 31.68, 30.26, 24.55, 30.27, 28.81, 37.73, 37.09, 23.89, 35.71, 31.15, 33.09, 26, 21, 18, 24, null, null, null], "sub": [1.91, 1.91, 2.68, 1.64, 2.47, 3.2, 5.94, 3.42, 2.76, 3.65, 1.42, 2.79, 3, 6, 8, 7, 10, 11, 6], "etc": [0.7, 0.73, 1.02, 1.42, 1.38, 1.17, 0.76, 1.16, 0.41, 0.82, 0.95, 1.88, 1, 0, 0, 1, 0, 1, 0], "ocf": [-4.106, 28.8209, 27.3579, 30.7751, -12.1951, 27.0212, -10.2274, 115.147, -12.356, 4.9544, 82.0621, 74.9949, 22, 31, 12, 163, 136, 93, -37], "capex": [17.1347, 15.2265, 16.4514, 11.7513, 1.6701, 4.5269, 2.0993, 1.8319, 2.6669, 1.0752, 3.9348, 23.4507, 26, 70, 39, 21, 4, 6, 5], "fcf": [-21.24, 13.59, 10.91, 19.02, -13.87, 22.49, -12.33, 113.32, -15.02, 3.88, 78.13, 51.54, -4, -39, -27, 142, 132, 87, -42], "ocf4": [null, null, null, 82.8, 74.8, 73.0, 35.4, 119.7, 119.6, 97.5, 189.8, 149.7, 184.0, 210.1, 140.0, 228, 342, 404, 355], "fcf4": [null, null, null, 22.3, 29.6, 38.5, 15.3, 109.6, 108.5, 89.8, 180.3, 118.5, 129.5, 86.7, -18.5, 72, 208, 334, 319], "exQ": [null, null, null, null, 1.61, 2.21, 2.67, 4.09, 2.34, 4.87, 5.31, 6.79, 8.14, 13.24, 7.26, 6.72, 8.7, 13.76, 10.56], "exQY": [null, null, null, null, null, null, null, null, 45.3, 120.4, 98.9, 66.0, 247.9, 171.9, 36.7, -1.0, 6.9, 3.9, 45.5], "mx": ["23.01", "23.02", "23.03", "23.04", "23.05", "23.06", "23.07", "23.08", "23.09", "23.10", "23.11", "23.12", "24.01", "24.02", "24.03", "24.04", "24.05", "24.06", "24.07", "24.08", "24.09", "24.10", "24.11", "24.12", "25.01", "25.02", "25.03", "25.04", "25.05", "25.06", "25.07", "25.08", "25.09", "25.10", "25.11", "25.12", "26.01", "26.02", "26.03", "26.04", "26.05", "26.06", "26.07", "26.08", "26.09", "26.10"], "exMJ": [50, 16, 7, 26, 103, 328, 4, 283, 113, 9, 13, 0, 96, 52, 29, 238, 35, 0, 27, 90, 4, 19, 40, 45, 20, 0, 1590, 2105, 3267, 1909, 1126, 275, 703, 703, 55, 760, 1169, 1151, 2159, 3467, 2115, 1061, 1045, 2570, 2497, 891], "exWJ": [458, 485, 598, 520, 691, 546, 305, 869, 1095, 1141, 1674, 1255, 790, 882, 487, 1507, 1441, 1645, 1629, 1077, 2481, 2252, 1878, 2551, 1924, 2137, 2470, 2051, 2036, 1875, 1779, 1279, 2100, 2052, 1607, 1539, 1258, 1538, 1420, 2191, 1933, 2988, 1396, 1476, 1576, 2450], "exT": [508, 501, 605, 546, 794, 874, 309, 1152, 1208, 1150, 1687, 1255, 886, 934, 516, 1745, 1476, 1645, 1656, 1167, 2485, 2271, 1918, 2596, 1944, 2137, 4060, 4156, 5303, 3784, 2905, 1554, 2803, 2755, 1662, 2299, 2427, 2689, 3579, 5658, 4048, 4049, 2441, 4046, 4073, 3341], "exY": [null, null, null, null, null, null, null, null, null, null, null, null, 74.4, 86.4, -14.7, 219.6, 85.9, 88.2, 435.9, 1.3, 105.7, 97.5, 13.7, 106.9, 119.4, 128.8, 686.8, 138.2, 259.3, 130.0, 75.4, 33.2, 12.8, 21.3, -13.3, -11.4, 24.8, 25.8, -11.8, 36.1, -23.7, 7.0, -16.0, 160.4, 45.3, 21.3], "ex3Y": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, 44.7, 93.4, 92.1, 119.8, 141.6, 91.3, 98.9, 68.7, 65.0, 65.8, 68.7, 117.1, 248.5, 224.0, 261.8, 172.2, 151.0, 84.5, 36.8, 20.1, 8.2, -1.0, -1.1, 11.1, 6.8, 15.2, -1.7, 3.9, -12.1, 27.8, 45.4, 61.1], "mjSh": [9.8, 3.2, 1.2, 4.8, 13.0, 37.5, 1.3, 24.6, 9.4, 0.8, 0.8, 0.0, 10.8, 5.6, 5.6, 13.6, 2.4, 0.0, 1.6, 7.7, 0.2, 0.8, 2.1, 1.7, 1.0, 0.0, 39.2, 50.6, 61.6, 50.4, 38.8, 17.7, 25.1, 25.5, 3.3, 33.1, 48.2, 42.8, 60.3, 61.3, 52.2, 26.2, 42.8, 63.5, 61.3, 26.7], "yr": ["2023", "2024", "2025"], "aRev": [652, 946, 1317], "aSh": [73.9, 81.5, 87.3]},
+    hl: [['소스 수출 3M YoY', 'ex3Y', 'p', 'mx'], ['매출 YoY', 'revY', 'p'], ['소스 매출 YoY', 'sauceY', 'p'], ['OPM', 'opm', 'pp'], ['4Q 합산 FCF', 'fcf4', 'w'], ['A사 매출 비중', 'aSh', 'pp', 'yr']],
+    charts: [
+      {title:'소스 월별 수출 (원주 · 밀양)', xk:'mx', full:true, stack:true, bars:[{k:'exWJ', nm:'원주', c:'#0D1117', div:1000, f:'M1'}, {k:'exMJ', nm:'밀양', c:'#FF8A3D', div:1000, f:'M1'}],
+        lines:[{k:'ex3Y', nm:'3개월 합계 YoY', c:'#2563D9', w:3}],
+        now:[['exT', 'kM', '합계 '], ['exY', 'p', 'YoY '], ['ex3Y', 'p', '3M YoY '], ['mjSh', 'pp', '밀양 비중 ']]},
+      {title:'분기 소스 수출 vs 소스 매출', from:'1Q23', full:true, bars:[{k:'sauce', nm:'소스 매출 (억원)', hi:true, f:'w'}], lines:[{k:'sauceY', nm:'소스 매출 YoY', c:'#FF8A3D'}, {k:'exQY', nm:'소스 수출 YoY ($)', c:'#2563D9'}],
+        now:[['sauce', 'w', '소스 매출 '], ['sauceY', 'p', 'YoY '], ['exQ', 'M1', '수출 '], ['exQY', 'p', 'YoY ']]},
+      {title:'매출액 성장률', bars:[{k:'rev', nm:'매출액 (억원)', hi:true, f:'w'}], lines:[{k:'revY', nm:'YoY', c:'#FF8A3D'}, {k:'revQ', nm:'QoQ', c:'#5B6472', dash:true}],
+        now:[['rev', 'w'], ['revY', 'p', 'YoY '], ['revQ', 'p', 'QoQ ']]},
+      {title:'영업이익 추이', bars:[{k:'op', nm:'영업이익 (억원)', hi:true, f:'w'}], lines:[{k:'opY', nm:'YoY', c:'#FF8A3D'}], now:[['op', 'w'], ['opY', 'p', 'YoY ']]},
+      {title:'이익률 추이', bars:[], pctL:true, lines:[{k:'gpm', nm:'GPM', c:'#9AA3B2', ax:'y', f:'pp'}, {k:'opm', nm:'OPM', c:'#FF8A3D', ax:'y', fill:true, f:'pp'}],
+        now:[['gpm', 'pp', 'GPM '], ['opm', 'pp', 'OPM ']]},
+      {title:'소스 매출액 추이', bars:[{k:'sauce', nm:'소스 매출 (억원)', hi:true, f:'w'}], lines:[{k:'sauceY', nm:'YoY', c:'#FF8A3D'}, {k:'sauceSh', nm:'매출 비중', c:'#5B6472', dash:true, f:'pp'}],
+        now:[['sauce', 'w'], ['sauceY', 'p', 'YoY '], ['sauceSh', 'pp', '비중 ']]},
+      {title:'영업현금흐름 · FCF', full:true, bars:[{k:'ocf', nm:'영업현금흐름 (억원)', light:true, f:'w'}, {k:'fcf', nm:'FCF (억원)', sign:true, f:'w'}],
+        lines:[{k:'fcf4', nm:'4Q 합산 FCF', c:'#FF8A3D', ax:'y', w:3, f:'w'}, {k:'ocf4', nm:'4Q 합산 영업현금흐름', c:'#A9B1BE', ax:'y', f:'w'}],
+        now:[['ocf', 'w', 'OCF '], ['fcf', 'w', 'FCF '], ['fcf4', 'w', '4Q 합산 FCF ']]}
+    ],
+    raw: [
+      ['손익', [['매출액', 'rev', 'm'], ['YoY', 'revY', 'p', 1], ['매출총이익', 'gp', 'm'], ['GPM', 'gpm', 'pp', 1], ['영업이익', 'op', 'm'], ['YoY', 'opY', 'p', 1], ['OPM', 'opm', 'pp', 1]]],
+      ['제품별 매출', [['소스', 'sauce', 'm'], ['YoY', 'sauceY', 'p', 1], ['비중', 'sauceSh', 'pp', 1], ['건강식품소재', 'health', 'm'], ['하청제품', 'sub', 'm'], ['기타', 'etc', 'm']]],
+      ['현금흐름', [['영업현금흐름', 'ocf', 'm'], ['CAPEX', 'capex', 'm'], ['FCF', 'fcf', 'm'], ['4Q 합산 FCF', 'fcf4', 'm', 1]]],
+      ['소스 수출 (분기, $M)', [['수출 합계', 'exQ', 'b1'], ['YoY', 'exQY', 'p', 1]]]
+    ],
+    rawM: {xk:'mx', title:'RAW DATA · 소스 월별 수출 (원주 · 밀양)', unit:'천달러', rows:[
+      ['수출', [['합계', 'exT', 'n0'], ['YoY', 'exY', 'p', 1], ['3개월 합계 YoY', 'ex3Y', 'p', 1], ['원주', 'exWJ', 'n0'], ['밀양', 'exMJ', 'n0'], ['밀양 비중', 'mjSh', 'pp', 1]]]
+    ]}
   }];
   let drvSel = null, drvCharts = [];
   const GHOST = document.querySelector('section.say svg').outerHTML;
@@ -2997,6 +3029,23 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
       + rr.map(([nm, k, f, sub]) => `<tr><td class="${sub ? 'sub' : ''}">${nm}</td>${d[k].map((v, i) => `<td class="${dcls(v, f)}${i === li ? ' last' : ''}">${dfmt(v, f)}</td>`).join('')}</tr>`).join('')).join('');
     return `<table class="drt"><thead><tr><th>항목</th>${head}</tr></thead><tbody>${body}</tbody></table>`;
   }
+  const PXD = {};
+  function pxCharts(c){
+    if (!c.px) return [];
+    const S = c.px.series.map(x => PXD[x.t]);
+    if (S.some(x => !x || !x.length)) return [];
+    const wk = ser => { const m = new Map(); ser.forEach(p => { const dt = new Date(p.date + 'T00:00:00Z'); const mon = new Date(dt); mon.setUTCDate(dt.getUTCDate() - ((dt.getUTCDay() + 6) % 7)); m.set(mon.toISOString().slice(0, 10), p); }); return m; };
+    const W = S.map(wk), keys = [...W[0].keys()].filter(k => W.every(w => w.has(k))).sort(), d = c.d;
+    d.pxX = keys.map(k => W[0].get(k).date.slice(2).replace(/-/g, '.'));
+    const now = [];
+    c.px.series.forEach((x, j) => {
+      const p = keys.map(k => W[j].get(k).close), b = p[0];
+      d['pxP' + j] = p; d['pxI' + j] = p.map(v => Math.round(v / b * 1000) / 10);
+      d['pxY' + j] = p.map((v, i) => i < 52 ? null : Math.round((v / p[i - 52] - 1) * 1000) / 10);
+      now.push(['pxP' + j, 'won', x.nm + ' '], ['pxY' + j, 'p', '1Y ']);
+    });
+    return [{title:c.px.title, full:true, xk:'pxX', bars:[], lines:c.px.series.map((x, j) => ({k:'pxI' + j, nm:x.nm, c:x.c, ax:'y', w:j ? 2 : 3, f:'b1', pr:0})), nowSame:true, now}];
+  }
   let GTD = null, gtP = null;
   function gtCharts(c){
     if (!c.gt || !GTD || !GTD.series) return [];
@@ -3021,7 +3070,11 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     if (!c){ list.style.display = ''; view.style.display = 'none'; renderDrvList(); return; }
     list.style.display = 'none'; view.style.display = 'flex';
     const d = c.d, li = lastIdx(d.rev), ini = esc(c.name.charAt(0));
-    const CH = gtCharts(c).concat(c.charts);
+    if (c && c.px && c.px.series.some(x => !PXD[x.t])) Promise.all(c.px.series.filter(x => !PXD[x.t]).map(x =>
+      fetch((window.STATIC ? 'data/history/' : 'https://ghostresearch-kr.github.io/dashboard/data/history/') + x.t + '.json?v=' + Math.floor(Date.now() / 300000), {cache:'no-store'})
+        .then(r => r.ok ? r.json() : null).then(j => { PXD[x.t] = (j && j.series) || []; }).catch(() => { PXD[x.t] = []; })))
+      .then(() => { if (drvSel === t) renderDrv(t); });
+    const CH = pxCharts(c).concat(gtCharts(c), c.charts);
     const kpi = c.hl.map(([nm, k, f, xk]) => { const i = lastIdx(d[k]); const pi = i - 1, X = d[xk || 'q'];
       return `<div class="k"><span>${nm}</span><b class="${valCls(d[k][i], f)}">${dfmt(d[k][i], f)}</b><small>${X[i] || ''}${pi >= 0 && d[k][pi] != null ? (xk ? (/^m/.test(xk) ? ' · 전월 ' : ' · 직전 ') : ' · 전분기 ') + dfmt(d[k][pi], f) : ''}</small></div>`; }).join('');
     const charts = CH.map((sp, n) => sp.kind === 'aspT' ? aspTable(c, sp) : `<section class="drv-c${sp.full ? ' full' : ''}"><div class="hd"><h3>${sp.title}</h3><span class="now">${chartNow(c, sp)}</span></div>
