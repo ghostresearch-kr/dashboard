@@ -3477,7 +3477,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
       const sel = document.getElementById('gtCat');
       if (sel.options.length === 1) GT.cats.forEach(c => sel.add(new Option(c, c)));
     }
-    document.getElementById('gtAsof').textContent = GT ? `${GT.asOf.replace(/-/g, '.')} 주간` : '–';
+    if (GT){ const e = new Date(GT.asOf + 'T00:00:00Z'); e.setUTCDate(e.getUTCDate() + 6); document.getElementById('gtAsof').textContent = `${GT.asOf.replace(/-/g, '.')} ~ ${e.toISOString().slice(5, 10).replace('-', '.')} 주간`; } else document.getElementById('gtAsof').textContent = '–';
     renderGt();
   }
   document.getElementById('gtCat').addEventListener('change', renderGt);
