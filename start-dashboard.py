@@ -2093,6 +2093,73 @@ _KRX_OPENER = None
 _KRX_OPENER_LOCK = threading.Lock()
 
 
+_KRX_LOGIN_FILE = os.path.join(_SCRIPT_DIR, 'krx_login.txt')
+_KRX_LOGIN_STATE = {'ok': False, 'ts': 0.0, 'msg': ''}
+
+
+def _krx_credentials():
+    """KRX 회원 ID·비밀번호: 환경변수 KRX_ID/KRX_PW → 없으면 krx_login.txt (1줄 ID, 2줄 비밀번호)"""
+    kid, kpw = os.environ.get('KRX_ID', '').strip(), os.environ.get('KRX_PW', '')
+    if kid and kpw:
+        return kid, kpw
+    try:
+        with open(_KRX_LOGIN_FILE, encoding='utf-8-sig') as f:
+            lines = [ln.strip() for ln in f.read().splitlines() if ln.strip()]
+        if len(lines) >= 2:
+            return lines[0], lines[1]
+    except OSError:
+        pass
+    return None, None
+
+
+def _krx_login(opener):
+    """data.krx.co.kr 회원 로그인 (2025년 말부터 통계 조회에 로그인 필요).
+       흐름: 로그인 페이지 → login.jsp → MDCCOMS001D1.cmd POST (CD011 중복 로그인이면 skipDup=Y)
+       ID·비밀번호는 화면/로그에 출력하지 않는다."""
+    kid, kpw = _krx_credentials()
+    if not kid:
+        _KRX_LOGIN_STATE.update(ok=False, msg='계정 정보 없음 (krx_login.txt)')
+        return False
+    page = 'https://data.krx.co.kr/contents/MDC/COMS/client/MDCCOMS001.cmd'
+    try:
+        with opener.open(page, timeout=15) as r:
+            r.read(2048)
+        req = urllib.request.Request(
+            'https://data.krx.co.kr/contents/MDC/COMS/client/view/login.jsp?site=mdc',
+            headers={'Referer': page})
+        with opener.open(req, timeout=15) as r:
+            r.read(2048)
+        form = {'mbrNm': '', 'telNo': '', 'di': '', 'certType': '', 'mbrId': kid, 'pw': kpw}
+        code, msg = '', ''
+        for attempt in (1, 2):
+            req = urllib.request.Request(
+                'https://data.krx.co.kr/contents/MDC/COMS/client/MDCCOMS001D1.cmd',
+                data=urllib.parse.urlencode(form).encode('utf-8'), method='POST',
+                headers={'Referer': page, 'X-Requested-With': 'XMLHttpRequest',
+                         'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                         'Accept': 'application/json, text/javascript, */*; q=0.01'})
+            with opener.open(req, timeout=15) as r:
+                j = json.loads(r.read().decode('utf-8', errors='ignore') or '{}')
+            code, msg = j.get('_error_code', ''), j.get('_error_message', '')
+            if code == 'CD011' and attempt == 1:      # 다른 곳에 로그인돼 있음 → 끊고 로그인
+                form['skipDup'] = 'Y'
+                continue
+            break
+    except Exception as e:
+        _KRX_LOGIN_STATE.update(ok=False, ts=time.time(), msg=str(e))
+        print(f"  KRX 로그인 요청 실패: {e}")
+        return False
+    ok = code == 'CD001'
+    _KRX_LOGIN_STATE.update(ok=ok, ts=time.time(), msg=msg)
+    if ok:
+        print("  KRX 로그인 성공")
+    elif code == 'CD010':
+        print("  KRX 로그인 실패: 비밀번호 변경 필요 (krx.co.kr에서 변경 후 krx_login.txt 수정)")
+    else:
+        print(f"  KRX 로그인 실패: {code} {msg}")
+    return ok
+
+
 def _get_krx_opener(refresh=False):
     """
     data.krx.co.kr용 쿠키 유지 opener.
@@ -2133,6 +2200,13 @@ def _get_krx_opener(refresh=False):
             print(f"  KRX 세션 확보 (쿠키 {len(jar)}개)")
         except Exception as e:
             print(f"  KRX 메뉴 방문 실패 (계속): {e}")
+        if _krx_login(opener):
+            try:      # 로그인 뒤 통계 메뉴를 다시 열어 메뉴 세션을 로그인 상태로
+                with opener.open('https://data.krx.co.kr/contents/MDC/MDI/mdiLoader/'
+                                 'index.cmd?menuId=MDC0201020503', timeout=10) as r:
+                    r.read(4096)
+            except Exception:
+                pass
         _KRX_OPENER = opener
         return opener
 
@@ -2172,7 +2246,7 @@ def _fetch_krx_foreign_ratio(mkt_id, market_label, start_dd, end_dd):
     cookie_file = os.path.join(
         os.path.dirname(os.path.abspath(__file__)), '.krx_cookies.txt'
     )
-    if os.path.exists(cookie_file):
+    if os.path.exists(cookie_file) and not _KRX_LOGIN_STATE['ok']:
         try:
             # 오래된 쿠키는 오히려 세션을 깨뜨려 LOGOUT을 유발 → 7일 경과 시 무시
             age_days = (time.time() - os.path.getmtime(cookie_file)) / 86400
@@ -2566,8 +2640,14 @@ def _indexergo_latest_point(html):
     return None
 
 
+_INDEXERGO_BLOCK = {'ts': 0.0}
+_INDEXERGO_BLOCK_TTL = 24 * 3600
+
+
 def _indexergo_get(url, refresh=False):
-    """indexerGo 페이지 GET (실패 시 빈 문자열)"""
+    """indexerGo 페이지 GET (실패 시 빈 문자열). 403(Cloudflare 차단)을 받으면 24시간 쉰다."""
+    if time.time() - _INDEXERGO_BLOCK['ts'] < _INDEXERGO_BLOCK_TTL:
+        return ''
     try:
         op = _get_indexergo_opener(refresh=refresh)
         headers = dict(_INDEXERGO_HEADERS)
@@ -2591,6 +2671,13 @@ def _indexergo_get(url, refresh=False):
             import gzip
             raw = gzip.decompress(raw)
         return raw.decode('utf-8', errors='ignore')
+    except urllib.error.HTTPError as e:
+        if e.code == 403:
+            _INDEXERGO_BLOCK['ts'] = time.time()
+            print("  indexerGo: 403 차단 → 24시간 동안 indexerGo 요청 중지")
+        else:
+            print(f"  indexerGo fetch 실패 ({url.split('?')[-1][:60]}): {e}")
+        return ''
     except Exception as e:
         print(f"  indexerGo fetch 실패 ({url.split('?')[-1][:60]}): {e}")
         return ''
@@ -2839,7 +2926,9 @@ def _krx_foreign_fetch(start_dd, end_dd, force=False):
         _KRX_FOREIGN_STATE['fail_ts'] = 0
     else:
         _KRX_FOREIGN_STATE['fail_ts'] = time.time()
-        print("  KRX: 응답 없음 (비로그인 차단으로 추정) → 6시간 동안 KRX 생략")
+        why = ('로그인 실패: ' + _KRX_LOGIN_STATE['msg']) if _krx_credentials()[0] and not _KRX_LOGIN_STATE['ok'] \
+            else ('로그인 계정 없음 → krx_login.txt 필요' if not _krx_credentials()[0] else '로그인 상태에서도 응답 없음')
+        print(f"  KRX: 응답 없음 ({why}) → 6시간 동안 KRX 생략")
     return kospi, kosdaq
 
 
@@ -6217,6 +6306,46 @@ def push_site_kr_rs(only_if_new=False):
     return ok
 
 
+def _foreign_score(d):
+    rated = [r for mk in ('kospi', 'kosdaq') for r in ((d or {}).get(mk) or []) if r.get('ratio') is not None]
+    return (min((max((r['date'] for r in ((d or {}).get(mk) or []) if r.get('ratio') is not None), default='')
+                 for mk in ('kospi', 'kosdaq'))),
+            max((r['date'] for r in rated), default=''), len(rated))
+
+
+def push_site_kr_foreign():
+    """외국인 보유 비중: GitHub 서버는 KRX 로그인 계정이 없어서 PC가 받은 값을 올린다.
+       공개 사이트 값보다 최신일 때만 docs/data/kr-foreign.json + 서버 누적 캐시(.cache_kr_foreign.json) 전송."""
+    import base64
+    token = _site_token()
+    if not token:
+        return False
+    best = None
+    for path in (_KR_FOREIGN_CACHE_FILE, _KR_FOREIGN_CACHE_FALLBACK):
+        try:
+            with open(path, encoding='utf-8') as f:
+                d = json.load(f)
+            if best is None or _foreign_score(d) > _foreign_score(best):
+                best = d
+        except Exception:
+            pass
+    if not best:
+        print("  [사이트] 외국인 보유 비중 캐시 없음 → 전송 안 함")
+        return False
+    try:
+        cur = _gh_api('GET', f'https://api.github.com/repos/{SITE_REPO}/contents/docs/data/kr-foreign.json?ref=main', token)
+        remote = json.loads(base64.b64decode(cur.get('content', '')).decode('utf-8'))
+    except Exception:
+        remote = None
+    mine, theirs = _foreign_score(best), _foreign_score(remote)
+    if remote and mine[:2] <= theirs[:2]:
+        print(f"  [사이트] 외국인 보유 비중 사이트가 최신 (사이트 {theirs[1]}, PC {mine[1]})")
+        return True
+    label = f"외국인 보유 비중 (최신 {mine[1]})"
+    ok = _site_put_json('.cache_kr_foreign.json', best, f"외국인 보유 비중 누적 캐시 {mine[1]} (PC)", label + ' 캐시')
+    return _site_put_json('docs/data/kr-foreign.json', best, f"외국인 보유 비중 {mine[1]} (PC)", label) and ok
+
+
 def push_site_kr_market(data=None):
     """수급 지표를 공개 사이트 저장소의 docs/data/kr-market.json 으로 올린다.
        data 를 주면 그걸 그대로 쓰고(텔레그램 전송 때 받은 자료 재사용), 없으면 새로 받는다.
@@ -6258,7 +6387,7 @@ if __name__ == '__main__':
     elif '--collect' in sys.argv:
         ok = collect_once(force='--force' in sys.argv)
         if _site_token():
-            for fn in (push_site_kr_market, push_site_kr_consensus, push_site_kr_rs):
+            for fn in (push_site_kr_market, push_site_kr_foreign, push_site_kr_consensus, push_site_kr_rs):
                 try:
                     fn()
                 except Exception as e:
@@ -6306,11 +6435,27 @@ if __name__ == '__main__':
         except Exception:
             pass
         sys.exit(0)
+    elif '--test-krx' in sys.argv:
+        # krx_login.txt 확인용: 로그인 → 최근 2주 외국인 보유 비중 조회
+        os.chdir(os.path.dirname(os.path.abspath(__file__)))
+        end = datetime.date.today()
+        rows = {}
+        for mkt, lb in (('STK', 'KOSPI'), ('KSQ', 'KOSDAQ')):
+            rows[lb] = _fetch_krx_foreign_ratio(mkt, lb, (end - datetime.timedelta(days=14)).strftime('%Y%m%d'),
+                                                end.strftime('%Y%m%d'))
+            last = rows[lb][-1] if rows[lb] else None
+            print(f"  {lb}: {len(rows[lb])}일" + (f" · 최신 {last['date']} {last['ratio']}%" if last else ''))
+        print("\n  ✓ KRX 로그인 수집 정상" if all(rows.values()) else "\n  ✗ KRX 수집 실패 — 위 메시지 확인")
+        try:
+            input('\n  Enter를 누르면 창이 닫힙니다...')
+        except Exception:
+            pass
+        sys.exit(0)
     elif '--push-site' in sys.argv:
         os.chdir(os.path.dirname(os.path.abspath(__file__)))
         yahoo = None
         ok = push_site_kr_market()
-        for fn in (push_site_kr_consensus, push_site_kr_rs):
+        for fn in (push_site_kr_foreign, push_site_kr_consensus, push_site_kr_rs):
             try:
                 fn()
             except Exception as e:

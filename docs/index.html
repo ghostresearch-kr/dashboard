@@ -3423,7 +3423,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     const recent = gtMed(v.slice(n - 4)), base = gtMed(v.slice(n - 16, n - 4));
     const cur = [...v].reverse().find(x => x != null);
     const ok = recent != null && base != null && Math.max(recent, base) >= 5;
-    const thin = v.filter(x => x === 0).length > 8;
+    const thin = v.filter(x => x === 0).length > 8 || Math.max(recent ?? 0, base ?? 0) < 20;
     return {cur, recent, base, thin, m: ok ? (recent - base) / Math.max(base, 10) * 100 : null};
   }
   const gtCls = m => m == null ? 'gt-fl' : m >= 3 ? 'gt-up' : m <= -3 ? 'gt-dn' : 'gt-fl';

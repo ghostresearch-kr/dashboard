@@ -214,6 +214,16 @@ def main():
     for name, fn, lim in jobs:
         res = step(name, fn, lim)
         ok = has_data(res)
+        if ok and name == 'kr-foreign':
+            # PC(KRX 로그인)가 올린 값이 더 최신이면 덮어쓰지 않는다
+            try:
+                old = json.load(open(os.path.join(DATA, 'kr-foreign.json'), encoding='utf-8'))
+                if dash._foreign_score(old)[:2] > dash._foreign_score(res)[:2]:
+                    print(f'  kr-foreign: 저장소 값이 더 최신 {dash._foreign_score(old)[:2]} → 유지')
+                    status[name] = True
+                    continue
+            except Exception:
+                pass
         if ok:
             write_json(os.path.join(DATA, name + '.json'), res)
         status[name] = ok

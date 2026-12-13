@@ -16,7 +16,7 @@ on:
         default: ''
   push:
     branches: [main]
-    paths: ['docs/index.html', 'build_data.py', 'ath.py', 'ath_post.py', 'gtrends.py', 'start-dashboard.py', 'docs/data/kr-market.json', 'docs/data/kr-consensus.json', 'docs/data/kr-rs.json']
+    paths: ['docs/index.html', 'build_data.py', 'ath.py', 'ath_post.py', 'gtrends.py', 'start-dashboard.py', 'docs/data/kr-market.json', 'docs/data/kr-foreign.json', 'docs/data/brand-trends.json', 'docs/data/kr-consensus.json', 'docs/data/kr-rs.json']
 
 permissions:
   contents: write
@@ -37,6 +37,8 @@ jobs:
       PYTHONUTF8: '1'
       PYTHONUNBUFFERED: '1'
       KR_MARKET_FROM_PC: '1'   # 수급 지표는 PC가 올림 (금투협 해외 차단)
+      KRX_ID: ${{ secrets.KRX_ID }}   # 있으면 GitHub 서버도 KRX 로그인 (없으면 PC가 올린 값 사용)
+      KRX_PW: ${{ secrets.KRX_PW }}
     steps:
       - uses: actions/checkout@v4
         with:
