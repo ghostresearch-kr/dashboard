@@ -16,6 +16,7 @@ import urllib.request
 GT = [
     {'k': 'birk', 'kw': 'Birkenstock', 'geo': ''},
     {'k': 'buldak', 'kw': 'Buldak', 'geo': ''},
+    {'k': 'gemini', 'kw': 'Google Gemini', 'geo': ''},
 ]
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'docs', 'data', 'gtrends.json')
 MIN_HOURS = 20
