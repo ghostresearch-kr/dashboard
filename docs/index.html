@@ -322,6 +322,29 @@ button{font-family:inherit}
 #hmBox .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:14px;font-weight:600}
 .gtip{position:fixed;background:rgba(13,17,23,.94);border-radius:10px;padding:9px 12px;font-size:12px;color:#F2F4F8;pointer-events:none;display:none;z-index:1000;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.25);line-height:1.6}
 .gtip .s{color:#9AA3B2;font-size:11px}
+.gt-top{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.gt-box,.gt-all{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:16px 20px 12px}
+.gt-box h3,.gt-all h3{font-size:16px;font-weight:800}
+.gt-box h3 i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:2px}
+.gt-row{display:grid;grid-template-columns:22px minmax(0,1fr) 150px 64px;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line2)}
+.gt-row:first-of-type{border-top:none}
+.gt-row .r{font-size:15px;font-weight:800;color:var(--text3)}
+.gt-row .nm{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gt-row .ct,.gt-card .ct{font-size:12px;font-weight:600;color:var(--text3)}
+.gt-row .sp{height:40px;position:relative}
+.gt-row .pill,.gt-card .pill{font-size:13px;font-weight:800;padding:2px 9px;border-radius:999px;text-align:center}
+.gt-all .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.gt-all .hd .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.gt-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.gt-card{border:1px solid var(--line);border-radius:14px;padding:12px 14px 8px;min-width:0}
+.gt-card .h{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.gt-card .nm{font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gt-card .gt-cv{font-size:12px;font-weight:700;color:var(--text2);margin-top:2px}
+.gt-card .gt-ch{height:120px;position:relative;margin-top:8px}
+.gt-up{color:var(--up);background:var(--up-bg)}.gt-dn{color:var(--down);background:var(--down-bg)}.gt-fl{color:var(--text2);background:var(--line2)}
+@media(max-width:1100px){.gt-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:900px){.gt-top{grid-template-columns:1fr}.gt-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.gt-grid{grid-template-columns:1fr}.gt-row{grid-template-columns:22px minmax(0,1fr) 96px 60px}}
 .rs-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
 .rs-sum .c{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 20px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:6px;min-width:0;cursor:pointer;transition:border-color .15s}
 .rs-sum .c:hover{border-color:#C9CED6}
@@ -533,6 +556,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     <button type="button" role="tab" data-tab="hm">히트맵</button>
     <button type="button" role="tab" data-tab="rs">RS</button>
     <button type="button" role="tab" data-tab="ath">ATH</button>
+    <button type="button" role="tab" data-tab="gt">트렌드</button>
   </nav>
 
   <main class="pane on" id="tab-supply">
@@ -705,6 +729,22 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
       <div class="ctl"><span class="chip" id="athAsof">불러오는 중…</span></div></div>
     <div class="rs-sum" id="athSum"></div>
     <div id="athList"></div>
+  </main>
+  <main class="pane" id="tab-gt">
+    <section class="title"><h1>브랜드 트렌드</h1></section>
+    <div class="bar-row"><h2>Google Trends · 전세계</h2>
+      <div class="ctl"><span class="chip" id="gtAsof">불러오는 중…</span></div></div>
+    <div class="gt-top">
+      <section class="gt-box"><h3><i style="background:var(--up)"></i>강세 TOP3</h3><div id="gtUp"></div></section>
+      <section class="gt-box"><h3><i style="background:var(--down)"></i>약세 TOP3</h3><div id="gtDn"></div></section>
+    </div>
+    <section class="gt-all">
+      <div class="hd"><h3>전체 브랜드</h3>
+        <div class="ctl">
+          <select class="sel" id="gtCat"><option value="ALL">전체 카테고리</option></select>
+          <select class="sel" id="gtSort"><option value="m">최근 4주 vs 직전 12주</option><option value="cur">현재 관심도</option><option value="cat">카테고리</option></select></div></div>
+      <div class="gt-grid" id="gtGrid"></div>
+    </section>
   </main>
   <div class="gtip" id="gtip"></div>
 
@@ -1309,6 +1349,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     if (name === 'drv') loadDrv();
     if (name === 'rs') loadRs();
     if (name === 'ath') loadAth();
+    if (name === 'gt') loadGt();
     try { history.replaceState(null, '', '#' + name); } catch(e) {}
   }
   document.querySelector('.tabs').addEventListener('click', e => {
@@ -3374,13 +3415,82 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     renderAth();
   }
 
+  // ---------- 브랜드 트렌드 (PC 주간 Google Trends 수집분) ----------
+  let GT = null, gtLoaded = 0, btCharts = [];
+  const gtMed = a => { const b = a.filter(v => v != null).sort((x, y) => x - y); if (!b.length) return null; const m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
+  function gtStats(b){
+    const v = b.v, n = v.length;
+    const recent = gtMed(v.slice(n - 4)), base = gtMed(v.slice(n - 16, n - 4));
+    const cur = [...v].reverse().find(x => x != null);
+    const ok = recent != null && base != null && Math.max(recent, base) >= 5;
+    const thin = v.filter(x => x === 0).length > 8;
+    return {cur, recent, base, thin, m: ok ? (recent - base) / Math.max(base, 10) * 100 : null};
+  }
+  const gtCls = m => m == null ? 'gt-fl' : m >= 3 ? 'gt-up' : m <= -3 ? 'gt-dn' : 'gt-fl';
+  const gtPct = m => m == null ? '–' : (m > 0 ? '+' : '') + Math.round(m) + '%';
+  function gtLine(cv, b, st, big){
+    const n = b.v.length, col = st.m == null ? '#9AA3AF' : st.m >= 3 ? '#D92D3A' : st.m <= -3 ? '#2563D9' : '#5B6472';
+    const ch = new Chart(cv, {type:'line',
+      data:{labels: GT.x, datasets:[{data: b.v, borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, tension: .25, spanGaps: true,
+        pointHoverBackgroundColor: col, pointHoverBorderColor: '#fff', pointHoverBorderWidth: 2,
+        segment:{borderColor: c => c.p0DataIndex >= n - 5 ? col : '#B8BEC7'},
+        fill: {target: 'origin'}, backgroundColor: 'rgba(13,17,23,.03)'}]},
+      options:{responsive: true, maintainAspectRatio: false, animation: false,
+        interaction:{mode: 'index', intersect: false},
+        plugins:{legend:{display: false}, tooltip:{displayColors: false, callbacks:{title: i => i[0].label.replace(/-/g, '.'), label: i => b.label + ' ' + i.formattedValue}}},
+        layout:{padding:{top: 4, right: 2}},
+        scales:{x:{display: !!big, grid:{display: false}, border:{display: false},
+                   ticks:{maxRotation: 0, autoSkip: false, font:{size: 10}, callback: function(v, i){ const d = GT.x[i]; return d && (i === 0 || d.slice(5, 7) !== GT.x[i - 1].slice(5, 7)) && +d.slice(5, 7) % 3 === 0 ? d.slice(2, 4) + '.' + d.slice(5, 7) : ''; }}},
+                y:{display: !!big, min: 0, max: 100, grid:{color: '#EEF0F3'}, border:{display: false}, ticks:{stepSize: 50, font:{size: 10}}}}}});
+    btCharts.push(ch);
+  }
+  function renderGt(){
+    btCharts.forEach(c => c.destroy()); btCharts = [];
+    const up = document.getElementById('gtUp'), dn = document.getElementById('gtDn'), grid = document.getElementById('gtGrid');
+    if (!GT){ const t = GT === false ? '–' : ''; up.innerHTML = dn.innerHTML = grid.innerHTML = t; return; }
+    const rows = GT.brands.map(b => ({b, st: gtStats(b)}));
+    const rk = rows.filter(r => r.st.m != null && !r.st.thin).sort((a, z) => z.st.m - a.st.m);
+    const top = (arr, el) => {
+      el.innerHTML = arr.map((r, i) => `<div class="gt-row"><span class="r">${i + 1}</span><div style="min-width:0"><div class="nm">${esc(r.b.label)}</div><div class="ct">${esc(r.b.cat)}</div></div><div class="sp"><canvas></canvas></div><span class="pill ${gtCls(r.st.m)}">${gtPct(r.st.m)}</span></div>`).join('');
+      el.querySelectorAll('canvas').forEach((cv, i) => gtLine(cv, arr[i].b, arr[i].st, false));
+    };
+    top(rk.slice(0, 3), up); top(rk.slice(-3).reverse(), dn);
+    const cat = document.getElementById('gtCat').value, so = document.getElementById('gtSort').value;
+    let list = rows.filter(r => cat === 'ALL' || r.b.cat === cat);
+    const mv = r => r.st.m == null ? -1e9 : r.st.m;
+    if (so === 'm') list.sort((a, z) => mv(z) - mv(a));
+    else if (so === 'cur') list.sort((a, z) => (z.st.cur ?? -1) - (a.st.cur ?? -1));
+    else list.sort((a, z) => GT.cats.indexOf(a.b.cat) - GT.cats.indexOf(z.b.cat) || mv(z) - mv(a));
+    grid.innerHTML = list.map(r => `<div class="gt-card"><div class="h"><div style="min-width:0"><div class="nm">${esc(r.b.label)}</div><div class="ct">${esc(r.b.cat)}</div></div><span class="pill ${gtCls(r.st.m)}">${gtPct(r.st.m)}</span></div><div class="gt-ch"><canvas></canvas></div></div>`).join('');
+    grid.querySelectorAll('canvas').forEach((cv, i) => gtLine(cv, list[i].b, list[i].st, true));
+  }
+  async function loadGt(){
+    if (gtLoaded && Date.now() - gtLoaded < 10 * 60 * 1000) return;
+    gtLoaded = Date.now();
+    try {
+      const u = (window.STATIC ? 'data/brand-trends.json' : 'https://ghostresearch-kr.github.io/dashboard/data/brand-trends.json') + '?v=' + Math.floor(Date.now() / 300000);
+      const r = await fetch(u, {cache: 'no-store'});
+      const j = r.ok ? await r.json() : null;
+      GT = j && j.brands && j.brands.length ? j : false;
+    } catch(e) { GT = false; }
+    if (GT){
+      const sel = document.getElementById('gtCat');
+      if (sel.options.length === 1) GT.cats.forEach(c => sel.add(new Option(c, c)));
+    }
+    document.getElementById('gtAsof').textContent = GT ? `${GT.asOf.replace(/-/g, '.')} 주간` : '–';
+    renderGt();
+  }
+  document.getElementById('gtCat').addEventListener('change', renderGt);
+  document.getElementById('gtSort').addEventListener('change', renderGt);
+
   document.getElementById('refresh').addEventListener('click', () => { load(true); loadMarkets(); loadCovPrices(); loadInvestor(); loadForeign();
     if (document.getElementById('tab-macro').classList.contains('on')) loadMacro(true); else macLoaded = 0;
     if (document.getElementById('tab-val').classList.contains('on')) loadVal(); else valLoaded = 0;
     hmLoaded = 0; hmUsLoaded = 0; rsLoaded = 0;
     if (document.getElementById('tab-hm').classList.contains('on')) loadHm();
     if (document.getElementById('tab-rs').classList.contains('on')) loadRs();
-    athLoaded = 0; if (document.getElementById('tab-ath').classList.contains('on')) loadAth(); });
+    athLoaded = 0; if (document.getElementById('tab-ath').classList.contains('on')) loadAth();
+    gtLoaded = 0; if (document.getElementById('tab-gt').classList.contains('on')) loadGt(); });
   load(false);
   loadMarkets();
   loadInvestor();
