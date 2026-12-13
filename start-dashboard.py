@@ -6379,6 +6379,58 @@ def push_site_kr_market(data=None):
                           f"수급 지표 (최신 {last.get('date')})")
 
 
+def _krx_test_fetch():
+    """KRX 로그인 + 최근 2주 외국인 보유 비중 조회 → ({시장: 일수}, 최신 날짜들)"""
+    global _KRX_OPENER
+    _KRX_OPENER = None
+    _KRX_FOREIGN_STATE['fail_ts'] = 0
+    end = datetime.date.today()
+    got = {}
+    for mkt, lb in (('STK', 'KOSPI'), ('KSQ', 'KOSDAQ')):
+        rows = _fetch_krx_foreign_ratio(mkt, lb, (end - datetime.timedelta(days=14)).strftime('%Y%m%d'),
+                                        end.strftime('%Y%m%d'))
+        got[lb] = rows
+        last = rows[-1] if rows else None
+        print(f"  {lb}: {len(rows)}일" + (f" · 최신 {last['date']} {last['ratio']}%" if last else ''))
+    return all(got.values())
+
+
+def _gh_set_secrets(pairs):
+    """GitHub Actions Secrets 저장 (github_token.txt에 Secrets 쓰기 권한이 있어야 함). 값은 출력하지 않는다."""
+    token = _site_token()
+    if not token:
+        print("  github_token.txt 없음")
+        return False
+    try:
+        from nacl import encoding, public
+    except ImportError:
+        import subprocess
+        print("  암호화 모듈(PyNaCl) 설치 중...")
+        subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', 'pynacl'], check=False)
+        try:
+            from nacl import encoding, public
+        except ImportError:
+            print("  PyNaCl 설치 실패")
+            return False
+    import base64
+    try:
+        key = _gh_api('GET', f'https://api.github.com/repos/{SITE_REPO}/actions/secrets/public-key', token)
+    except urllib.error.HTTPError as e:
+        print(f"  GitHub Secrets 접근 불가 (HTTP {e.code}) — 토큰에 Secrets 권한이 없음")
+        return False
+    box = public.SealedBox(public.PublicKey(key['key'].encode('utf-8'), encoding.Base64Encoder()))
+    for name, val in pairs:
+        enc = base64.b64encode(box.encrypt(val.encode('utf-8'))).decode('ascii')
+        try:
+            _gh_api('PUT', f'https://api.github.com/repos/{SITE_REPO}/actions/secrets/{name}', token,
+                    {'encrypted_value': enc, 'key_id': key['key_id']})
+        except urllib.error.HTTPError as e:
+            print(f"  {name} 저장 실패 (HTTP {e.code}) — 토큰에 Secrets 쓰기 권한이 없음")
+            return False
+    print("  GitHub Secrets 저장 완료 (KRX_ID, KRX_PW) → PC가 꺼져 있어도 GitHub 서버가 직접 수집")
+    return True
+
+
 if __name__ == '__main__':
     if '--test-rs' in sys.argv:
         os.chdir(os.path.dirname(os.path.abspath(__file__)))
@@ -6438,14 +6490,40 @@ if __name__ == '__main__':
     elif '--test-krx' in sys.argv:
         # krx_login.txt 확인용: 로그인 → 최근 2주 외국인 보유 비중 조회
         os.chdir(os.path.dirname(os.path.abspath(__file__)))
-        end = datetime.date.today()
-        rows = {}
-        for mkt, lb in (('STK', 'KOSPI'), ('KSQ', 'KOSDAQ')):
-            rows[lb] = _fetch_krx_foreign_ratio(mkt, lb, (end - datetime.timedelta(days=14)).strftime('%Y%m%d'),
-                                                end.strftime('%Y%m%d'))
-            last = rows[lb][-1] if rows[lb] else None
-            print(f"  {lb}: {len(rows[lb])}일" + (f" · 최신 {last['date']} {last['ratio']}%" if last else ''))
-        print("\n  ✓ KRX 로그인 수집 정상" if all(rows.values()) else "\n  ✗ KRX 수집 실패 — 위 메시지 확인")
+        ok = _krx_test_fetch()
+        print("\n  ✓ KRX 로그인 수집 정상" if ok else "\n  ✗ KRX 수집 실패 — 위 메시지 확인")
+        try:
+            input('\n  Enter를 누르면 창이 닫힙니다...')
+        except Exception:
+            pass
+        sys.exit(0)
+    elif '--setup-krx' in sys.argv:
+        # KRX 계정 입력 → krx_login.txt 저장 → 수집 테스트 → GitHub Secrets 저장 → 사이트 전송
+        os.chdir(os.path.dirname(os.path.abspath(__file__)))
+        import getpass
+        print("\n  KRX 정보데이터시스템 계정 설정 (data.krx.co.kr 아이디 — 카카오 계정 아님)")
+        kid = input('  KRX 아이디: ').strip()
+        try:
+            kpw = getpass.getpass('  KRX 비밀번호 (입력해도 화면에 안 보이는 게 정상): ')
+        except Exception:
+            kpw = input('  KRX 비밀번호: ')
+        if kid and kpw:
+            _safe_write_text(_KRX_LOGIN_FILE, kid + '\n' + kpw + '\n')
+            print("  → krx_login.txt 저장\n")
+            ok = _krx_test_fetch()
+            if ok:
+                print("\n  ✓ KRX 로그인 수집 정상\n")
+                _gh_set_secrets([('KRX_ID', kid), ('KRX_PW', kpw)])
+                try:
+                    yahoo = YahooSession()
+                    fetch_kr_foreign_ownership(force=True)
+                    push_site_kr_foreign()
+                except Exception as e:
+                    print(f"  [사이트] 전송 중 오류: {e}")
+            else:
+                print("\n  ✗ KRX 수집 실패 — 아이디/비밀번호를 확인하고 다시 실행하세요")
+        else:
+            print("  아이디나 비밀번호가 비어 있어 취소했습니다.")
         try:
             input('\n  Enter를 누르면 창이 닫힙니다...')
         except Exception:
