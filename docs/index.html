@@ -2800,6 +2800,39 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
       ['RPO ($B)', [['RPO', 'rpo', 'b1'], ['QoQ', 'rpoQ', 'p', 1], ['YoY', 'rpoY', 'p', 1]]],
       ['현금흐름', [['영업현금흐름', 'ocf', 'm'], ['CAPEX', 'capex', 'm'], ['FCF', 'fcf', 'm'], ['4Q 합산 FCF', 'fcf4', 'm', 1]]]
     ]
+  }, {
+    t:'PONY', code:'PONY', drivers:['Robotaxi 매출 성장', 'Fleet 확대', '손실 축소 · 현금 런웨이'], name:'Pony AI', domain:'pony.ai', unit:'$K',
+    d: {"q": ["1Q24", "2Q24", "3Q24", "4Q24", "1Q25", "2Q25", "3Q25", "4Q25", "1Q26", "2Q26", "3Q26"], "rev": [12521, 12199, 14789, 35516, 13979, 21455, 25442, 29125, 34250, 36220, 44574], "revY": [null, null, null, null, 11.6, 75.9, 72.0, -18.0, 145.0, 68.8, 75.2], "revQ": [null, -2.6, 21.2, 140.2, -60.6, 53.5, 18.6, 14.5, 17.6, 5.8, 23.1], "taxi": [576, 592, 3533, 2565, 1730, 1526, 6694, 6657, 8570, 12073, 17763], "taxiY": [null, null, null, null, 200.3, 157.8, 89.5, 159.5, 395.4, 691.2, 165.4], "taxiQ": [null, 2.8, 496.8, -27.4, -32.6, -11.8, 338.7, -0.6, 28.7, 40.9, 47.1], "taxiSh": [4.6, 4.9, 23.9, 7.2, 12.4, 7.1, 26.3, 22.9, 25.0, 33.3, 39.9], "truck": [7467, 10568, 9372, 12958, 7780, 9520, 10183, 13118, 10195, 13329, 17952], "truckY": [null, null, null, null, 4.2, -9.9, 8.7, 1.2, 31.0, 40.0, 76.3], "intel": [4478, 1039, 1884, 19993, 4469, 10409, 8565, 9350, 15485, 10818, 8859], "intelY": [null, null, null, null, -0.2, 901.8, 354.6, -53.2, 246.5, 3.9, 3.4], "gp": [2627, -41, 1361, 7456, 2316, 3463, 4669, 3713, 5561, 6350, 7913], "gpm": [21.0, -0.3, 9.2, 21.0, 16.6, 16.1, 18.4, 12.7, 16.2, 17.5, 17.8], "op": [-34710, -37008, -40707, -173098, -56043, -61268, -69673, -73873, -58337, -65742, -68730], "opm": [-277.2, -303.4, -275.3, -487.4, -400.9, -285.6, -273.9, -253.6, -170.3, -181.5, -154.2], "nop": [-33921, -36337, -40029, -48227, -47031, -54063, -63079, -65886, -53766, -56695, -58285], "nopm": [-270.9, -297.9, -270.7, -135.8, -336.4, -252.0, -247.9, -226.2, -157.0, -156.5, -130.8], "ocf": [-41076, -18046, -20639, -30997, -54159, -25411, -56795, -28590, -74201, -44014, -60532], "capex": [170, 1736, 3773, 5718, 4888, 9576, 22778, 6633, 12455, 32163, 17707], "fcf": [-41246, -19782, -24412, -36715, -59047, -34987, -79573, -35223, -86656, -76177, -78239], "burn4": [null, null, null, -30539, -34989, -38790, -52580, -52208, -59110, -69407, -69074], "cash": [null, null, null, 745207, 630143, 608234, 446355, 1167871, 1069596, 1118914, 1081027], "runway": [null, null, null, 24.4, 18.0, 15.7, 8.5, 22.4, 18.1, 16.1, 15.7], "fleet": [null, null, null, 270, null, null, 961, 1159, 1446, 1975, 2768], "fleetQ": [null, null, null, null, null, null, null, 198, 287, 529, 793], "cities": [4, 4, 4, 5, 5, 6, 8, 11, 12, 12, 15], "ctry": [1, 1, 1, 2, 2, 3, 5, 6, 7, 7, 8], "citiesW": [9, 10, 10, 10, 10, 11, 12, 15, 15, 15, 20], "goal": [["Robotaxi fleet", "3,500대 이상", "2,768대 (9/30)", "79%"], ["진출 도시", "20개 이상", "운행·테스트 15개 · 광의 20개", "75% · 100%"], ["Robotaxi 매출", "2025년의 3.5배 이상 (≥$58.1M)", "9M26 $38.4M", "66%"]]},
+    hl: [['Robotaxi 매출 YoY', 'taxiY', 'p'], ['Robotaxi fleet', 'fleet', 'dae'], ['Robotaxi 매출 비중', 'taxiSh', 'pp'], ['매출 YoY', 'revY', 'p'],
+         ['Non-GAAP 영업손실률', 'nopm', 'pp'], ['분기 FCF', 'fcf', 'kMs'], ['현금 런웨이', 'runway', 'qtr']],
+    charts: [
+      {title:'사업부별 매출', full:true, stack:true, bars:[{k:'taxi', nm:'Robotaxi', c:'#FF8A3D', div:1000, f:'M1'}, {k:'truck', nm:'Robotruck', c:'#0D1117', div:1000, f:'M1'}, {k:'intel', nm:'Intelligent solutions', c:'#A9B1BE', div:1000, f:'M1'}],
+        lines:[{k:'revY', nm:'매출 YoY', c:'#2563D9'}, {k:'taxiSh', nm:'Robotaxi 비중', c:'#B4232D', f:'pp'}],
+        now:[['rev', 'kM', '합계 '], ['revY', 'p', 'YoY '], ['taxiSh', 'pp', 'Robotaxi 비중 ']]},
+      {title:'Robotaxi 매출 성장률', bars:[{k:'taxi', nm:'Robotaxi 매출 ($M)', hi:true, div:1000, f:'M1'}], lines:[{k:'taxiY', nm:'YoY', c:'#FF8A3D'}, {k:'taxiQ', nm:'QoQ', c:'#5B6472', dash:true}],
+        now:[['taxi', 'kM'], ['taxiY', 'p', 'YoY '], ['taxiQ', 'p', 'QoQ ']]},
+      {title:'Robotaxi fleet', from:'4Q24', bars:[{k:'fleet', nm:'Robotaxi fleet (대)', hi:true, f:'dae'}, {k:'fleetQ', nm:'분기 증가 (대)', light:true, f:'dae'}], lines:[],
+        now:[['fleet', 'dae'], ['fleetQ', 'dae', '+']]},
+      {title:'사업부별 성장률 (YoY)', bars:[], pctL:true, from:'1Q25', lines:[{k:'taxiY', nm:'Robotaxi', c:'#FF8A3D', ax:'y', w:3}, {k:'truckY', nm:'Robotruck', c:'#0D1117', ax:'y'}, {k:'intelY', nm:'Intelligent solutions', c:'#A9B1BE', ax:'y'}],
+        now:[['taxiY', 'p', 'Robotaxi '], ['truckY', 'p', 'Robotruck '], ['intelY', 'p', 'Intelligent ']]},
+      {title:'진출 도시 · 국가 수', bars:[{k:'cities', nm:'운행·테스트 도시', hi:true, f:'ea'}, {k:'citiesW', nm:'파트너십·MoU 포함 도시', light:true, f:'ea'}],
+        lines:[{k:'ctry', nm:'운행·테스트 국가', c:'#FF8A3D', ax:'y', f:'ea'}], now:[['cities', 'ea', '도시 '], ['ctry', 'ea', '국가 ']]},
+      {title:'매출총이익 · GPM', bars:[{k:'gp', nm:'매출총이익 ($M)', hi:true, div:1000, f:'M1s', sign:true}], lines:[{k:'gpm', nm:'GPM', c:'#FF8A3D', f:'pp'}],
+        now:[['gp', 'kMs'], ['gpm', 'pp', 'GPM ']]},
+      {title:'영업손실 · 손실률', bars:[{k:'op', nm:'GAAP 영업손실 ($M)', light:true, div:1000, f:'M1s'}, {k:'nop', nm:'Non-GAAP 영업손실 ($M)', sign:true, div:1000, f:'M1s'}],
+        lines:[{k:'nopm', nm:'Non-GAAP 영업손실률', c:'#FF8A3D', f:'pp'}], now:[['nop', 'kMs', 'Non-GAAP '], ['nopm', 'pp', '손실률 ']]},
+      {title:'현금흐름 (OCF · CAPEX · FCF)', full:true, bars:[{k:'ocf', nm:'영업현금흐름 ($M)', light:true, div:1000, f:'M1s'}, {k:'fcf', nm:'FCF ($M)', sign:true, div:1000, f:'M1s'}],
+        lines:[{k:'capex', nm:'CAPEX', c:'#FF8A3D', div:1000, ax:'y', f:'M1'}, {k:'burn4', nm:'4Q 평균 FCF', c:'#9AA3B2', div:1000, ax:'y', dash:true, f:'M1s'}],
+        now:[['fcf', 'kMs', 'FCF '], ['capex', 'kM', 'CAPEX '], ['burn4', 'kMs', '4Q 평균 ']]},
+      {title:'현금성 자산 · 런웨이', from:'4Q24', full:true, bars:[{k:'cash', nm:'현금+단기투자 ($M)', hi:true, div:1000, f:'M1'}], lines:[], now:[['cash', 'kM'], ['runway', 'qtr', '런웨이 ']]}
+    ],
+    tables: [{kind:'kv', k:'goal', title:'2026년 회사 목표 진척', cols:['항목', '2026 목표', '3Q26 현재', '진척'], chip:'3Q26 실적 발표 (26.11.18)'}],
+    raw: [
+      ['사업부 매출', [['Robotaxi', 'taxi', 'm'], ['YoY', 'taxiY', 'p', 1], ['Robotruck', 'truck', 'm'], ['YoY', 'truckY', 'p', 1], ['Intelligent solutions', 'intel', 'm'], ['YoY', 'intelY', 'p', 1], ['합계', 'rev', 'm'], ['YoY', 'revY', 'p', 1], ['Robotaxi 비중', 'taxiSh', 'pp', 1]]],
+      ['손익', [['매출총이익', 'gp', 'm'], ['GPM', 'gpm', 'pp', 1], ['영업손익 (GAAP)', 'op', 'm'], ['영업이익률', 'opm', 'pp', 1], ['영업손익 (Non-GAAP)', 'nop', 'm'], ['영업이익률', 'nopm', 'pp', 1]]],
+      ['현금흐름 · 현금', [['영업현금흐름', 'ocf', 'm'], ['CAPEX', 'capex', 'm'], ['FCF', 'fcf', 'm'], ['4Q 평균 FCF', 'burn4', 'm', 1], ['현금+단기투자', 'cash', 'm'], ['런웨이 (분기)', 'runway', 'b1', 1]]],
+      ['운영', [['Robotaxi fleet (대)', 'fleet', 'n0'], ['분기 증가 (대)', 'fleetQ', 'n0', 1], ['운행·테스트 도시', 'cities', 'n0'], ['운행·테스트 국가', 'ctry', 'n0'], ['광의 도시', 'citiesW', 'n0']]]
+    ]
   }];
   let drvSel = null, drvCharts = [];
   const GHOST = document.querySelector('section.say svg').outerHTML;
@@ -2835,6 +2868,10 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     if (f === 'usdM') return (v < 0 ? '−' : '') + '$' + Math.abs(Math.round(v)).toLocaleString('ko-KR') + 'M';
     if (f === 'co') return Math.round(v) + '개사';
     if (f === 'pt') return sgn(v) + Math.abs(v).toFixed(2) + '%p';
+    if (f === 'dae') return Math.round(v).toLocaleString('ko-KR') + '대';
+    if (f === 'qtr') return v.toFixed(1) + '분기';
+    if (f === 'kMs') return (v < 0 ? '−$' : '$') + (Math.abs(v) / 1000).toFixed(1) + 'M';
+    if (f === 'M1s') return (v < 0 ? '−$' : '$') + Math.abs(v).toFixed(1) + 'M';
     if (f === 'cnt') return Math.round(v).toLocaleString('ko-KR') + '척';
     if (f === 'gun') return Math.round(v).toLocaleString('ko-KR') + '건';
     if (f === 'bp') return (v * 10).toFixed(1) + '억 명';
