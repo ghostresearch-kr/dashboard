@@ -1,0 +1,45 @@
+name: DART 수주 공시 수집
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['dart_fetch.py', '.github/workflows/dart.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dart-fetch
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      TZ: Asia/Seoul
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 공시 수집
+        env:
+          DART_API_KEY: ${{ secrets.DART_API_KEY }}
+        run: python dart_fetch.py
+      - name: 저장
+        if: always()
+        run: |
+          git config user.name "ghost-data-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          [ -d dart ] && git add -A dart || true
+          git diff --cached --quiet && exit 0
+          git commit -m "DART 수주 공시 $(date '+%m/%d %H:%M')"
+          for i in 1 2 3; do
+            git pull --rebase -X theirs --autostash && git push && break
+            sleep 5
+          done
