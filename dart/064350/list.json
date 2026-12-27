@@ -141,6 +141,17 @@
    "stock_code": "064350",
    "corp_cls": "Y",
    "report_nm": "단일판매ㆍ공급계약체결              ",
+   "rcept_no": "20261228800027",
+   "flr_nm": "현대로템",
+   "rcept_dt": "20261228",
+   "rm": "유"
+  },
+  {
+   "corp_code": "00302926",
+   "corp_name": "현대로템",
+   "stock_code": "064350",
+   "corp_cls": "Y",
+   "report_nm": "단일판매ㆍ공급계약체결              ",
    "rcept_no": "20261222800612",
    "flr_nm": "현대로템",
    "rcept_dt": "20261222",
