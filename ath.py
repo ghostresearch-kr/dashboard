@@ -326,6 +326,29 @@ def build(dash, heatmap, path, uni_cache, force=False):
 
 
 # ---------------- 미국 히트맵 (S&P 500 · 나스닥 100) ----------------
+# 한 회사가 주식 두 종류로 들어간 경우: 야후는 종목마다 회사 전체 시총을 주므로 그대로 두면 두 번 더해진다
+US_DUAL = {'GOOGL': ('GOOG', 'Alphabet'), 'FOXA': ('FOX', 'Fox Corporation'), 'NWSA': ('NWS', 'News Corp')}
+
+
+def merge_dual(stocks):
+    """클래스 A 한 칸으로 합침. 시총 = 전체 주식 수(두 값 중 작은 쪽) × 두 종류 평균 주가"""
+    by = {x['code']: x for x in stocks}
+    drop = set()
+    for a, (b, name) in US_DUAL.items():
+        x, y = by.get(a), by.get(b)
+        if not x or not y:
+            continue
+        sh = min(x['market_cap'] / x['price'], y['market_cap'] / y['price'])
+        x['market_cap'] = round(sh * (x['price'] + y['price']) / 2, 2)
+        x['name'] = name
+        for k in ('spx', 'ndx'):
+            x[k] = x[k] or y[k]
+        for k in ('secS', 'secN'):
+            x[k] = x[k] or y[k]
+        drop.add(b)
+    return [x for x in stocks if x['code'] not in drop]
+
+
 def us_heatmap(dash, uni_cache):
     try:
         uni = json.load(open(uni_cache, encoding='utf-8'))
@@ -365,6 +388,7 @@ def us_heatmap(dash, uni_cache):
             times.append(q['regularMarketTime'])
     if len(stocks) < len(syms) * 0.8:
         raise RuntimeError(f'시세 {len(stocks)}/{len(syms)}종목만 성공')
+    stocks = merge_dual(stocks)
     t = max(times) if times else time.time()
     et = datetime.timezone(datetime.timedelta(hours=-5))
     return {'asOf': datetime.datetime.now(KST).strftime('%Y-%m-%d %H:%M'),
