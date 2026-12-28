@@ -7,7 +7,8 @@
 
 한국(코스피·코스닥)은 종가 확정 후, 미국(S&P 500·나스닥 100)은 정규장 마감 후의
 새 기준일이 ath.json에 생기면 한 번씩 보낸다. 한국 장 마감 뒤에는 투자자별 매매동향 카드,
-그날의 히트맵(한국 증시) 화면, RS 섹터 강도 화면도 한 번씩 보낸다. 수급 지표 카드처럼 '나에게' 보내고
+그날의 히트맵(한국 증시) 화면, RS 섹터 강도 화면도 한 번씩 보낸다.
+미국 장 마감 뒤에는 S&P 500·나스닥 100 히트맵 화면도 한 장씩 보낸다. 수급 지표 카드처럼 '나에게' 보내고
 확인 후 채널로 전달하는 흐름. 상태: docs/data/ath-post.json {"kr": 날짜, "us": 날짜}
 환경변수: TG_BOT_TOKEN, TG_CHAT_ID (저장소 Secrets)
 """
@@ -327,6 +328,7 @@ def inv_card_html(inv):
 
 # ---------- 사이트 화면 캡처 (히트맵 · RS 섹터) ----------
 HM = os.path.join(ROOT, 'docs', 'data', 'kr-heatmap.json')
+HMUS = os.path.join(ROOT, 'docs', 'data', 'us-heatmap.json')
 RS = os.path.join(ROOT, 'docs', 'data', 'kr-rs.json')
 HM_UNTIL = '18:00'       # 이후 수집분은 NXT 시간외 가격이 섞여 종가와 달라질 수 있어 보내지 않는다
 SITE = 'https://ghost.test/'
@@ -338,6 +340,10 @@ def site_pending(state):
     a = str(_read(HM, {}).get('asOf') or '')
     if d and a[:10] == d and INV_READY <= a[11:16] < HM_UNTIL and d > state.get('hm', ''):
         out['hm'] = d
+    u = _read(HMUS, {})
+    ud = str(u.get('date') or '')
+    if ud and u.get('stocks') and u.get('live') is False and ud > state.get('hmus', ''):   # 정규장 마감 뒤 수집분만
+        out['hmus'] = ud
     b = str(_read(RS, {}).get('baseDate') or '')
     if b and b > state.get('rs', ''):
         out['rs'] = b
@@ -346,8 +352,14 @@ def site_pending(state):
 
 SITE_PARTS = {   # 탭, 캡처할 요소(위→아래), 카드 제목
     'hm': ('hm', ['#tab-hm .lgd', '#tab-hm .hm-card'], '한국 증시 히트맵'),
+    'hmspx': ('hm', ['#tab-hm .lgd', '#tab-hm .hm-card'], 'S&P 500 히트맵'),
+    'hmndx': ('hm', ['#tab-hm .lgd', '#tab-hm .hm-card'], '나스닥 100 히트맵'),
     'rs': ('rs', ['#rsSum', '#tab-rs .rs-div'], '상대강도 (RS) · 섹터 강도'),
 }
+
+
+HM_REGION = {'hm': 'KR', 'hmspx': 'SPX', 'hmndx': 'NDX'}
+SITE_SETS = {'hm': ['hm'], 'rs': ['rs'], 'hmus': ['hmspx', 'hmndx']}   # 보낼 항목 → 캡처할 화면들
 
 
 def _site_raw(kinds, out_dir):
@@ -376,13 +388,18 @@ def _site_raw(kinds, out_dir):
         for kind, d in kinds:
             tab, sels, _ = SITE_PARTS[kind]
             pg.click(f'button[data-tab="{tab}"]')
-            if kind == 'hm':
-                pg.wait_for_function("document.querySelector('#hmBox') && !document.querySelector('#hmBox .empty')", timeout=60000)
+            if tab == 'hm':
+                rg = HM_REGION[kind]
+                pg.click(f'#hmSeg button[data-r="{rg}"]')
+                pg.wait_for_function("rg => document.querySelector('#hmRegion').value === rg && document.querySelector('#hmBox svg .hc')"
+                                     " && document.querySelector('#hmAsof').textContent.includes('기준')", arg=rg, timeout=60000)
             else:
                 pg.wait_for_function("document.querySelector('#rsDiv') && document.querySelector('#rsDiv').children.length > 0", timeout=60000)
             pg.evaluate('document.fonts.ready')
             pg.wait_for_timeout(800)
-            if kind == 'hm':
+            if kind in ('hmspx', 'hmndx'):
+                sub = ''
+            elif kind == 'hm':
                 sub = ' · '.join(pg.evaluate("[...document.querySelectorAll('#hmMarket, #hmMinCap, #hmTopN')]"
                                              ".map(e => e.options[e.selectedIndex].text)"))
             else:
@@ -485,7 +502,7 @@ def main():
             cards.append(('investor.png', inv_card_html(inv)))
         for p in render(cards, out):
             print(p)
-        for p in site_shots([('hm', 'preview'), ('rs', 'preview')], out):
+        for p in site_shots([(k, 'preview') for ks in SITE_SETS.values() for k in ks], out):
             print(p)
         return 0
     state = _read(STATE, {})
@@ -495,7 +512,7 @@ def main():
         todo['inv'] = di
     todo.update(site_pending(state))
     token, chat = _config()
-    test = [x.strip() for x in os.environ.get('TEST_CARDS', '').split(',') if x.strip() in ('hm', 'rs')]
+    test = [x.strip() for x in os.environ.get('TEST_CARDS', '').split(',') if x.strip() in SITE_SETS]
     if '--check' in sys.argv:
         print(f"카드: 보낼 것 {todo or '없음'}{' · 시험 ' + ','.join(test) if test else ''} · 텔레그램 설정 {'있음' if token else '없음'}")
         return 0 if ((todo or test) and token) else 1
@@ -505,16 +522,17 @@ def main():
     ok = True
     for g in test:                       # 시험 전송: 상태 파일에 기록하지 않는다
         try:
-            td = (str(_read(HM, {}).get('asOf') or '')[:10] if g == 'hm' else str(_read(RS, {}).get('baseDate') or '')) or 'test'
-            send_each(token, chat, site_shots([(g, td)], os.path.join(ROOT, '.ath_cards')))
+            td = (str(_read(HM, {}).get('asOf') or '')[:10] if g == 'hm' else str(_read(HMUS, {}).get('date') or '') if g == 'hmus'
+                  else str(_read(RS, {}).get('baseDate') or '')) or 'test'
+            send_each(token, chat, site_shots([(k, td) for k in SITE_SETS[g]], os.path.join(ROOT, '.ath_cards')))
             print(f'✓ {g} 시험 전송')
         except Exception as e:
             ok = False
             print(f'✗ {g} 시험 전송 실패: {e}')
     for g, d in todo.items():
         try:
-            if g in ('hm', 'rs'):
-                send_each(token, chat, site_shots([(g, d)], os.path.join(ROOT, '.ath_cards')))
+            if g in SITE_SETS:
+                send_each(token, chat, site_shots([(k, d) for k in SITE_SETS[g]], os.path.join(ROOT, '.ath_cards')))
             else:
                 if g == 'inv':
                     cards = [(f'investor_{d}.png', inv_card_html(inv))]

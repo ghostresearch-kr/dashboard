@@ -4,6 +4,7 @@ on:
   schedule:
     # 시간은 UTC 기준 (한국시간 = UTC + 9)
     - cron: '10 22 * * 0-4'   # 평일 07:10 KST  미국장 마감 반영
+    - cron: '10 22 * * 5'     # 토요일 07:10 KST  금요일 미국장 마감 반영
     - cron: '20 23 * * 0-4'   # 평일 08:20 KST  예탁금·신용잔고(전일) 반영
     - cron: '10 3 * * 1-5'    # 평일 12:10 KST  한국장 중간
     - cron: '50 6 * * 1-5'    # 평일 15:50 KST  한국장 마감
@@ -11,7 +12,7 @@ on:
   workflow_dispatch:          # Actions 탭에서 'Run workflow' 버튼으로 바로 실행
     inputs:
       test_cards:
-        description: '텔레그램 시험 전송 (hm, rs — 쉼표로 구분, 상태 기록 안 함)'
+        description: '텔레그램 시험 전송 (hm, hmus, rs — 쉼표로 구분, 상태 기록 안 함)'
         required: false
         default: ''
   push:
