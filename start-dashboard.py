@@ -5660,7 +5660,8 @@ def _supply_render_png(html, png_path):
     if os.path.exists(png_path):
         os.remove(png_path)
     url = 'file:///' + os.path.abspath(html_path).replace('\\', '/').lstrip('/')
-    profile = os.path.join(tempfile.gettempdir(), 'dashboard_supply_capture')
+    # 실행마다 새 프로필 — 같은 프로필을 두 실행이 함께 쓰면 한쪽 브라우저가 빈 결과를 돌려준다
+    profile = tempfile.mkdtemp(prefix='dashboard_supply_')
     base = [browser, '--headless=new', '--disable-gpu', '--hide-scrollbars', '--mute-audio',
             '--no-first-run', '--no-default-browser-check', '--disable-extensions',
             f'--user-data-dir={profile}', '--force-device-scale-factor=2',
@@ -5678,15 +5679,28 @@ def _supply_render_png(html, png_path):
             print(f"  ✗ 브라우저 실행 실패: {e}")
         return ''
 
-    probe_h, height, content_h = 1200, 900, 0
-    m = re.search(r'READY (\d+) (\d+)', run([f'--window-size={_SUPPLY_CARD_W},{probe_h}', '--dump-dom'], True))
-    if m:
+    probe_h, ok = 1200, False
+    for attempt in range(3):
+        if attempt:
+            time.sleep(5)
+        m = re.search(r'READY (\d+) (\d+)', run([f'--window-size={_SUPPLY_CARD_W},{probe_h}', '--dump-dom'], True))
+        if not m:
+            print(f"  ⚠ 카드 높이를 재지 못함 ({attempt + 1}/3)")
+            continue                        # 높이를 모르면 잘린 카드가 되므로 찍지 않는다
         content_h, inner_h = int(m.group(1)), int(m.group(2))
-        height = content_h + (probe_h - inner_h)
-    run([f'--window-size={_SUPPLY_CARD_W},{height}', f'--screenshot={png_path}'])
-    ok = os.path.exists(png_path) and os.path.getsize(png_path) > 20000
-    if ok and content_h:
+        run([f'--window-size={_SUPPLY_CARD_W},{content_h + (probe_h - inner_h)}', f'--screenshot={png_path}'])
+        if not (os.path.exists(png_path) and os.path.getsize(png_path) > 20000):
+            continue
         _png_crop_height(png_path, content_h * 2)    # 아래 빈 띠 제거 (2배 해상도)
+        with open(png_path, 'rb') as f:
+            got = int.from_bytes(f.read(24)[20:24], 'big')
+        if got >= content_h * 2:
+            ok = True
+            break
+        print(f"  ⚠ 카드가 잘려서 찍힘 ({got}/{content_h * 2}px, {attempt + 1}/3)")
+    shutil.rmtree(profile, ignore_errors=True)
+    if not ok and os.path.exists(png_path):
+        os.remove(png_path)
     print(f"  카드 이미지 {'생성' if ok else '생성 실패'}: {png_path}"
           + (f" ({os.path.getsize(png_path) // 1024}KB)" if ok else ''))
     return ok
@@ -5765,10 +5779,38 @@ _SUPPLY_MAX_CATCHUP = 3      # 확인 시간대를 놓쳐 밀린 기준일은 �
 def post_supply(force=False, dry_run=False):
     """수급 지표 확인·전송 후, 설정돼 있으면 최신 카드를 PythonAnywhere에도 올려 둔다
        (텔레그램 봇의 '수급 지표' 버튼이 PC가 꺼져 있어도 이 카드를 보여 준다)."""
-    ok = _post_supply_run(force, dry_run)
-    if not dry_run:
-        _supply_sync_pa()
-    return ok
+    if not _supply_lock():
+        print("  다른 수급 지표 전송이 실행 중 — 이번 실행은 건너뜀")
+        return True
+    try:
+        ok = _post_supply_run(force, dry_run)
+        if not dry_run:
+            _supply_sync_pa()
+        return ok
+    finally:
+        try:
+            os.remove(_SUPPLY_LOCK)
+        except OSError:
+            pass
+
+
+_SUPPLY_LOCK = os.path.join(SUPPLY_DIR, 'running.lock')
+
+
+def _supply_lock():
+    """동시에 두 번 돌면 카드가 두 장 가므로 한 번에 하나만. 15분 넘은 잠금은 죽은 실행으로 보고 무시"""
+    for _ in range(2):
+        try:
+            os.close(os.open(_SUPPLY_LOCK, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+            return True
+        except FileExistsError:
+            try:
+                if time.time() - os.path.getmtime(_SUPPLY_LOCK) < 900:
+                    return False
+                os.remove(_SUPPLY_LOCK)
+            except OSError:
+                return False
+    return False
 
 
 def _pa_config():
