@@ -6303,12 +6303,26 @@ def push_site_kr_consensus():
                           f"국내 컨센서스 {len(stocks)}/{len(tickers)}종목")
 
 
+def _site_rs_count():
+    """사이트에 올라가 있는 RS 종목 수 (확인 못 하면 0)"""
+    import base64
+    try:
+        cur = _gh_api('GET', f'https://api.github.com/repos/{SITE_REPO}/contents/{SITE_KR_RS_PATH}?ref=main', _site_token())
+        return len(json.loads(base64.b64decode(cur.get('content', '')).decode('utf-8')).get('stocks') or [])
+    except Exception:
+        return 0
+
+
 def push_site_kr_rs(only_if_new=False):
     """전종목 RS(상대강도)를 공개 사이트로 보낸다 — 종목별 시계열이 PC 캐시에 있어서 PC에서 계산.
        only_if_new=True 면 이미 보낸 기준일일 때 계산 없이 건너뛴다 (매시간 작업용)"""
     global yahoo
     if not _site_token():
         return False
+    if only_if_new:
+        import importlib.util
+        if importlib.util.find_spec('pykrx') is None:     # 수급 지표만 보내는 PC — 전종목 RS를 계산할 수 없음
+            return True
     os.chdir(_SCRIPT_DIR)
     try:
         sent = open(_SITE_RS_MARK, encoding='utf-8').read().strip()
@@ -6341,6 +6355,10 @@ def push_site_kr_rs(only_if_new=False):
         return False
     if only_if_new and sent and sent >= str(data.get('baseDate', '')):
         return True
+    n_site = _site_rs_count()
+    if len(data['stocks']) < n_site * 0.8:     # KRX 전종목 조회가 안 된 결과로 사이트를 덮어쓰지 않는다
+        print(f"  [사이트] RS: {len(data['stocks'])}종목만 계산됨 (사이트 {n_site}종목) → 전송 안 함")
+        return False
     ok = _site_put_json(SITE_KR_RS_PATH, data, f"RS 업데이트 {data.get('baseDate', '')} (PC)",
                         f"RS (기준일 {data.get('baseDate')} · {len(data['stocks'])}종목)")
     if ok:
