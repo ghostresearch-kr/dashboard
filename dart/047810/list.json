@@ -140,6 +140,17 @@
    "corp_name": "한국항공우주",
    "stock_code": "047810",
    "corp_cls": "Y",
+   "report_nm": "[기재정정]단일판매ㆍ공급계약체결              ",
+   "rcept_no": "20261229800191",
+   "flr_nm": "한국항공우주",
+   "rcept_dt": "20261229",
+   "rm": "유"
+  },
+  {
+   "corp_code": "00309503",
+   "corp_name": "한국항공우주",
+   "stock_code": "047810",
+   "corp_cls": "Y",
    "report_nm": "단일판매ㆍ공급계약체결              ",
    "rcept_no": "20261218800717",
    "flr_nm": "한국항공우주",
