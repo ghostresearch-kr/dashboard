@@ -141,6 +141,17 @@
    "stock_code": "079550",
    "corp_cls": "Y",
    "report_nm": "단일판매ㆍ공급계약체결              ",
+   "rcept_no": "20261230800395",
+   "flr_nm": "LIG디펜스앤에어로스페이스",
+   "rcept_dt": "20261230",
+   "rm": "유"
+  },
+  {
+   "corp_code": "00503668",
+   "corp_name": "LIG디펜스앤에어로스페이스",
+   "stock_code": "079550",
+   "corp_cls": "Y",
+   "report_nm": "단일판매ㆍ공급계약체결              ",
    "rcept_no": "20261224800132",
    "flr_nm": "LIG디펜스앤에어로스페이스",
    "rcept_dt": "20261224",
