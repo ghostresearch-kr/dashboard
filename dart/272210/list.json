@@ -141,6 +141,17 @@
    "stock_code": "272210",
    "corp_cls": "Y",
    "report_nm": "단일판매ㆍ공급계약체결              ",
+   "rcept_no": "20261230800073",
+   "flr_nm": "한화시스템",
+   "rcept_dt": "20261230",
+   "rm": "유"
+  },
+  {
+   "corp_code": "00339391",
+   "corp_name": "한화시스템",
+   "stock_code": "272210",
+   "corp_cls": "Y",
+   "report_nm": "단일판매ㆍ공급계약체결              ",
    "rcept_no": "20261223800388",
    "flr_nm": "한화시스템",
    "rcept_dt": "20261223",
