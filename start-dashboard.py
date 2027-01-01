@@ -4612,6 +4612,8 @@ def _fx_rate(src, dst):
         return _fx_rate(src, 'GBP') * 100
     if src == 'GBp':
         return _fx_rate('GBP', dst) / 100
+    if dst == 'USD' and src in ('KRW', 'TWD', 'JPY', 'CNY', 'DKK', 'HKD'):
+        return 1 / _fx_rate('USD', src)   # 값이 작은 통화는 야후가 소수점을 잘라 줘서 거꾸로 계산
     if (src, dst) not in _FX_CACHE:
         j = yahoo.fetch(f'https://query1.finance.yahoo.com/v8/finance/chart/{src}{dst}=X?range=5d&interval=1d')
         _FX_CACHE[(src, dst)] = float(j['chart']['result'][0]['meta']['regularMarketPrice'])
@@ -4659,7 +4661,7 @@ def _eps_yahoo(sym):
 
 
 # 방산 밸류에이션 비교 (한화에어로스페이스 화면)
-DEFENSE_PEERS = [('012450.KS', '한화에어로스페이스', 'KR'), ('079550.KS', 'LIG D&A', 'KR'), ('064350.KS', '현대로템', 'KR'),
+DEFENSE_PEERS = [('012450.KS', '한화에어로', 'KR'), ('079550.KS', 'LIG D&A', 'KR'), ('064350.KS', '현대로템', 'KR'),
                  ('047810.KS', '한국항공우주', 'KR'), ('LMT', '록히드마틴', 'US'), ('RTX', 'RTX', 'US'),
                  ('NOC', '노스롭그루먼', 'US'), ('GD', '제너럴다이내믹스', 'US'), ('LHX', 'L3해리스', 'US'),
                  ('RHM.DE', '라인메탈', 'EU'), ('BA.L', 'BAE시스템스', 'EU'), ('HO.PA', '탈레스', 'EU'),
