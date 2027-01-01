@@ -222,6 +222,21 @@ def main():
         write_json(hpath, dict(sorted(hist.items())))
     status['valuation'] = bool(val and val.get('indices'))
 
+    # 5-3) 방산 밸류에이션 비교 (한국·미국·유럽 13개사). 이번에 못 받은 회사는 지난 값을 유지
+    dv = step('defense-val', dash.fetch_defense_valuation, 120)
+    dpath = os.path.join(DATA, 'defense-val.json')
+    if dv and dv['peers']:
+        old = {}
+        if os.path.exists(dpath):
+            try:
+                old = {p['t']: p for p in json.load(open(dpath, encoding='utf-8'))['peers']}
+            except Exception:
+                old = {}
+        new = {p['t']: p for p in dv['peers']}
+        dv['peers'] = [new.get(t) or old[t] for t, _, _ in dash.DEFENSE_PEERS if t in new or t in old]
+        write_json(dpath, dv)
+    status['defense-val'] = len((dv or {}).get('peers') or [])
+
     # 6) 한국 증시 수급 지표 / 투자자별 매매동향 / 외국인 보유 비중
     # 수급 지표(kr-market)는 금융투자협회가 해외 접속을 막아서 PC가 올린다 (start-dashboard.py --collect)
     jobs = [('kr-investor', lambda: dash.fetch_kr_investor_trend(force=True), 240),

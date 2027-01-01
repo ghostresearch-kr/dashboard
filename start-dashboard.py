@@ -4608,6 +4608,10 @@ def _fx_rate(src, dst):
     """src 통화 1단위 = dst 몇 단위"""
     if not src or not dst or src == dst:
         return 1.0
+    if dst == 'GBp':                      # 런던 상장사 주가는 펜스
+        return _fx_rate(src, 'GBP') * 100
+    if src == 'GBp':
+        return _fx_rate('GBP', dst) / 100
     if (src, dst) not in _FX_CACHE:
         j = yahoo.fetch(f'https://query1.finance.yahoo.com/v8/finance/chart/{src}{dst}=X?range=5d&interval=1d')
         _FX_CACHE[(src, dst)] = float(j['chart']['result'][0]['meta']['regularMarketPrice'])
@@ -4652,6 +4656,35 @@ def _eps_yahoo(sym):
     j = yahoo.fetch(f'https://query2.finance.yahoo.com/v10/finance/quoteSummary/{urllib.parse.quote(sym)}'
                     f'?modules=earningsTrend,earningsHistory,price')
     return _eps_from_yahoo(((j.get('quoteSummary') or {}).get('result') or [{}])[0])
+
+
+# 방산 밸류에이션 비교 (한화에어로스페이스 화면)
+DEFENSE_PEERS = [('012450.KS', '한화에어로스페이스', 'KR'), ('079550.KS', 'LIG D&A', 'KR'), ('064350.KS', '현대로템', 'KR'),
+                 ('047810.KS', '한국항공우주', 'KR'), ('LMT', '록히드마틴', 'US'), ('RTX', 'RTX', 'US'),
+                 ('NOC', '노스롭그루먼', 'US'), ('GD', '제너럴다이내믹스', 'US'), ('LHX', 'L3해리스', 'US'),
+                 ('RHM.DE', '라인메탈', 'EU'), ('BA.L', 'BAE시스템스', 'EU'), ('HO.PA', '탈레스', 'EU'),
+                 ('LDO.MI', '레오나르도', 'EU')]
+
+
+def fetch_defense_valuation():
+    """한국·미국·유럽 방산 13개사의 주가·시총($)·연도별 컨센서스 EPS와 PER (모두 Yahoo)"""
+    def one(p):
+        j = yahoo.fetch(f'https://query2.finance.yahoo.com/v10/finance/quoteSummary/{urllib.parse.quote(p[0])}'
+                        f'?modules=earningsTrend,earningsHistory,price')
+        r = ((j.get('quoteSummary') or {}).get('result') or [{}])[0]
+        pr = r.get('price') or {}
+        px, cap = (pr.get('regularMarketPrice') or {}).get('raw'), (pr.get('marketCap') or {}).get('raw')
+        eps = _eps_from_yahoo(r)
+        if not px or not eps:
+            return None
+        cur = pr.get('currency')
+        # 시총은 런던 종목도 파운드로 온다
+        return {'t': p[0], 'name': p[1], 'rg': p[2], 'px': px, 'cur': cur,
+                'cap': round(cap * _fx_rate('GBP' if cur == 'GBp' else cur, 'USD') / 1e9, 2) if cap else None,
+                'eps': {y: {'eps': e['eps'], 'n': e['n'], 'per': round(px / e['eps'], 2) if e['eps'] > 0 else None}
+                        for y, e in eps.items()}}
+    res = _parallel(one, DEFENSE_PEERS, 4, 90)
+    return {'asOf': datetime.datetime.now().isoformat(timespec='minutes'), 'peers': [v for v in res.values() if v]}
 
 
 def _naver_stock(code):
