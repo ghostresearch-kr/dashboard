@@ -4595,20 +4595,53 @@ def _cal_year(fiscal_end_year, fiscal_end_month):
     return fiscal_end_year - 1 if fiscal_end_month <= 5 else fiscal_end_year
 
 
-def _eps_nasdaq(sym):
-    j = _http_json(f'https://api.nasdaq.com/api/analyst/{urllib.parse.quote(sym)}/earnings-forecast',
-                   {'Origin': 'https://www.nasdaq.com', 'Referer': 'https://www.nasdaq.com/'})
-    rows = (((j or {}).get('data') or {}).get('yearlyForecast') or {}).get('rows') or []
+def _val_base_year():
+    """표의 첫 연도. 1~3월은 아직 전년도 실적 발표 전이라 전년도부터 보여 준다"""
+    d = datetime.date.today()
+    return d.year - 1 if d.month <= 3 else d.year
+
+
+_FX_CACHE = {}
+
+
+def _fx_rate(src, dst):
+    """src 통화 1단위 = dst 몇 단위"""
+    if not src or not dst or src == dst:
+        return 1.0
+    if (src, dst) not in _FX_CACHE:
+        j = yahoo.fetch(f'https://query1.finance.yahoo.com/v8/finance/chart/{src}{dst}=X?range=5d&interval=1d')
+        _FX_CACHE[(src, dst)] = float(j['chart']['result'][0]['meta']['regularMarketPrice'])
+    return _FX_CACHE[(src, dst)]
+
+
+def _eps_from_yahoo(r, fx=_fx_rate):
+    """quoteSummary 결과 → {'2026': {...}, ...}. EPS는 주가 통화로 환산"""
+    raw = lambda d, k: ((d or {}).get(k) or {}).get('raw')
+    tr = {x.get('period'): x for x in (r.get('earningsTrend') or {}).get('trend', [])}
+    t0, t1 = tr.get('0y') or {}, tr.get('+1y') or {}
+    e0, e1 = t0.get('earningsEstimate') or {}, t1.get('earningsEstimate') or {}
+    if not t0.get('endDate') or raw(e0, 'avg') is None:
+        return {}
+    y, mon = int(t0['endDate'][:4]), int(t0['endDate'][5:7])
+    done = [(h.get('quarter') or {}).get('fmt') or '' for h in (r.get('earningsHistory') or {}).get('history', [])
+            if raw(h, 'epsActual') is not None]
+    if done and max(done)[:7] >= t0['endDate'][:7]:
+        y += 1                            # 결산 실적이 나온 직후: 값은 다음 회계연도인데 날짜만 지난해로 남아 있음
+    k = fx(e0.get('earningsCurrency'), (r.get('price') or {}).get('currency'))
+    n0, n1 = int(raw(e0, 'numberOfAnalysts') or 0), int(raw(e1, 'numberOfAnalysts') or 0)
+    cur, ya = raw(e0, 'avg'), raw(e1, 'yearAgoEps')
+    if ya is not None and n1 > n0 and abs(ya - cur) > 0.15 * abs(cur):
+        cur = ya                          # 올해 값만 기준(GAAP·조정)이 다른 종목은 내년 추정치와 같은 기준으로
     out = {}
-    for r in rows:
-        m = re.match(r'([A-Za-z]{3})\s+(\d{4})', str(r.get('fiscalEnd', '')))
-        eps = _num(r.get('consensusEPSForecast'))
-        if not m or eps is None:
-            continue
-        mon = datetime.datetime.strptime(m.group(1), '%b').month
-        y = int(m.group(2))
-        out[str(_cal_year(y, mon))] = {'eps': eps, 'n': int(_num(r.get('noOfEstimates')) or 0),
-                                       'fe': f'{y}-{mon:02d}', 'src': 'Nasdaq(Zacks)'}
+
+    def put(fy, eps, n, act=0):
+        if eps is not None:
+            out[str(_cal_year(fy, mon))] = {'eps': round(float(eps) * k, 4), 'n': n, 'fe': f'{fy}-{mon:02d}', 'src': 'Yahoo'}
+            if act:
+                out[str(_cal_year(fy, mon))]['act'] = 1
+    put(y - 1, raw(e0, 'yearAgoEps'), 0, 1)
+    put(y, cur, n0)
+    put(y + 1, raw(e1, 'avg'), n1)
     return out
 
 
@@ -4617,19 +4650,8 @@ def _eps_yahoo(sym):
     if yahoo is None:
         yahoo = YahooSession()
     j = yahoo.fetch(f'https://query2.finance.yahoo.com/v10/finance/quoteSummary/{urllib.parse.quote(sym)}'
-                    f'?modules=earningsTrend')
-    out = {}
-    for x in (((j.get('quoteSummary') or {}).get('result') or [{}])[0].get('earningsTrend') or {}).get('trend', []):
-        if x.get('period') not in ('0y', '+1y') or not x.get('endDate'):
-            continue
-        est = x.get('earningsEstimate') or {}
-        eps = (est.get('avg') or {}).get('raw')
-        if eps is None:
-            continue
-        y, mon = int(x['endDate'][:4]), int(x['endDate'][5:7])
-        out[str(_cal_year(y, mon))] = {'eps': float(eps), 'n': int((est.get('numberOfAnalysts') or {}).get('raw') or 0),
-                                       'fe': x['endDate'][:7], 'src': 'Yahoo'}
-    return out
+                    f'?modules=earningsTrend,earningsHistory,price')
+    return _eps_from_yahoo(((j.get('quoteSummary') or {}).get('result') or [{}])[0])
 
 
 def _naver_stock(code):
@@ -4646,17 +4668,9 @@ def _stock_consensus(t):
     eps = {}
     kr = re.fullmatch(r'(\d{6})\.(KS|KQ)', t, re.I)
     try:
-        if kr or t.upper().endswith('.HK'):
-            eps = _eps_yahoo(t)
-        else:
-            eps = _eps_nasdaq(t)
-            if not eps:
-                eps = _eps_yahoo(t)
-    except Exception:
-        try:
-            eps = _eps_yahoo(t) if not kr else {}
-        except Exception:
-            eps = {}
+        eps = _eps_yahoo(t)
+    except Exception as e:
+        print(f'    {t} 추정치 실패: {e}')
     if kr and _FNGUIDE_OK:
         try:
             with _FNG_LOCK:
@@ -4672,7 +4686,7 @@ def _stock_consensus(t):
         try:
             nv = _naver_stock(kr.group(1))
             out.update(pbr=nv['pbr'], per=nv['per'])
-            y = str(datetime.date.today().year)
+            y = str(_val_base_year())
             if y not in eps and nv['feps']:        # 야후에 없으면 네이버 올해 추정치로 보완
                 eps[y] = {'eps': nv['feps'], 'n': 0, 'fe': f'{y}-12', 'src': 'Naver'}
         except Exception:
@@ -6242,7 +6256,7 @@ def fetch_fnguide_consensus(code, tries=2):
                 pts[row['TRD_DT'][:7]] = row[col] / mult
         if not pts:
             continue
-        this_year = datetime.date.today().year
+        this_year = _val_base_year()
         last_ym = max(pts)
         if last_ym <= datetime.date.today().strftime('%Y/%m'):
             continue                      # 미래 구간이 없으면 컨센서스가 없는 종목 (실적치만 있음)
@@ -6255,6 +6269,8 @@ def fetch_fnguide_consensus(code, tries=2):
             if v is not None:
                 out.setdefault(str(y), {'fe': f'{y}-12', 'src': 'FnGuide', 'n': 0})[field] = round(v, 2)
     res = {y: d for y, d in out.items() if d.get('eps') is not None}
+    if len(res) > 1 and len({d['eps'] for d in res.values()}) == 1:
+        res = {}                          # 추정치가 없어 과거 실적이 그대로 이어진 종목
     if not res:
         _FNG_WHY[code] = '추정치 없음'
     return res

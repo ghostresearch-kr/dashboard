@@ -189,6 +189,25 @@ def main():
             print(f'  FnGuide 컨센서스 반영: {len(kc)}종목')
         except Exception as e:
             print(f'  FnGuide 컨센서스 반영 실패: {e}')
+    # 야후에 아직 없는 2년 뒤 추정치는 us-eps-extra.json 으로 보완 (같은 해 추정치가 야후와 10% 안으로 맞는 종목만)
+    xpath = os.path.join(DATA, 'us-eps-extra.json')
+    if val and os.path.exists(xpath):
+        try:
+            n = 0
+            for t, x in (json.load(open(xpath, encoding='utf-8')).get('stocks') or {}).items():
+                eps = (val['stocks'].get(t) or {}).get('eps') or {}
+                k = dash._fx_rate(x['cur'], 'USD')
+                ys = sorted(x['eps'])
+                base = [y for y in ys if y in eps and eps[y]['eps'] and not eps[y].get('act')]
+                if not base or abs(x['eps'][base[-1]]['eps'] * k / eps[base[-1]]['eps'] - 1) > 0.1:
+                    continue
+                for y in ys:
+                    if y not in eps and y > base[-1]:
+                        eps[y] = {**x['eps'][y], 'eps': round(x['eps'][y]['eps'] * k, 4), 'src': 'FMP'}
+                        n += 1
+            print(f'  FMP 추정치 보완: {n}개')
+        except Exception as e:
+            print(f'  FMP 추정치 보완 실패: {e}')
     if val and val.get('indices'):
         write_json(os.path.join(DATA, 'valuation.json'), val)
         hpath = os.path.join(DATA, 'valuation-history.json')
