@@ -69,8 +69,8 @@ def api(path, req, **kw):
     return json.loads(txt[txt.index('{'):])
 
 
-def fetch(kw):
-    ex = api('explore', {'comparisonItem': [{'keyword': kw, 'geo': '', 'time': 'today 12-m'}], 'category': 0, 'property': ''})
+def fetch(kw, span='today 12-m'):
+    ex = api('explore', {'comparisonItem': [{'keyword': kw, 'geo': '', 'time': span}], 'category': 0, 'property': ''})
     w = next(x for x in ex['widgets'] if x['id'] == 'TIMESERIES')
     td = api('widgetdata/multiline', w['request'], token=w['token'])['default']['timelineData']
     day = lambda x: dt.datetime.fromtimestamp(int(x['time']), UTC).strftime('%Y-%m-%d')
@@ -152,7 +152,24 @@ def compare(old, new):
         print(f"  {k}: 강세 {', '.join(n for _, n in r[:3])} / 약세 {', '.join(n for _, n in r[:-4:-1])}")
 
 
+def dump5(brands):
+    """최근 5년 주간 값을 기록에 출력 (계절성 확인용)"""
+    for i, b in enumerate(brands):
+        if i:
+            time.sleep(random.uniform(*GAP))
+        try:
+            v = fetch(b['kw'], 'today 5-y')['v']
+            print('5Y|' + b['k'] + '|' + min(v) + '|' + ','.join(str(v[d]) for d in sorted(v)))
+        except Blocked:
+            print('제한됨'); break
+        except Exception as e:
+            print('실패', b['k'], type(e).__name__, e)
+
+
 def main():
+    if '--dump5' in sys.argv:
+        get('https://trends.google.com/trends/explore?hl=en-US')
+        return dump5(load(LIST, []))
     test = sys.argv[sys.argv.index('--out') + 1] if '--out' in sys.argv else None
     rawp, outp = (os.path.join(test, 'brand-raw.json'), os.path.join(test, 'brand-trends.json')) if test else (RAW, OUT)
     now = dt.datetime.now(UTC)

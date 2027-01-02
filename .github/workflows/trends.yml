@@ -41,7 +41,7 @@ jobs:
           python-version: '3.12'
       - name: 시험 수집
         if: inputs.test
-        run: python brand_trends.py --out "$RUNNER_TEMP/trends"
+        run: python brand_trends.py --dump5
       - name: 수집
         id: fetch
         if: ${{ !inputs.test }}
