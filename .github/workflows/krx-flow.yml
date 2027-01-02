@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'test = 수집만 해서 기록에 출력, send = 텔레그램 전송'
+        description: 'test = 수집만 해서 기록에 출력, send = 거래일에만 전송, now = 휴일이어도 지금 전송'
         required: false
         default: 'test'
 
@@ -30,13 +30,14 @@ jobs:
           python-version: '3.12'
       - run: pip install -q requests
       - name: 시험 (전송 안 함)
-        if: inputs.mode != 'send'
+        if: inputs.mode != 'send' && inputs.mode != 'now'
         run: python krx_flow.py
       - name: 수집 후 전송
-        if: inputs.mode == 'send'
+        if: inputs.mode == 'send' || inputs.mode == 'now'
         env:
           KRX_BOT_TOKEN: ${{ secrets.KRX_BOT_TOKEN }}
           KRX_CHAT_IDS: ${{ secrets.KRX_CHAT_IDS }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
           PYTHONANYWHERE_USER: ${{ secrets.PYTHONANYWHERE_USER }}
           PYTHONANYWHERE_TOKEN: ${{ secrets.PYTHONANYWHERE_TOKEN }}
-        run: python krx_flow.py --send
+        run: python krx_flow.py "--${{ inputs.mode }}"

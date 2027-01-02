@@ -6,6 +6,7 @@
 
   python krx_flow.py          시험: 수집해서 화면에만 출력 (전송·업로드 안 함)
   python krx_flow.py --send   실제 전송 (한국 거래일이 아니면 보내지 않음)
+  python krx_flow.py --now    휴일이어도 지금 전송 (마지막 거래일 값)
 """
 
 import json
@@ -21,6 +22,7 @@ import requests
 # ⚙️ 설정
 BOT_TOKEN = os.environ.get("KRX_BOT_TOKEN", "").strip()
 CHAT_IDS = os.environ.get("KRX_CHAT_IDS", "").strip()       # 쉼표로 구분. 비우면 watchlist에서 읽음
+FALLBACK_CHAT = os.environ.get("TG_CHAT_ID", "").strip()    # watchlist를 못 읽었을 때만 사용
 PYTHONANYWHERE_USER = os.environ.get("PYTHONANYWHERE_USER", "").strip()
 PYTHONANYWHERE_TOKEN = os.environ.get("PYTHONANYWHERE_TOKEN", "").strip()
 PA_FILES = (f"https://www.pythonanywhere.com/api/v0/user/{PYTHONANYWHERE_USER}"
@@ -593,20 +595,23 @@ def fmt_change(chg):
     return f"{arrow}{sign}{chg:.2f}%"
 
 
-def build_report(kospi_market, kosdaq_market, investor, all_stocks, sectors, nxt_ok=True):
+def build_report(kospi_market, kosdaq_market, investor, all_stocks, sectors, nxt_ok=True, traded=""):
     kospi_val = kospi_market["trdval_million"]
     kosdaq_val = kosdaq_market["trdval_million"]
     total_val = kospi_val + kosdaq_val
     kospi_pct = kospi_val / total_val * 100 if total_val > 0 else 0
     kosdaq_pct = kosdaq_val / total_val * 100 if total_val > 0 else 0
     today = datetime.now().strftime("%Y-%m-%d %H:%M")
+    old = bool(traded) and traded[:10] != today[:10]
+    if old:
+        today = f"{traded[:10]} 마감"
 
     lines = [
         f"📊 시장 거래대금 현황 ({today})",
         ("KRX+NXT 통합 기준" if nxt_ok else "KRX 본장 기준 (NXT 조회 실패)")
         + " | ETF·우선주·스팩 제외",
         "",
-        "🏛️ 시장별 거래대금 (오늘)",
+        "🏛️ 시장별 거래대금" + ("" if old else " (오늘)"),
         f"  코스피: {fmt_krw(kospi_val)}  ({kospi_pct:.1f}%)",
         f"  코스닥: {fmt_krw(kosdaq_val)}  ({kosdaq_pct:.1f}%)",
         f"  합계: {fmt_krw(total_val)}",
@@ -664,7 +669,7 @@ def get_user_ids():
             print(f"  watchlist 조회 실패: HTTP {r.status_code}")
         except Exception as e:
             print(f"  watchlist 조회 실패: {type(e).__name__}")
-    return []
+    return [int(FALLBACK_CHAT)] if re.fullmatch(r"-?\d+", FALLBACK_CHAT) else []
 
 
 def send_telegram(report, user_ids):
@@ -720,11 +725,12 @@ def last_trade_time():
 # ─── 메인 ─────────────────────────────────────────────────────────────────────
 
 def main():
-    send = "--send" in sys.argv
+    now_mode = "--now" in sys.argv
+    send = now_mode or "--send" in sys.argv
     now = datetime.now()
     traded = last_trade_time()
     print(f"코스피 마지막 체결: {traded or '확인 못함'} · {'전송' if send else '시험(전송 안 함)'}")
-    if send and traded and traded[:10] != now.strftime("%Y-%m-%d"):
+    if send and not now_mode and traded and traded[:10] != now.strftime("%Y-%m-%d"):
         print("오늘은 거래일이 아니라 보내지 않음")
         return 0
     print(f"📊 한국 시장 데이터 수집 + 전송 ({now.strftime('%Y-%m-%d %H:%M')})")
@@ -787,7 +793,7 @@ def main():
     near_high = get_near_52w_high()
 
     # 6. 거래대금 리포트 생성 + 전송
-    report = build_report(kospi_market, kosdaq_market, investor, all_stocks, sectors, nxt_ok)
+    report = build_report(kospi_market, kosdaq_market, investor, all_stocks, sectors, nxt_ok, traded)
     print("\n" + report)
 
     missing = [n for n, v in (("시장 합계", kospi_market["trdval_million"] and kosdaq_market["trdval_million"]),
