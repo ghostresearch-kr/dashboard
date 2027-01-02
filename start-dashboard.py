@@ -4689,6 +4689,53 @@ def fetch_defense_valuation():
     return {'asOf': datetime.datetime.now().isoformat(timespec='minutes'), 'peers': [v for v in res.values() if v]}
 
 
+# 라면 밸류에이션 비교 (삼양식품 화면)
+RAMEN_PEERS = [('003230.KS', '삼양식품', 'KR'), ('2875.T', '도요스이산', 'JP'), ('2897.T', '닛신', 'JP')]
+
+
+def _to_dec(eps):
+    """3월 결산 연도별 EPS → 12월 기준: 해당 연도 1~3월분(직전 회계연도의 1/4) + 4~12월분(이번 회계연도의 3/4)"""
+    out = {}
+    for y, e in eps.items():
+        b = eps.get(str(int(y) - 1))
+        if b:
+            out[y] = {'eps': round(b['eps'] * .25 + e['eps'] * .75, 4), 'n': e['n']}
+    return out
+
+
+def fetch_ramen_valuation(kr_eps=None):
+    """삼양식품·도요스이산·닛신의 주가·시총(조원)·12월 기준 PER·EV/EBITDA·PBR·ROE (Yahoo)
+    kr_eps: 밸류에이션 탭과 같은 삼양식품 컨센서스(FnGuide)가 있으면 그것을 쓴다"""
+    global yahoo
+    if yahoo is None:
+        yahoo = YahooSession()
+
+    def one(p):
+        j = yahoo.fetch(f'https://query2.finance.yahoo.com/v10/finance/quoteSummary/{urllib.parse.quote(p[0])}'
+                        f'?modules=earningsTrend,earningsHistory,price,defaultKeyStatistics,financialData')
+        r = ((j.get('quoteSummary') or {}).get('result') or [{}])[0]
+        g = lambda m, k: ((r.get(m) or {}).get(k) or {}).get('raw')
+        px, cap, cur = g('price', 'regularMarketPrice'), g('price', 'marketCap'), (r.get('price') or {}).get('currency')
+        fy = _eps_from_yahoo(r)
+        eps = _to_dec(fy) if p[2] == 'JP' else {y: {'eps': e['eps'], 'n': e['n']} for y, e in ((kr_eps or {}) or fy).items()}
+        if not px or not eps:
+            return None
+        cash, debt, ebitda = g('financialData', 'totalCash'), g('financialData', 'totalDebt'), g('financialData', 'ebitda')
+        bps, roe = g('defaultKeyStatistics', 'bookValue'), g('financialData', 'returnOnEquity')
+        ev = cap + debt - cash if None not in (cap, debt, cash) else None
+        print('   ', p[1], {'px': px, 'cap': cap, 'cash': cash, 'debt': debt, 'ebitda': ebitda, 'bps': bps, 'roe': roe,
+                            'yEV': g('defaultKeyStatistics', 'enterpriseValue'), 'yEVx': g('defaultKeyStatistics', 'enterpriseToEbitda'),
+                            'fy': {y: (e['eps'], e['n'], e['fe']) for y, e in fy.items()}})
+        return {'t': p[0], 'name': p[1], 'rg': p[2], 'px': px, 'cur': cur,
+                'cap': round(cap * _fx_rate(cur, 'KRW') / 1e12, 2) if cap else None,
+                'eveb': round(ev / ebitda, 2) if ev and ebitda and ebitda > 0 else None,
+                'pbr': round(px / bps, 2) if bps and bps > 0 else None,
+                'roe': round(roe * 100, 1) if roe is not None else None,
+                'eps': {y: {**e, 'per': round(px / e['eps'], 2) if e['eps'] > 0 else None} for y, e in eps.items()}}
+    res = _parallel(one, RAMEN_PEERS, 3, 60)
+    return {'asOf': datetime.datetime.now().isoformat(timespec='minutes'), 'peers': [v for v in res.values() if v]}
+
+
 def _naver_stock(code):
     j = _http_json(f'https://m.stock.naver.com/api/stock/{code}/integration')
     info = {i.get('code'): i.get('value') for i in (j.get('totalInfos') or [])}
