@@ -3804,15 +3804,16 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     renderAth();
   }
 
-  // ---------- 브랜드 트렌드 (PC 주간 Google Trends 수집분) ----------
+  // ---------- 브랜드 트렌드 (GitHub에서 주간 수집: brand_trends.py) ----------
   let GT = null, gtLoaded = 0, btCharts = [];
   const gtMed = a => { const b = a.filter(v => v != null).sort((x, y) => x - y); if (!b.length) return null; const m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
   function gtStats(b){
     const v = b.v, n = v.length;
     const recent = gtMed(v.slice(n - 4)), base = gtMed(v.slice(n - 16, n - 4));
     const cur = [...v].reverse().find(x => x != null);
-    const ok = recent != null && base != null && Math.max(recent, base) >= 5;
-    const thin = v.filter(x => x === 0).length > 8 || Math.max(recent ?? 0, base ?? 0) < 20;
+    const sparse = v.filter(x => x === 0).length > 8;   // 검색량이 적어 받을 때마다 값이 크게 달라짐 → 추세 표시 안 함
+    const ok = !sparse && recent != null && base != null && Math.max(recent, base) >= 5;
+    const thin = sparse || Math.max(recent ?? 0, base ?? 0) < 20;
     return {cur, recent, base, thin, m: ok ? (recent - base) / Math.max(base, 10) * 100 : null};
   }
   const gtCls = m => m == null ? 'gt-fl' : m >= 3 ? 'gt-up' : m <= -3 ? 'gt-dn' : 'gt-fl';
@@ -3866,7 +3867,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
       const sel = document.getElementById('gtCat');
       if (sel.options.length === 1) GT.cats.forEach(c => sel.add(new Option(c, c)));
     }
-    if (GT){ const e = new Date(GT.asOf + 'T00:00:00Z'); e.setUTCDate(e.getUTCDate() + 6); document.getElementById('gtAsof').textContent = `${GT.asOf.replace(/-/g, '.')} ~ ${e.toISOString().slice(5, 10).replace('-', '.')} 주간`; } else document.getElementById('gtAsof').textContent = '–';
+    if (GT){ const e = new Date(GT.asOf + 'T00:00:00Z'); e.setUTCDate(e.getUTCDate() + 6); document.getElementById('gtAsof').textContent = `${GT.asOf.replace(/-/g, '.')} ~ ${e.toISOString().slice(5, 10).replace('-', '.')} 주간${GT.partial ? ' (집계 중)' : ''}`; } else document.getElementById('gtAsof').textContent = '–';
     renderGt();
   }
   document.getElementById('gtCat').addEventListener('change', renderGt);
