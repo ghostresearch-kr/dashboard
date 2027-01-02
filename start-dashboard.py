@@ -4703,18 +4703,25 @@ def _to_dec(eps):
     return out
 
 
+_JP_EPS = {'2875.T': {'2026-03': 713.27}, '2897.T': {'2026-03': 157.33}}   # 결산단신 공시값
+
+
 def _annual_eps(sym):
-    """결산이 끝난 회계연도의 실제 EPS {'2026-03': 157.3, ...} (재무제표 기준. 추정치 쪽 '작년 EPS'는 틀린 값이 섞여 있음)"""
+    """결산이 끝난 회계연도의 실제 EPS {'2026-03': 157.33, ...}. 추정치 쪽 '작년 EPS'는 틀린 값이 섞여 있어(닛신 235엔) 쓰지 않고,
+    공시값이 없으면 지배주주 순이익 ÷ 기초·기말 평균 주식 수(자기주식 제외)로 계산 — 공시값과 1% 안쪽으로 맞음"""
     now = int(time.time())
     j = yahoo.fetch(f'https://query2.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/{urllib.parse.quote(sym)}'
-                    f'?type=annualBasicEPS,annualDilutedEPS,annualNetIncomeCommonStockholders,annualBasicAverageShares,annualDilutedAverageShares,annualOrdinarySharesNumber,annualShareIssued,annualNormalizedBasicEPS&period1={now - 4 * 365 * 86400}&period2={now}')
-    print('    연간 EPS 응답', sym, {x['meta']['type'][0]: [(a.get('asOfDate'), (a.get('reportedValue') or {}).get('raw')) for a in x.get(x['meta']['type'][0]) or [] if a][-5:]
-                                  for x in (j.get('timeseries') or {}).get('result') or []})
+                    f'?type=annualNetIncomeCommonStockholders,annualOrdinarySharesNumber&period1={now - 5 * 365 * 86400}&period2={now}')
+    d = {}
     for x in (j.get('timeseries') or {}).get('result') or []:
-        v = [(a.get('asOfDate'), ((a.get('reportedValue') or {}).get('raw'))) for a in x.get('annualBasicEPS') or [] if a]
-        if v:
-            return {d[:7]: e for d, e in v if d and e is not None}
-    return {}
+        k = x['meta']['type'][0]
+        d[k] = {a['asOfDate'][:7]: (a.get('reportedValue') or {}).get('raw') for a in x.get(k) or [] if a}
+    ni, sh, out = d.get('annualNetIncomeCommonStockholders') or {}, d.get('annualOrdinarySharesNumber') or {}, {}
+    for m, v in ni.items():
+        a, b = sh.get(f'{int(m[:4]) - 1}{m[4:]}'), sh.get(m)
+        if v is not None and b:
+            out[m] = round(v / ((a + b) / 2 if a else b), 2)
+    return {**out, **_JP_EPS.get(sym, {})}
 
 
 def fetch_ramen_valuation(kr=None):
