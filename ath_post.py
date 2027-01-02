@@ -335,10 +335,10 @@ GT_SIDE = {'up': ('상승 추세', '#D92D3A', '#FDECEE'), 'dn': ('하락 추세'
 def gt_pending(gt, state, now=None):
     """지난주 확정치가 들어왔을 때 한 번. 못 받은 브랜드가 있으면 화요일 아침까지 기다렸다가 보낸다"""
     d = str(gt.get('asOf') or '')
-    if not d or gt.get('partial') is not False or d <= state.get('gt', ''):
+    if not d or not gt.get('final', gt.get('partial') is False) or d <= state.get('gt', ''):
         return None
     now = now or datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))
-    full = all(b['v'][-1] is not None for b in gt['brands'])
+    full = not gt.get('stale') and all(b['v'][-1] is not None for b in gt['brands'])
     late = datetime.datetime.fromisoformat(d + 'T09:00:00+09:00') + datetime.timedelta(days=9)
     return d if full or now >= late else None
 

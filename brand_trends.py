@@ -14,6 +14,7 @@ season: true = 계절을 타는 브랜드 → 추세를 작년 같은 4주와 �
   python brand_trends.py --out DIR      사이트 파일은 그대로 두고 DIR 에만 저장, 사이트 값과 비교 출력 (시험용)
 """
 import datetime as dt
+import http.client
 import http.cookiejar
 import json
 import math
@@ -63,7 +64,7 @@ def get(url):
                 time.sleep(5)
             else:
                 raise
-        except (urllib.error.URLError, TimeoutError):
+        except (urllib.error.URLError, http.client.HTTPException, OSError):
             if i == 2:
                 raise
             time.sleep(5)
@@ -170,7 +171,7 @@ def build(brands, raw, wk, final, now):
     end = dt.date.fromisoformat(wk)
     x = [(end - dt.timedelta(days=7 * i)).isoformat() for i in range(52, -1, -1)]
     back = [(end - dt.timedelta(days=7 * (i + 52))).isoformat() for i in range(52, -1, -1)]
-    out, part = [], not final
+    out, stale = [], []          # stale = 확정 회차인데 아직 확정치를 못 받은 브랜드
     for b in brands:
         s = raw.get(b['k'])
         if not s or s['kw'] != b['kw'] or 'x0' not in s:
@@ -186,13 +187,14 @@ def build(brands, raw, wk, final, now):
         fit = lambda a: [None if y is None else y / top * 100 for y in a]
         v, ly = fit(v), ly and fit(ly)
         m, thin = trend(v, ly)
-        part = part or (s['wk'] == wk and wk in s['part'])
+        if final and not done(s, b['kw'], wk, final):
+            stale.append(b['label'])
         rec = {**{k: b[k] for k in ('k', 'label', 'cat', 'kw')}, 'base': 'ly' if season else '12w', 'm': m, 'thin': thin,
                'v': [None if y is None else round(y) for y in v]}
         if season:
             rec['ly'] = [None if y is None else round(y) for y in ly]
         out.append(rec)
-    return {'asOf': wk, 'run': now.astimezone(KST).strftime('%Y-%m-%d'), 'geo': '전세계', 'partial': part,
+    return {'asOf': wk, 'run': now.astimezone(KST).strftime('%Y-%m-%d'), 'geo': '전세계', 'partial': not final or bool(stale), 'final': final, 'stale': stale,
             'updated': now.astimezone(KST).strftime('%Y-%m-%d %H:%M'), 'cats': list(dict.fromkeys(b['cat'] for b in brands)),
             'x': x, 'brands': out}
 
@@ -250,11 +252,11 @@ def main():
         save(rawp, raw, separators=(',', ':'))
         got += 1
         print(f"  {b['label']}: {weeks(s).get(wk)}")
-    miss = [b['label'] for b in brands if raw.get(b['k'], {}).get('wk') != wk or raw[b['k']]['kw'] != b['kw']]
+    miss = [b['label'] for b in brands if not done(raw.get(b['k']), b['kw'], wk, final)]
     print(f"{got}개 수집, {time.time() - t0:.0f}초" + (f" · 아직 못 받음: {', '.join(miss)}" if miss else ''))
     if len(brands) - len(miss) < len(brands) * MIN_SHARE:
-        print('받은 브랜드가 적어 사이트 파일은 그대로 둠')
-        return 1
+        print('받은 브랜드가 적어 사이트 파일은 그대로 둠 → 다음 실행 때 이어 받음')
+        return 1 if now.astimezone(KST).weekday() in (1, 5) else 0    # 회차의 마지막 시간대(화·토)에도 모자라면 실패로 알림
     if got:
         new = build(brands, raw, wk, final, now)
         if test:

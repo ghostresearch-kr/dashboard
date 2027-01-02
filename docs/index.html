@@ -3026,7 +3026,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
       const c = DRIVERS.find(x => x.t === '003230.KS').charts.find(x => x.title === '한국 라면 수출 · 삼양 비중');
       if (c.estFrom && s.kxTP.every(v => v == null)){
         c.bars = c.bars.filter(b => !b.est); c.lines = c.lines.filter(l => !l.est); delete c.estFrom; delete c.nowAt;
-        c.now = [['kxT', 'kM'], ['kxTY', 'p', 'YoY '], ['sySh', 'pp', '삼양 비중 ']];
+        c.now = [['kxT', 'kM'], ['kxTY', 'p', 'YoY ']].concat(s.sySh[lastIdx(s.kxT)] != null ? [['sySh', 'pp', '삼양 비중 ']] : []);
       }
     }
     e.sy3Y = e.mx.map(m => { const i = s.mx.indexOf(m); return i < 0 ? null : g(r3(s.syT, i), i < 14 ? null : r3(s.syT, i - 12)); });
