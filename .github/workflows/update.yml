@@ -12,7 +12,7 @@ on:
   workflow_dispatch:          # Actions 탭에서 'Run workflow' 버튼으로 바로 실행
     inputs:
       test_cards:
-        description: '텔레그램 시험 전송 (hm, hmus, rs — 쉼표로 구분, 상태 기록 안 함)'
+        description: '텔레그램 시험 전송 (hm, hmus, rs, gt — 쉼표로 구분, 상태 기록 안 함)'
         required: false
         default: ''
   push:

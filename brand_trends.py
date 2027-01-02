@@ -120,13 +120,18 @@ def build(brands, raw, wk, final, now):
             'brands': [{**{k: b[k] for k in ('k', 'label', 'cat', 'kw')}, 'v': [s['v'].get(d) for d in x]} for b, s in have]}
 
 
+def trend(v):
+    """(추세 %, TOP3에서 빼는지) — 트렌드 탭 gtStats 와 같은 계산: 최근 4주 중앙값을 그 앞 12주 중앙값과 비교"""
+    md = lambda a: statistics.median(a) if (a := [x for x in a if x is not None]) else None
+    r, b = md(v[-4:]), md(v[-16:-4])
+    sparse = sum(x == 0 for x in v) > 8          # 검색량이 적어 받을 때마다 값이 크게 달라짐
+    hi = max(r or 0, b or 0)
+    ok = not sparse and r is not None and b is not None and hi >= 5
+    return ((r - b) / max(b, 10) * 100 if ok else None), sparse or hi < 20
+
+
 def compare(old, new):
     """지금 사이트에 있는 값과 겹치는 주끼리 비교 (시험용 출력)"""
-    def mom(v):   # 사이트의 강세·약세 계산과 같음: 최근 4주 중앙값 ÷ 그 앞 12주 중앙값
-        md = lambda a: statistics.median([x for x in a if x is not None])
-        r, b = md(v[-4:]), md(v[-16:-4])
-        thin = sum(x == 0 for x in v) > 8 or max(r, b) < 20
-        return (r - b) / max(b, 10) * 100, thin
     o = {b['k']: b['v'] for b in old['brands']}
     print(f"비교: 사이트 {old['asOf']} ({old['updated']}) ↔ 이번 {new['asOf']}")
     rank = {'사이트': [], '이번': []}
@@ -136,11 +141,12 @@ def compare(old, new):
         a, c = dict(zip(old['x'], o[b['k']])), dict(zip(new['x'], b['v']))
         ds = [d for d in new['x'] if a.get(d) is not None and c.get(d) is not None]
         A, C = [a[d] for d in ds], [c[d] for d in ds]
-        (m0, t0), (m1, t1) = mom(A), mom(C)
+        (m0, t0), (m1, t1) = trend(A), trend(C)
+        pc = lambda m: '   –' if m is None else f'{m:+4.0f}%'
         rank['사이트'] += [] if t0 else [(m0, b['label'])]
         rank['이번'] += [] if t1 else [(m1, b['label'])]
         print(f"  {b['label']:<13} {len(ds)}주 상관 {statistics.correlation(A, C):.3f} 평균차 {sum(abs(x - y) for x, y in zip(A, C)) / len(ds):4.1f}"
-              f" 마지막 {A[-1]:>3}→{C[-1]:>3} 추세 {m0:+4.0f}%→{m1:+4.0f}%{' (검색량 적음)' if t1 else ''}")
+              f" 마지막 {A[-1]:>3}→{C[-1]:>3} 추세 {pc(m0)}→{pc(m1)}{' (검색량 적음)' if t1 else ''}")
     for k, r in rank.items():
         r.sort(reverse=True)
         print(f"  {k}: 강세 {', '.join(n for _, n in r[:3])} / 약세 {', '.join(n for _, n in r[:-4:-1])}")

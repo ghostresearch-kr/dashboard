@@ -8,13 +8,15 @@
 한국(코스피·코스닥)은 종가 확정 후, 미국(S&P 500·나스닥 100)은 정규장 마감 후의
 새 기준일이 ath.json에 생기면 한 번씩 보낸다. 한국 장 마감 뒤에는 투자자별 매매동향 카드,
 그날의 히트맵(한국 증시) 화면, RS 섹터 강도 화면도 한 번씩 보낸다.
-미국 장 마감 뒤에는 S&P 500·나스닥 100 히트맵 화면도 한 장씩 보낸다. 수급 지표 카드처럼 '나에게' 보내고
+미국 장 마감 뒤에는 S&P 500·나스닥 100 히트맵 화면도 한 장씩 보낸다.
+브랜드 트렌드(구글 트렌드)는 지난주 확정치가 들어오면 상승 추세·하락 추세 카드를 한 장씩 보낸다. 수급 지표 카드처럼 '나에게' 보내고
 확인 후 채널로 전달하는 흐름. 상태: docs/data/ath-post.json {"kr": 날짜, "us": 날짜}
 환경변수: TG_BOT_TOKEN, TG_CHAT_ID (저장소 Secrets)
 """
 import datetime
 import html
 import json
+import math
 import os
 import sys
 import urllib.error
@@ -248,7 +250,6 @@ def _inv_chart(ser):
     vals = [r.get(k) or 0 for r in ser for k, _, _ in INV_WHO]
     lo, hi = min(vals + [0]), max(vals + [0])
     raw = (hi - lo) / 4 or 1
-    import math
     p = 10 ** math.floor(math.log10(raw))
     step = next(x * p for x in (1, 2, 2.5, 5, 10) if x * p >= raw - 1e-9)
     lo, hi = math.floor(lo / step) * step, math.ceil(hi / step) * step
@@ -324,6 +325,82 @@ def inv_card_html(inv):
             f'<div class="say">{GHOST_SAY}<div><div class="k">오늘의 한 줄</div><p>{" ".join(say)}</p></div></div>'
             f'{block("코스피", ks)}{block("코스닥", kq)}'
             f'<div class="foot"><div class="r">G·H·O·S·T</div></div></div></body></html>')
+
+
+# ---------- 브랜드 트렌드 카드 (상승 추세 · 하락 추세) ----------
+GT = os.path.join(ROOT, 'docs', 'data', 'brand-trends.json')
+GT_SIDE = {'up': ('상승 추세', '#D92D3A', '#FDECEE'), 'dn': ('하락 추세', '#2563D9', '#E8F0FE')}
+
+
+def gt_pending(gt, state, now=None):
+    """지난주 확정치가 들어왔을 때 한 번. 못 받은 브랜드가 있으면 화요일 아침까지 기다렸다가 보낸다"""
+    d = str(gt.get('asOf') or '')
+    if not d or gt.get('partial') is not False or d <= state.get('gt', ''):
+        return None
+    now = now or datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))
+    full = all(b['v'][-1] is not None for b in gt['brands'])
+    late = datetime.datetime.fromisoformat(d + 'T09:00:00+09:00') + datetime.timedelta(days=9)
+    return d if full or now >= late else None
+
+
+def _gt_chart(x, v, col):
+    W, H, PL, PR, PT, PB = 276, 150, 34, 4, 8, 26
+    n = len(x)
+    X = lambda i: PL + i / (n - 1) * (W - PL - PR)
+    Y = lambda a: PT + (1 - a / 100) * (H - PT - PB)
+    pts = [(i, X(i), Y(a)) for i, a in enumerate(v) if a is not None]
+    line = lambda ps: ' '.join(f'{a:.1f},{b:.1f}' for _, a, b in ps)
+    cut = n - 5                                    # 마지막 4주 구간만 색 (사이트와 같음)
+    g = [f'<line x1="{PL}" x2="{W - PR}" y1="{Y(a):.1f}" y2="{Y(a):.1f}" stroke="#E9EBEF"/>'
+         f'<text x="{PL - 7}" y="{Y(a):.1f}" text-anchor="end" dominant-baseline="middle">{a}</text>' for a in (0, 50, 100)]
+    last = -99
+    for i, d in enumerate(x):
+        if int(d[5:7]) % 3 == 0 and i and d[5:7] != x[i - 1][5:7] and X(i) - last > 44:
+            last = X(i)
+            g.append(f'<text x="{min(max(X(i), PL + 12), W - 20):.1f}" y="{H - 5}" text-anchor="middle">{d[2:4]}.{d[5:7]}</text>')
+    g.append(f'<polygon points="{pts[0][1]:.1f},{Y(0):.1f} {line(pts)} {pts[-1][1]:.1f},{Y(0):.1f}" fill="rgba(13,17,23,.035)"/>')
+    st = 'fill="none" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"'
+    g.append(f'<polyline points="{line([p for p in pts if p[0] <= cut])}" stroke="#B8BEC7" {st}/>')
+    g.append(f'<polyline points="{line([p for p in pts if p[0] >= cut])}" stroke="{col}" {st}/>')
+    return f'<svg class="gc" viewBox="0 0 {W} {H}" aria-hidden="true">{"".join(g)}</svg>'
+
+
+GT_CSS = """
+.gg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.gb{background:#fff;border-radius:20px;padding:18px 18px 12px;box-shadow:0 1px 3px rgba(13,17,23,.08);min-width:0}
+.gb .t{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:10px}
+.gb .n{font-size:26px;font-weight:800;letter-spacing:-0.01em;white-space:nowrap}
+.gb .c{font-size:18px;color:#5B6472;margin-top:2px;white-space:nowrap}
+.gb .p{font-size:23px;font-weight:800;border-radius:999px;padding:3px 12px;white-space:nowrap}
+svg.gc{display:block;width:100%;height:auto}
+svg.gc text{font-size:15px;fill:#5B6472;font-family:'Pretendard','Noto Sans KR',sans-serif}
+"""
+
+
+def gt_cards(gt):
+    """[(파일명, html)] — 트렌드 탭에서 빨강(+3% 이상)·파랑(−3% 이하)으로 표시되는 브랜드"""
+    from brand_trends import trend
+    rows = [(trend(b['v'])[0], b) for b in gt['brands']]
+    side = {'up': sorted((r for r in rows if r[0] is not None and r[0] >= 3), key=lambda r: -r[0]),
+            'dn': sorted((r for r in rows if r[0] is not None and r[0] <= -3), key=lambda r: r[0])}
+    d0 = datetime.date.fromisoformat(gt['asOf'])
+    d1 = d0 + datetime.timedelta(days=6)
+    out = []
+    for k, (nm, col, bg) in GT_SIDE.items():
+        if not side[k]:
+            continue
+        tiles = ''.join(
+            f'<div class="gb"><div class="t"><div><div class="n">{html.escape(b["label"])}</div>'
+            f'<div class="c">{html.escape(b["cat"])}</div></div><span class="p" style="color:{col};background:{bg}">'
+            f'{"+" if m > 0 else MINUS}{abs(math.floor(m + .5))}%</span></div>{_gt_chart(gt["x"], b["v"], col)}</div>' for m, b in side[k])
+        out.append((f'gt_{k}_{gt["asOf"]}.png',
+                    f'<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><style>{CSS}{GT_CSS}</style></head>'
+                    f'<body><div class="wrap" id="wrap"><div class="head"><div class="logo">{GHOST_DARK}</div>'
+                    f'<div class="ttl"><h1>브랜드 트렌드 <span style="color:{col}">{nm}</span></h1>'
+                    f'<div class="d">Google Trends · {d0:%Y.%m.%d} ~ {d1:%m.%d} · 최근 4주 vs 직전 12주</div></div>'
+                    f'<div class="brand"><b>Ghost</b>Research</div></div><div class="gg">{tiles}</div>'
+                    f'<div class="foot"><div class="r">G·H·O·S·T</div></div></div></body></html>'))
+    return out
 
 
 # ---------- 사이트 화면 캡처 (히트맵 · RS 섹터) ----------
@@ -495,11 +572,14 @@ def main():
     data = _read(ATH, {})
     mk = data.get('markets') or {}
     inv = _read(INV, {})
+    gt = _read(GT, {})
     if '--preview' in sys.argv:
         out = sys.argv[sys.argv.index('--preview') + 1]
         cards = [(f'ath_{k}.png', card_html(k, nm, mk[k])) for g in GROUPS.values() for k, nm in g if k in mk]
         if inv.get('kospi') and inv.get('kosdaq'):
             cards.append(('investor.png', inv_card_html(inv)))
+        if gt.get('brands'):
+            cards += gt_cards(gt)
         for p in render(cards, out):
             print(p)
         for p in site_shots([(k, 'preview') for ks in SITE_SETS.values() for k in ks], out):
@@ -510,9 +590,12 @@ def main():
     di = inv_pending(inv, state)
     if di:
         todo['inv'] = di
+    dg = gt_pending(gt, state)
+    if dg:
+        todo['gt'] = dg
     todo.update(site_pending(state))
     token, chat = _config()
-    test = [x.strip() for x in os.environ.get('TEST_CARDS', '').split(',') if x.strip() in SITE_SETS]
+    test = [x.strip() for x in os.environ.get('TEST_CARDS', '').split(',') if x.strip() in SITE_SETS or x.strip() == 'gt']
     if '--check' in sys.argv:
         print(f"카드: 보낼 것 {todo or '없음'}{' · 시험 ' + ','.join(test) if test else ''} · 텔레그램 설정 {'있음' if token else '없음'}")
         return 0 if ((todo or test) and token) else 1
@@ -522,6 +605,10 @@ def main():
     ok = True
     for g in test:                       # 시험 전송: 상태 파일에 기록하지 않는다
         try:
+            if g == 'gt':
+                send_each(token, chat, render(gt_cards(gt), os.path.join(ROOT, '.ath_cards')))
+                print('✓ gt 시험 전송')
+                continue
             td = (str(_read(HM, {}).get('asOf') or '')[:10] if g == 'hm' else str(_read(HMUS, {}).get('date') or '') if g == 'hmus'
                   else str(_read(RS, {}).get('baseDate') or '')) or 'test'
             send_each(token, chat, site_shots([(k, td) for k in SITE_SETS[g]], os.path.join(ROOT, '.ath_cards')))
@@ -536,6 +623,8 @@ def main():
             else:
                 if g == 'inv':
                     cards = [(f'investor_{d}.png', inv_card_html(inv))]
+                elif g == 'gt':
+                    cards = gt_cards(gt)
                 else:
                     cards = [(f'ath_{k}_{d}.png', card_html(k, nm, mk[k])) for k, nm in GROUPS[g]]
                 send_each(token, chat, render(cards, os.path.join(ROOT, '.ath_cards')))
