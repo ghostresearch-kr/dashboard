@@ -82,9 +82,12 @@ def compare_kw(groups):
             time.sleep(random.uniform(*GAP))
         ex = api('explore', {'comparisonItem': [{'keyword': k.split('@')[0], 'geo': (k.split('@') + [''])[1], 'time': 'today 5-y'} for k in g],
                              'category': 0, 'property': ''})
-        w = next(x for x in ex['widgets'] if x['id'] == 'TIMESERIES')
-        td = api('widgetdata/multiline', w['request'], token=w['token'])['default']['timelineData']
         print('묶음:', ' / '.join(g))
+        w = next((x for x in ex['widgets'] if x['id'] == 'TIMESERIES'), None)
+        td = api('widgetdata/multiline', w['request'], token=w['token'])['default']['timelineData'] if w else []
+        if not td:
+            print('  비교할 값 없음 (전세계와 국가를 한 묶음에 섞으면 안 됨)')
+            continue
         for j, k in enumerate(g):
             v = [x['value'][j] for x in td]
             yr = [statistics.fmean(v[max(0, len(v) - 52 * (n + 1)):len(v) - 52 * n]) for n in range(4, -1, -1)]
