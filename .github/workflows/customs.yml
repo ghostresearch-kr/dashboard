@@ -1,0 +1,37 @@
+name: 라면 수출 확정치 (관세청)
+
+on:
+  workflow_dispatch:
+    inputs:
+      probe:
+        description: '이 달(YYYYMM)만 시험 조회'
+        default: ''
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: customs-fetch
+  cancel-in-progress: false
+
+jobs:
+  customs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TZ: Asia/Seoul
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 시험 조회
+        if: ${{ inputs.probe }}
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          YM: ${{ inputs.probe }}
+        run: python customs_fetch.py --probe "$YM"
