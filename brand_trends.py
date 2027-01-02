@@ -7,13 +7,14 @@
 - 받은 것은 trends/brand-raw.json 에 바로 저장. 막히면 그 자리에서 멈추고 다음 실행이 못 받은 브랜드만 이어 받는다.
 
   python brand_trends.py                수집 + 저장
-  python brand_trends.py --out DIR      사이트 파일은 그대로 두고 DIR 에만 저장 (시험용)
+  python brand_trends.py --out DIR      사이트 파일은 그대로 두고 DIR 에만 저장, 사이트 값과 비교 출력 (시험용)
 """
 import datetime as dt
 import http.cookiejar
 import json
 import os
 import random
+import statistics
 import sys
 import time
 import urllib.error
@@ -119,6 +120,32 @@ def build(brands, raw, wk, final, now):
             'brands': [{**{k: b[k] for k in ('k', 'label', 'cat', 'kw')}, 'v': [s['v'].get(d) for d in x]} for b, s in have]}
 
 
+def compare(old, new):
+    """지금 사이트에 있는 값과 겹치는 주끼리 비교 (시험용 출력)"""
+    def mom(v):   # 사이트의 강세·약세 계산과 같음: 최근 4주 중앙값 ÷ 그 앞 12주 중앙값
+        md = lambda a: statistics.median([x for x in a if x is not None])
+        r, b = md(v[-4:]), md(v[-16:-4])
+        thin = sum(x == 0 for x in v) > 8 or max(r, b) < 20
+        return (r - b) / max(b, 10) * 100, thin
+    o = {b['k']: b['v'] for b in old['brands']}
+    print(f"비교: 사이트 {old['asOf']} ({old['updated']}) ↔ 이번 {new['asOf']}")
+    rank = {'사이트': [], '이번': []}
+    for b in new['brands']:
+        if b['k'] not in o:
+            continue
+        a, c = dict(zip(old['x'], o[b['k']])), dict(zip(new['x'], b['v']))
+        ds = [d for d in new['x'] if a.get(d) is not None and c.get(d) is not None]
+        A, C = [a[d] for d in ds], [c[d] for d in ds]
+        (m0, t0), (m1, t1) = mom(A), mom(C)
+        rank['사이트'] += [] if t0 else [(m0, b['label'])]
+        rank['이번'] += [] if t1 else [(m1, b['label'])]
+        print(f"  {b['label']:<13} {len(ds)}주 상관 {statistics.correlation(A, C):.3f} 평균차 {sum(abs(x - y) for x, y in zip(A, C)) / len(ds):4.1f}"
+              f" 마지막 {A[-1]:>3}→{C[-1]:>3} 추세 {m0:+4.0f}%→{m1:+4.0f}%{' (검색량 적음)' if t1 else ''}")
+    for k, r in rank.items():
+        r.sort(reverse=True)
+        print(f"  {k}: 강세 {', '.join(n for _, n in r[:3])} / 약세 {', '.join(n for _, n in r[:-4:-1])}")
+
+
 def main():
     test = sys.argv[sys.argv.index('--out') + 1] if '--out' in sys.argv else None
     rawp, outp = (os.path.join(test, 'brand-raw.json'), os.path.join(test, 'brand-trends.json')) if test else (RAW, OUT)
@@ -156,7 +183,10 @@ def main():
         print('받은 브랜드가 적어 사이트 파일은 그대로 둠')
         return 1
     if got:
-        save(outp, build(brands, raw, wk, final, now), separators=(',', ':'))
+        new = build(brands, raw, wk, final, now)
+        if test:
+            compare(load(OUT, None) or new, new)
+        save(outp, new, separators=(',', ':'))
         print('저장:', os.path.relpath(outp, HERE))
     return 0
 
