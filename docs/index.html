@@ -369,6 +369,8 @@ button{font-family:inherit}
 .gt-card .h{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
 .gt-card .nm{font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gt-card .gt-cv{font-size:12px;font-weight:700;color:var(--text2);margin-top:2px}
+.gt-card .gt-p{text-align:right;flex-shrink:0}.gt-card .gt-p .pill{display:inline-block}.gt-card .gt-p .ct{margin-top:3px;white-space:nowrap}
+.gt-card .gt-p i{display:inline-block;width:16px;border-top:2px dashed #8A93A1;vertical-align:4px;margin-right:5px}
 .gt-card .gt-ch{height:120px;position:relative;margin-top:8px}
 .gt-up{color:var(--up);background:var(--up-bg)}.gt-dn{color:var(--down);background:var(--down-bg)}.gt-fl{color:var(--text2);background:var(--line2)}
 @media(max-width:1100px){.gt-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -771,7 +773,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
       <div class="hd"><h3>전체 브랜드</h3>
         <div class="ctl">
           <select class="sel" id="gtCat"><option value="ALL">전체 카테고리</option></select>
-          <select class="sel" id="gtSort"><option value="m">최근 4주 vs 직전 12주</option><option value="cur">현재 관심도</option><option value="cat">카테고리</option></select></div></div>
+          <select class="sel" id="gtSort"><option value="m">추세순</option><option value="cur">현재 관심도</option><option value="cat">카테고리</option></select></div></div>
       <div class="gt-grid" id="gtGrid"></div>
     </section>
   </main>
@@ -3814,8 +3816,10 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     const sparse = v.filter(x => x === 0).length > 8;   // 검색량이 적어 받을 때마다 값이 크게 달라짐 → 추세 표시 안 함
     const ok = !sparse && recent != null && base != null && Math.max(recent, base) >= 5;
     const thin = sparse || Math.max(recent ?? 0, base ?? 0) < 20;
+    if (b.m !== undefined) return {cur, thin: b.thin, m: b.m};   // 수집할 때 계산한 값 (계절 브랜드는 작년 같은 4주와 비교)
     return {cur, recent, base, thin, m: ok ? (recent - base) / Math.max(base, 10) * 100 : null};
   }
+  const gtBase = b => b.base === 'ly' ? '작년 대비' : '직전 12주 대비';
   const gtCls = m => m == null ? 'gt-fl' : m >= 3 ? 'gt-up' : m <= -3 ? 'gt-dn' : 'gt-fl';
   const gtPct = m => m == null ? '–' : (m > 0 ? '+' : '') + Math.round(m) + '%';
   function gtLine(cv, b, st, big){
@@ -3824,10 +3828,11 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
       data:{labels: GT.x, datasets:[{data: b.v, borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, tension: .25, spanGaps: true,
         pointHoverBackgroundColor: col, pointHoverBorderColor: '#fff', pointHoverBorderWidth: 2,
         segment:{borderColor: c => c.p0DataIndex >= n - 5 ? col : '#B8BEC7'},
-        fill: {target: 'origin'}, backgroundColor: 'rgba(13,17,23,.03)'}]},
+        fill: {target: 'origin'}, backgroundColor: 'rgba(13,17,23,.03)'},
+        ...(b.ly ? [{data: b.ly, borderColor: '#8A93A1', borderWidth: big ? 1.4 : 1.2, borderDash: [3, 3], pointRadius: 0, pointHoverRadius: 0, tension: .25, spanGaps: true, fill: false}] : [])]},
       options:{responsive: true, maintainAspectRatio: false, animation: false,
         interaction:{mode: 'index', intersect: false},
-        plugins:{legend:{display: false}, tooltip:{displayColors: false, callbacks:{title: i => i[0].label.replace(/-/g, '.'), label: i => b.label + ' ' + i.formattedValue}}},
+        plugins:{legend:{display: false}, tooltip:{displayColors: false, callbacks:{title: i => i[0].label.replace(/-/g, '.'), label: i => (i.datasetIndex ? '작년' : b.label) + ' ' + i.formattedValue}}},
         layout:{padding:{top: 4, right: 2}},
         scales:{x:{display: !!big, grid:{display: false}, border:{display: false},
                    ticks:{maxRotation: 0, autoSkip: false, font:{size: 10}, callback: function(v, i){ const d = GT.x[i]; return d && (i === 0 || d.slice(5, 7) !== GT.x[i - 1].slice(5, 7)) && +d.slice(5, 7) % 3 === 0 ? d.slice(2, 4) + '.' + d.slice(5, 7) : ''; }}},
@@ -3841,7 +3846,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     const rows = GT.brands.map(b => ({b, st: gtStats(b)}));
     const rk = rows.filter(r => r.st.m != null && !r.st.thin).sort((a, z) => z.st.m - a.st.m);
     const top = (arr, el) => {
-      el.innerHTML = arr.map((r, i) => `<div class="gt-row"><span class="r">${i + 1}</span><div style="min-width:0"><div class="nm">${esc(r.b.label)}</div><div class="ct">${esc(r.b.cat)}</div></div><div class="sp"><canvas></canvas></div><span class="pill ${gtCls(r.st.m)}">${gtPct(r.st.m)}</span></div>`).join('');
+      el.innerHTML = arr.map((r, i) => `<div class="gt-row"><span class="r">${i + 1}</span><div style="min-width:0"><div class="nm">${esc(r.b.label)}</div><div class="ct">${esc(r.b.cat)} · ${gtBase(r.b)}</div></div><div class="sp"><canvas></canvas></div><span class="pill ${gtCls(r.st.m)}">${gtPct(r.st.m)}</span></div>`).join('');
       el.querySelectorAll('canvas').forEach((cv, i) => gtLine(cv, arr[i].b, arr[i].st, false));
     };
     top(rk.slice(0, 3), up); top(rk.slice(-3).reverse(), dn);
@@ -3851,7 +3856,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     if (so === 'm') list.sort((a, z) => mv(z) - mv(a));
     else if (so === 'cur') list.sort((a, z) => (z.st.cur ?? -1) - (a.st.cur ?? -1));
     else list.sort((a, z) => GT.cats.indexOf(a.b.cat) - GT.cats.indexOf(z.b.cat) || mv(z) - mv(a));
-    grid.innerHTML = list.map(r => `<div class="gt-card"><div class="h"><div style="min-width:0"><div class="nm">${esc(r.b.label)}</div><div class="ct">${esc(r.b.cat)}</div></div><span class="pill ${gtCls(r.st.m)}">${gtPct(r.st.m)}</span></div><div class="gt-ch"><canvas></canvas></div></div>`).join('');
+    grid.innerHTML = list.map(r => `<div class="gt-card"><div class="h"><div style="min-width:0"><div class="nm">${esc(r.b.label)}</div><div class="ct">${esc(r.b.cat)}</div></div><div class="gt-p"><span class="pill ${gtCls(r.st.m)}">${gtPct(r.st.m)}</span><div class="ct">${r.b.ly ? '<i></i>' : ''}${gtBase(r.b)}</div></div></div><div class="gt-ch"><canvas></canvas></div></div>`).join('');
     grid.querySelectorAll('canvas').forEach((cv, i) => gtLine(cv, list[i].b, list[i].st, true));
   }
   async function loadGt(){

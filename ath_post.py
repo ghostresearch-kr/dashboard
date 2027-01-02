@@ -343,13 +343,14 @@ def gt_pending(gt, state, now=None):
     return d if full or now >= late else None
 
 
-def _gt_chart(x, v, col):
+def _gt_chart(x, v, col, ly=None):
     W, H, PL, PR, PT, PB = 276, 150, 34, 4, 8, 26
     n = len(x)
     X = lambda i: PL + i / (n - 1) * (W - PL - PR)
     Y = lambda a: PT + (1 - a / 100) * (H - PT - PB)
     pts = [(i, X(i), Y(a)) for i, a in enumerate(v) if a is not None]
     line = lambda ps: ' '.join(f'{a:.1f},{b:.1f}' for _, a, b in ps)
+    prev = [(i, X(i), Y(a)) for i, a in enumerate(ly or []) if a is not None]
     cut = n - 5                                    # 마지막 4주 구간만 색 (사이트와 같음)
     g = [f'<line x1="{PL}" x2="{W - PR}" y1="{Y(a):.1f}" y2="{Y(a):.1f}" stroke="#E9EBEF"/>'
          f'<text x="{PL - 7}" y="{Y(a):.1f}" text-anchor="end" dominant-baseline="middle">{a}</text>' for a in (0, 50, 100)]
@@ -360,6 +361,8 @@ def _gt_chart(x, v, col):
             g.append(f'<text x="{min(max(X(i), PL + 12), W - 20):.1f}" y="{H - 5}" text-anchor="middle">{d[2:4]}.{d[5:7]}</text>')
     g.append(f'<polygon points="{pts[0][1]:.1f},{Y(0):.1f} {line(pts)} {pts[-1][1]:.1f},{Y(0):.1f}" fill="rgba(13,17,23,.035)"/>')
     st = 'fill="none" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"'
+    if prev:
+        g.append(f'<polyline points="{line(prev)}" fill="none" stroke="#8A93A1" stroke-width="2" stroke-dasharray="5 4"/>')
     g.append(f'<polyline points="{line([p for p in pts if p[0] <= cut])}" stroke="#B8BEC7" {st}/>')
     g.append(f'<polyline points="{line([p for p in pts if p[0] >= cut])}" stroke="{col}" {st}/>')
     return f'<svg class="gc" viewBox="0 0 {W} {H}" aria-hidden="true">{"".join(g)}</svg>'
@@ -368,9 +371,10 @@ def _gt_chart(x, v, col):
 GT_CSS = """
 .gg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .gb{background:#fff;border-radius:20px;padding:18px 18px 12px;box-shadow:0 1px 3px rgba(13,17,23,.08);min-width:0}
-.gb .t{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:10px}
+.gb .t{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:6px}
 .gb .n{font-size:26px;font-weight:800;letter-spacing:-0.01em;white-space:nowrap}
-.gb .c{font-size:18px;color:#5B6472;margin-top:2px;white-space:nowrap}
+.gb .c{font-size:17px;color:#5B6472;white-space:nowrap;align-items:center;margin-bottom:12px}
+.gb .c i{display:inline-block;width:20px;border-top:3px dashed #8A93A1;vertical-align:5px;margin-right:6px}
 .gb .p{font-size:23px;font-weight:800;border-radius:999px;padding:3px 12px;white-space:nowrap}
 svg.gc{display:block;width:100%;height:auto}
 svg.gc text{font-size:15px;fill:#5B6472;font-family:'Pretendard','Noto Sans KR',sans-serif}
@@ -380,7 +384,7 @@ svg.gc text{font-size:15px;fill:#5B6472;font-family:'Pretendard','Noto Sans KR',
 def gt_cards(gt):
     """[(파일명, html)] — 트렌드 탭에서 빨강(+3% 이상)·파랑(−3% 이하)으로 표시되는 브랜드"""
     from brand_trends import trend
-    rows = [(trend(b['v'])[0], b) for b in gt['brands']]
+    rows = [(b['m'] if 'm' in b else trend(b['v'])[0], b) for b in gt['brands']]
     side = {'up': sorted((r for r in rows if r[0] is not None and r[0] >= 3), key=lambda r: -r[0]),
             'dn': sorted((r for r in rows if r[0] is not None and r[0] <= -3), key=lambda r: r[0])}
     d0 = datetime.date.fromisoformat(gt['asOf'])
@@ -390,14 +394,15 @@ def gt_cards(gt):
         if not side[k]:
             continue
         tiles = ''.join(
-            f'<div class="gb"><div class="t"><div><div class="n">{html.escape(b["label"])}</div>'
-            f'<div class="c">{html.escape(b["cat"])}</div></div><span class="p" style="color:{col};background:{bg}">'
-            f'{"+" if m > 0 else MINUS}{abs(math.floor(m + .5))}%</span></div>{_gt_chart(gt["x"], b["v"], col)}</div>' for m, b in side[k])
+            f'<div class="gb"><div class="t"><div class="n">{html.escape(b["label"])}</div><span class="p" style="color:{col};background:{bg}">'
+            f'{"+" if m > 0 else MINUS}{abs(math.floor(m + .5))}%</span></div>'
+            f'<div class="t c"><span>{html.escape(b["cat"])}</span><span>{"<i></i>작년 대비" if b.get("ly") else "직전 12주 대비"}</span></div>'
+            f'{_gt_chart(gt["x"], b["v"], col, b.get("ly"))}</div>' for m, b in side[k])
         out.append((f'gt_{k}_{gt["asOf"]}.png',
                     f'<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><style>{CSS}{GT_CSS}</style></head>'
                     f'<body><div class="wrap" id="wrap"><div class="head"><div class="logo">{GHOST_DARK}</div>'
                     f'<div class="ttl"><h1>브랜드 트렌드 <span style="color:{col}">{nm}</span></h1>'
-                    f'<div class="d">Google Trends · {d0:%Y.%m.%d} ~ {d1:%m.%d} · 최근 4주 vs 직전 12주</div></div>'
+                    f'<div class="d">Google Trends · {d0:%Y.%m.%d} ~ {d1:%m.%d} 주간</div></div>'
                     f'<div class="brand"><b>Ghost</b>Research</div></div><div class="gg">{tiles}</div>'
                     f'<div class="foot"><div class="r">G·H·O·S·T</div></div></div></body></html>'))
     return out

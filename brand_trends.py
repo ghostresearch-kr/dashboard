@@ -1,17 +1,21 @@
-"""브랜드 주간 검색 관심도(Google Trends) 수집 → docs/data/brand-trends.json ('트렌드' 탭)
+"""브랜드 주간 검색 관심도(Google Trends) 수집 → docs/data/brand-trends.json ('트렌드' 탭, 텔레그램 카드)
 
 브랜드 추가·삭제는 brand_list.json 만 고치면 된다 (kw = 구글 트렌드 검색어).
+season: true = 계절을 타는 브랜드 → 추세를 작년 같은 4주와 비교. false = 직전 12주와 비교. 안 적으면 5년치로 자동 판정.
 
-- 전세계·최근 12개월 주간 값. 값은 브랜드마다 1년 최고점을 100으로 맞춘 지수라 매번 통째로 새로 받는다.
+- 전세계·최근 5년 주간 값을 받아 최근 1년(계절 브랜드는 작년 같은 주 포함)만 최고점 100으로 맞춰 싣는다.
+  구글 지수는 받을 때마다 기준이 바뀌므로 이어 붙이지 않고 매번 통째로 새로 받는다.
 - 한 주는 일요일 시작(UTC). 시작 4일이 지난 주부터 '집계 중'(partial)으로 싣고, 주가 끝나면 확정치로 다시 받는다.
 - 받은 것은 trends/brand-raw.json 에 바로 저장. 막히면 그 자리에서 멈추고 다음 실행이 못 받은 브랜드만 이어 받는다.
 
   python brand_trends.py                수집 + 저장
+  python brand_trends.py --season       저장된 5년치로 계절성 점수 출력 (0.55 이상이면 계절 브랜드)
   python brand_trends.py --out DIR      사이트 파일은 그대로 두고 DIR 에만 저장, 사이트 값과 비교 출력 (시험용)
 """
 import datetime as dt
 import http.cookiejar
 import json
+import math
 import os
 import random
 import statistics
@@ -30,6 +34,7 @@ KST = dt.timezone(dt.timedelta(hours=9))
 API = 'https://trends.google.com/trends/api/'
 GAP = (8, 14)        # 브랜드 사이 쉬는 시간(초)
 MIN_DAYS = 4         # 이만큼 지난 주부터 실음
+SEASON_MIN = 0.55    # 계절성 점수가 이 이상이면 작년 대비로 비교
 MIN_SHARE = 0.7      # 이번 회차에 이만큼은 받아야 사이트에 올림
 UA = ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) '
       'Chrome/131.0.0.0 Safari/537.36')
@@ -69,15 +74,15 @@ def api(path, req, **kw):
     return json.loads(txt[txt.index('{'):])
 
 
-def fetch(kw, span='today 12-m'):
-    ex = api('explore', {'comparisonItem': [{'keyword': kw, 'geo': '', 'time': span}], 'category': 0, 'property': ''})
+def fetch(kw):
+    ex = api('explore', {'comparisonItem': [{'keyword': kw, 'geo': '', 'time': 'today 5-y'}], 'category': 0, 'property': ''})
     w = next(x for x in ex['widgets'] if x['id'] == 'TIMESERIES')
     td = api('widgetdata/multiline', w['request'], token=w['token'])['default']['timelineData']
     day = lambda x: dt.datetime.fromtimestamp(int(x['time']), UTC).strftime('%Y-%m-%d')
-    v = {day(x): x['value'][0] for x in td}
-    if len(v) < 40 or not any(v.values()):
+    v = [x['value'][0] for x in td]
+    if len(v) < 200 or not any(v):
         raise ValueError(f'값이 비었거나 짧음 ({len(v)}주)')
-    return {'v': v, 'part': [day(x) for x in td if x.get('isPartial')]}
+    return {'x0': day(td[0]), 'v': v, 'part': [day(x) for x in td if x.get('isPartial')]}
 
 
 def target(now):
@@ -105,71 +110,92 @@ def save(p, obj, **kw):
 
 def done(s, kw, wk, final):
     """이번 회차 값이 이미 있는지. 확정 회차인데 그 주가 아직 집계 중으로 나왔으면 다시 받는다"""
-    if not s or s['kw'] != kw or s['wk'] != wk:
+    if not s or 'x0' not in s or s['kw'] != kw or s['wk'] != wk:
         return False
     return s['final'] and wk not in s['part'] if final else True
 
 
-def build(brands, raw, wk, final, now):
-    have = [(b, raw[b['k']]) for b in brands if raw.get(b['k'], {}).get('kw') == b['kw']]
-    x = sorted({d for _, s in have for d in s['v'] if d <= wk})[-53:]
-    cats = list(dict.fromkeys(b['cat'] for b in brands))
-    return {'asOf': x[-1], 'run': now.astimezone(KST).strftime('%Y-%m-%d'), 'geo': '전세계',
-            'partial': not final or any(wk in s['part'] for _, s in have if s['wk'] == wk),
-            'updated': now.astimezone(KST).strftime('%Y-%m-%d %H:%M'), 'cats': cats, 'x': x,
-            'brands': [{**{k: b[k] for k in ('k', 'label', 'cat', 'kw')}, 'v': [s['v'].get(d) for d in x]} for b, s in have]}
+def weeks(s):
+    d0 = dt.date.fromisoformat(s['x0'])
+    return {(d0 + dt.timedelta(days=7 * i)).isoformat(): v for i, v in enumerate(s['v'])}
 
 
-def trend(v):
-    """(추세 %, TOP3에서 빼는지) — 트렌드 탭 gtStats 와 같은 계산: 최근 4주 중앙값을 그 앞 12주 중앙값과 비교"""
+def season_score(v):
+    """해마다 같은 모양이 되풀이되는 정도: 52주씩 끊은 연도별 흐름끼리의 상관계수 중앙값 (3년 미만이면 None)"""
+    ys = []
+    for e in range(len(v), 51, -52):
+        a = v[e - 52:e]
+        if statistics.median(a) < 4 or a.count(0) > 3:
+            continue
+        a = [math.log(max(statistics.fmean(a[max(0, i - 2):i + 3]), .5)) for i in range(52)]
+        k, c = statistics.linear_regression(range(52), a)
+        ys.append([y - k * i - c for i, y in enumerate(a)])
+    if len(ys) < 3:
+        return None
+    return statistics.median(statistics.correlation(p, q) for i, p in enumerate(ys) for q in ys[i + 1:])
+
+
+def trend(v, ly=None):
+    """(추세 %, TOP3에서 빼는지): 최근 4주 중앙값을 작년 같은 4주(ly가 있으면) 또는 직전 12주와 비교"""
     md = lambda a: statistics.median(a) if (a := [x for x in a if x is not None]) else None
-    r, b = md(v[-4:]), md(v[-16:-4])
+    r, b = md(v[-4:]), md(ly[-4:] if ly else v[-16:-4])
     sparse = sum(x == 0 for x in v) > 8          # 검색량이 적어 받을 때마다 값이 크게 달라짐
     hi = max(r or 0, b or 0)
     ok = not sparse and r is not None and b is not None and hi >= 5
-    return ((r - b) / max(b, 10) * 100 if ok else None), sparse or hi < 20
+    return (round((r - b) / max(b, 10) * 100, 1) if ok else None), sparse or hi < 20
+
+
+def build(brands, raw, wk, final, now):
+    end = dt.date.fromisoformat(wk)
+    x = [(end - dt.timedelta(days=7 * i)).isoformat() for i in range(52, -1, -1)]
+    back = [(end - dt.timedelta(days=7 * (i + 52))).isoformat() for i in range(52, -1, -1)]
+    out, part = [], not final
+    for b in brands:
+        s = raw.get(b['k'])
+        if not s or s['kw'] != b['kw'] or 'x0' not in s:
+            continue
+        w = weeks(s)
+        season = b.get('season')
+        if season is None:
+            season = (season_score(s['v']) or 0) >= SEASON_MIN
+        v, ly = [w.get(d) for d in x], [w.get(d) for d in back] if season else None
+        top = max([a for a in v + (ly or []) if a is not None], default=0)
+        if not top:
+            continue
+        fit = lambda a: [None if y is None else y / top * 100 for y in a]
+        v, ly = fit(v), ly and fit(ly)
+        m, thin = trend(v, ly)
+        part = part or (s['wk'] == wk and wk in s['part'])
+        rec = {**{k: b[k] for k in ('k', 'label', 'cat', 'kw')}, 'base': 'ly' if season else '12w', 'm': m, 'thin': thin,
+               'v': [None if y is None else round(y) for y in v]}
+        if season:
+            rec['ly'] = [None if y is None else round(y) for y in ly]
+        out.append(rec)
+    return {'asOf': wk, 'run': now.astimezone(KST).strftime('%Y-%m-%d'), 'geo': '전세계', 'partial': part,
+            'updated': now.astimezone(KST).strftime('%Y-%m-%d %H:%M'), 'cats': list(dict.fromkeys(b['cat'] for b in brands)),
+            'x': x, 'brands': out}
 
 
 def compare(old, new):
-    """지금 사이트에 있는 값과 겹치는 주끼리 비교 (시험용 출력)"""
-    o = {b['k']: b['v'] for b in old['brands']}
-    print(f"비교: 사이트 {old['asOf']} ({old['updated']}) ↔ 이번 {new['asOf']}")
-    rank = {'사이트': [], '이번': []}
-    for b in new['brands']:
-        if b['k'] not in o:
-            continue
-        a, c = dict(zip(old['x'], o[b['k']])), dict(zip(new['x'], b['v']))
-        ds = [d for d in new['x'] if a.get(d) is not None and c.get(d) is not None]
-        A, C = [a[d] for d in ds], [c[d] for d in ds]
-        (m0, t0), (m1, t1) = trend(A), trend(C)
-        pc = lambda m: '   –' if m is None else f'{m:+4.0f}%'
-        rank['사이트'] += [] if t0 else [(m0, b['label'])]
-        rank['이번'] += [] if t1 else [(m1, b['label'])]
-        print(f"  {b['label']:<13} {len(ds)}주 상관 {statistics.correlation(A, C):.3f} 평균차 {sum(abs(x - y) for x, y in zip(A, C)) / len(ds):4.1f}"
-              f" 마지막 {A[-1]:>3}→{C[-1]:>3} 추세 {pc(m0)}→{pc(m1)}{' (검색량 적음)' if t1 else ''}")
-    for k, r in rank.items():
-        r.sort(reverse=True)
-        print(f"  {k}: 강세 {', '.join(n for _, n in r[:3])} / 약세 {', '.join(n for _, n in r[:-4:-1])}")
-
-
-def dump5(brands):
-    """최근 5년 주간 값을 기록에 출력 (계절성 확인용)"""
-    for i, b in enumerate(brands):
-        if i:
-            time.sleep(random.uniform(*GAP))
-        try:
-            v = fetch(b['kw'], 'today 5-y')['v']
-            print('5Y|' + b['k'] + '|' + min(v) + '|' + ','.join(str(v[d]) for d in sorted(v)))
-        except Blocked:
-            print('제한됨'); break
-        except Exception as e:
-            print('실패', b['k'], type(e).__name__, e)
+    """지금 사이트에 있는 값과 비교 (시험용 출력)"""
+    o = {b['k']: b for b in old['brands']}
+    pc = lambda m: '   –' if m is None else f'{m:+4.0f}%'
+    print(f"비교: 사이트 {old['asOf']} ({old['updated']}) → 이번 {new['asOf']}")
+    for b in sorted(new['brands'], key=lambda b: -1e9 if b['m'] is None else b['m'], reverse=True):
+        a = o.get(b['k'], {})
+        p = [(u, w) for u, w in zip(dict(zip(old['x'], a.get('v', []))).values(), b['v']) if u is not None and w is not None]
+        cor = f'{statistics.correlation(*zip(*p)):.3f}' if old['x'] == new['x'] and len(p) > 40 else '–'
+        print(f"  {b['label']:<13} {'작년 대비' if b['base'] == 'ly' else '12주 대비'} {pc(b['m'])} (사이트 {pc(a.get('m', trend(a['v'])[0] if a else None))})"
+              f" · 1년 흐름 상관 {cor}{' · 검색량 적음' if b['thin'] else ''}")
 
 
 def main():
-    if '--dump5' in sys.argv:
-        get('https://trends.google.com/trends/explore?hl=en-US')
-        return dump5(load(LIST, []))
+    if '--season' in sys.argv:
+        raw = load(RAW, {})
+        for b in load(LIST, []):
+            c = season_score(raw[b['k']]['v']) if 'x0' in raw.get(b['k'], {}) else None
+            print(f"  {b['label']:<13} {'자료 3년 미만' if c is None else f'{c:5.2f}'}  season: {b.get('season', '자동')}")
+        return 0
     test = sys.argv[sys.argv.index('--out') + 1] if '--out' in sys.argv else None
     rawp, outp = (os.path.join(test, 'brand-raw.json'), os.path.join(test, 'brand-trends.json')) if test else (RAW, OUT)
     now = dt.datetime.now(UTC)
@@ -199,7 +225,7 @@ def main():
         raw[b['k']] = {'kw': b['kw'], 'wk': wk, 'final': final, 'at': now.strftime('%Y-%m-%dT%H:%M:%SZ'), **s}
         save(rawp, raw, separators=(',', ':'))
         got += 1
-        print(f"  {b['label']}: {s['v'].get(wk)}")
+        print(f"  {b['label']}: {weeks(s).get(wk)}")
     miss = [b['label'] for b in brands if raw.get(b['k'], {}).get('wk') != wk or raw[b['k']]['kw'] != b['kw']]
     print(f"{got}개 수집, {time.time() - t0:.0f}초" + (f" · 아직 못 받음: {', '.join(miss)}" if miss else ''))
     if len(brands) - len(miss) < len(brands) * MIN_SHARE:
