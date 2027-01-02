@@ -281,23 +281,51 @@ def _parse_investor_first_row(html, label=""):
     return {}
 
 
-def get_investor_flow():
-    """투자자별 매매동향(억원). finance.naver.com/sise/ 요약이 죽어서
-       아직 살아 있는 '일별 매매동향' 표에서 최근 1행을 읽는다."""
-    result = {"kospi": {}, "kosdaq": {}}
-    today = datetime.now().strftime("%Y%m%d")
-    for key, sosok in (("kospi", "01"), ("kosdaq", "02")):
-        url = ("https://finance.naver.com/sise/investorDealTrendDay.naver"
-               f"?bizdate={today}&sosok={sosok}&page=1")
-        try:
-            r = session.get(url, timeout=10)
-            row = _parse_investor_first_row(_naver_text(r), key.upper())
-            if row:
-                result[key] = row
-            else:
-                print(f"  {key} 매매동향 표를 읽지 못함: {url}")
-        except Exception as e:
-            print(f"  수급 조회 실패 ({key}): {e}")
+def _investor_from_index(code, label):
+    """지수 API의 투자자별 순매수(억원). 반환 (값, 기준일)"""
+    for path in ("integration", "trend"):
+        data = napi(f"https://m.stock.naver.com/api/index/{code}/{path}")
+        d = data.get("dealTrendInfo") if isinstance(data, dict) and data.get("dealTrendInfo") else data
+        if isinstance(d, list):
+            d = d[0] if d else None
+        if not isinstance(d, dict):
+            continue
+        v = {k: _as_num(d.get(f)) for k, f in (("individual", "personalValue"),
+                                               ("foreign", "foreignValue"),
+                                               ("institution", "institutionalValue"))}
+        if all(x is not None for x in v.values()):
+            day = str(d.get("bizdate") or "")
+            print(f"    [{label}] 지수 API({path}) {day} {v}")
+            return {k: int(x) for k, x in v.items()}, day
+    return {}, ""
+
+
+def _investor_from_table(sosok, label, day):
+    """기존 '일별 매매동향' 표 (예비 경로)"""
+    url = ("https://finance.naver.com/sise/investorDealTrendDay.naver"
+           f"?bizdate={day}&sosok={sosok}&page=1")
+    try:
+        r = session.get(url, timeout=10)
+        html = _naver_text(r)
+        row = _parse_investor_first_row(html, label)
+        if not row:
+            print(f"    [{label}] 표 {day}: HTTP {r.status_code} · {len(html)}자 · 표 행 {html.count('<tr')}")
+        return row
+    except Exception as e:
+        print(f"    [{label}] 표 {day}: {type(e).__name__}")
+        return {}
+
+
+def get_investor_flow(day=None, compare=False):
+    """투자자별 매매동향(억원)."""
+    day = day or datetime.now().strftime("%Y%m%d")
+    result = {}
+    for key, code, sosok in (("kospi", "KOSPI", "01"), ("kosdaq", "KOSDAQ", "02")):
+        row, _ = _investor_from_index(code, code)
+        if compare or not row:
+            old = _investor_from_table(sosok, code, day)
+            row = row or old
+        result[key] = row
     return result
 
 
@@ -740,7 +768,7 @@ def main():
 
     # 3. 투자자별 매매동향
     print("\n💰 투자자별 매매동향...")
-    investor = get_investor_flow()
+    investor = get_investor_flow(traded[:10].replace("-", "") or None, compare=not send)
     ki = investor.get("kospi", {})
     di = investor.get("kosdaq", {})
     if ki:
