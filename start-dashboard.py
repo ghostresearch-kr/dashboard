@@ -4707,7 +4707,8 @@ def _annual_eps(sym):
     """결산이 끝난 회계연도의 실제 EPS {'2026-03': 157.3, ...} (재무제표 기준. 추정치 쪽 '작년 EPS'는 틀린 값이 섞여 있음)"""
     now = int(time.time())
     j = yahoo.fetch(f'https://query2.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/{urllib.parse.quote(sym)}'
-                    f'?type=annualBasicEPS&period1={now - 4 * 365 * 86400}&period2={now}')
+                    f'?type=annualBasicEPS,annualDilutedEPS,annualNetIncomeCommonStockholders,annualBasicAverageShares,quarterlyBasicEPS&period1={now - 4 * 365 * 86400}&period2={now}')
+    print('    연간 EPS 응답', sym, json.dumps(j)[:700])
     for x in (j.get('timeseries') or {}).get('result') or []:
         v = [(a.get('asOfDate'), ((a.get('reportedValue') or {}).get('raw'))) for a in x.get('annualBasicEPS') or [] if a]
         if v:
