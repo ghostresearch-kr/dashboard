@@ -1,0 +1,42 @@
+name: 거래대금 리포트 (텔레그램)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'test = 수집만 해서 기록에 출력, send = 텔레그램 전송'
+        required: false
+        default: 'test'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: krx-flow
+  cancel-in-progress: false
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      TZ: Asia/Seoul
+      PYTHONUTF8: '1'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q requests
+      - name: 시험 (전송 안 함)
+        if: inputs.mode != 'send'
+        run: python krx_flow.py
+      - name: 수집 후 전송
+        if: inputs.mode == 'send'
+        env:
+          KRX_BOT_TOKEN: ${{ secrets.KRX_BOT_TOKEN }}
+          KRX_CHAT_IDS: ${{ secrets.KRX_CHAT_IDS }}
+          PYTHONANYWHERE_USER: ${{ secrets.PYTHONANYWHERE_USER }}
+          PYTHONANYWHERE_TOKEN: ${{ secrets.PYTHONANYWHERE_TOKEN }}
+        run: python krx_flow.py --send
