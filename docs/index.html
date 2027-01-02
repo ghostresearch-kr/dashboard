@@ -246,7 +246,9 @@ button{font-family:inherit}
 .dv-r .b u{position:absolute;top:-5px;bottom:-5px;border-left:2px dashed #5B6472}
 .dv-r.me .n{font-weight:800;color:#B4470E}
 .dv-r .v{text-align:right;font-weight:800}.dv-r em{text-align:right;font-size:12.5px;white-space:nowrap}
-@media(max-width:1100px){.dv-ts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rval .dv-ts{grid-template-columns:repeat(3,minmax(0,1fr))}.rval .sc{padding:0}.rv-t{width:100%}.rv-t td,.rv-t th{white-space:nowrap}.rv-t td{font-weight:700}.rv-t .r{text-align:right}
+.rv-t tr.me td{font-weight:800;color:#B4470E;background:#FFF7F1}.rv-t tr.avg td,.rv-t tr.pm td{border-top:1px solid var(--line)}.rv-t em{font-weight:800;font-style:normal}
+@media(max-width:1100px){.dv-ts{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:760px){.rval .dv-ts{grid-template-columns:1fr}}
 @media(max-width:600px){.dv-ts{padding:2px 14px 12px;gap:8px}.dv-gs{padding:0 14px 40px}.dv-t b em{font-size:16px}.dv-r{grid-template-columns:92px minmax(0,1fr) 48px 86px;gap:6px;font-size:12px}.dv-r em{font-size:11px}}
 .plt{border-collapse:collapse;font-size:13px;width:100%;min-width:820px}
 .plt th{font-size:12px;color:var(--text2);font-weight:700;background:#F6F7F9;padding:9px 14px;text-align:left;white-space:nowrap}
@@ -1874,6 +1876,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
         now:[['qSyXY', 'p', '수출 '], ['expY', 'p', '매출 ']]},
       {title:'수출 $1M당 라면 수출 매출', bars:[], lines:[{k:'qRat', nm:'억원 / $1M', c:'#FF8A3D', ax:'y', fill:true, f:'w2'}], now:[['qRat', 'w2', '', '억원']]}
     ],
+    tables: [{kind:'rval', title:'밸류에이션 · 일본 라면 업체 비교'}],
     raw: [
       ['손익', [['매출액', 'rev', 'm'], ['YoY', 'revY', 'p', 1], ['매출총이익', 'gp', 'm'], ['GPM', 'gpm', 'pp', 1], ['영업이익', 'op', 'm'], ['YoY', 'opY', 'p', 1], ['OPM', 'opm', 'pp', 1]]],
       ['제품별 매출', [['라면 수출', 'exp', 'm'], ['YoY', 'expY', 'p', 1], ['수출 비중', 'expSh', 'pp', 1], ['라면 내수', 'dom', 'm'], ['소스', 'sauce', 'm'], ['YoY', 'sauceY', 'p', 1], ['상품·기타', 'etc', 'm']]],
@@ -3350,6 +3353,44 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
       <div class="dv-lg"><span><u></u>글로벌 ${GL.length}사 중앙값 ${x1(g)}</span></div>
       <div class="dv-gs">${grp('한국', KR, 'kr')}${grp('미국', US, 'us')}${grp('유럽', EU, 'eu')}</div>`;
   }
+  // 라면 밸류에이션: 삼양식품을 도요스이산·닛신과 비교 (일본 2사는 수집할 때 12월 기준으로 환산)
+  let RVAL = null, rvP = null, rvY = null;
+  function rvalCard(tb){
+    return `<section class="drv-pl dval rval"><div class="hd"><h3>${tb.title}</h3><div class="r"><span class="chip" id="rvAs">불러오는 중…</span><div class="seg" id="rvSeg" role="group" aria-label="연도 선택"></div></div></div><div id="rvBody"></div>${WM}</section>`;
+  }
+  function drawRval(){
+    const box = document.getElementById('rvBody'); if (!box) return;
+    if (!RVAL){
+      if (!rvP) rvP = fetch((window.STATIC ? 'data/ramen-val.json' : 'https://ghostresearch-kr.github.io/dashboard/data/ramen-val.json') + '?v=' + Math.floor(Date.now() / 300000), {cache:'no-store'})
+        .then(r => r.ok ? r.json() : null).then(j => { RVAL = j; rvP = null; if (j) drawRval(); }).catch(() => { rvP = null; });
+      return;
+    }
+    const ps = RVAL.peers, per = (p, y) => (p.eps[y] || {}).per, me = ps.find(p => p.rg === 'KR'), jp = ps.filter(p => p.rg === 'JP');
+    const ys = VYRS.filter(y => ps.every(p => per(p, y)));
+    if (!me || !jp.length || !ys.length) return;
+    if (!ys.includes(rvY)) rvY = ys[Math.min(1, ys.length - 1)];
+    const y = rvY, avg = f => { const v = jp.map(f); return v.some(x => x == null) ? null : v.reduce((a, b) => a + b, 0) / v.length; };
+    const pr = (a, b) => (a / b - 1) * 100, x1 = v => v == null ? '–' : v.toFixed(1) + '배', g = avg(p => per(p, y));
+    const tag = v => `<em class="${v >= 0.5 ? 'up' : v <= -0.5 ? 'dn' : ''}">${v >= 0.5 ? '프리미엄' : v <= -0.5 ? '할인' : '비슷'}${Math.abs(v) >= 0.5 ? ` ${sgn(v)}${Math.abs(v).toFixed(0)}%` : ''}</em>`;
+    const tile = (nm, b, hi) => `<div class="dv-t${hi ? ' hi' : ''}"><span>${nm}</span><b>${tag(pr(per(me, y), b))}</b><small>PER ${x1(per(me, y))} vs ${x1(b)}</small></div>`;
+    const mx = Math.max(...ps.map(p => per(p, y))) * 1.05, pos = v => (v / mx * 100).toFixed(2) + '%';
+    const row = p => `<div class="dv-r${p === me ? ' me' : ''}"><span class="n">${esc(p.name)}</span><span class="b"><i class="us" style="width:${pos(per(p, y))}"></i><u style="left:${pos(g)}"></u></span><span class="v">${x1(per(p, y))}</span>${p === me ? tag(pr(per(p, y), g)) : '<em></em>'}</div>`;
+    const Y0 = ys[0], Y1 = ys[1], gr = p => Y1 ? (p.eps[Y1].eps / p.eps[Y0].eps - 1) * 100 : null;
+    const cols = [...ys.map(v => [`PER ${v.slice(2)}E`, p => per(p, v), x1, 1]), ...(Y1 ? [[`EPS 성장 ${Y1.slice(2)}E`, gr, v => v == null ? '–' : `${sgn(v)}${Math.abs(v).toFixed(1)}%`]] : []),
+      ['EV/EBITDA', p => p.eveb, x1, 1], ['PBR', p => p.pbr, x1, 1], ['ROE', p => p.roe, v => v == null ? '–' : v.toFixed(1) + '%']];
+    const tr = (nm, f, cls, cap) => `<tr class="${cls}"><td class="w">${nm}</td><td class="r">${cap}</td>${cols.map(c => `<td class="r">${f(c)}</td>`).join('')}</tr>`;
+    const d = RVAL.asOf; document.getElementById('rvAs').textContent = `${d.slice(5, 7)}/${d.slice(8, 10)} ${d.slice(11, 16)} 기준`;
+    const sg = document.getElementById('rvSeg');
+    sg.innerHTML = ys.map(v => `<button type="button" data-y="${v}" class="${v === y ? 'on' : ''}">PER ${v.slice(2)}E</button>`).join('');
+    sg.onclick = e => { const b = e.target.closest('button'); if (b){ rvY = b.dataset.y; drawRval(); } };
+    box.innerHTML = `<div class="dv-ts">${tile(`삼양식품 vs 일본 ${jp.length}사 평균`, g, 1)}${jp.map(p => tile(`삼양식품 vs ${esc(p.name)}`, per(p, y))).join('')}</div>
+      <div class="dv-lg"><span><u></u>일본 ${jp.length}사 평균 ${x1(g)}</span></div><div class="dv-gs"><div class="dv-g">${[me, ...jp].map(row).join('')}</div>
+      <div class="sc"><table class="plt rv-t"><thead><tr><th></th><th class="r">시가총액</th>${cols.map(c => `<th class="r">${c[0]}</th>`).join('')}</tr></thead><tbody>
+      ${[me, ...jp].map(p => tr(esc(p.name), c => c[2](c[1](p)), p === me ? 'me' : '', p.cap == null ? '–' : p.cap.toFixed(1) + '조원')).join('')}
+      ${tr(`일본 ${jp.length}사 평균`, c => c[2](avg(c[1])), 'avg', '')}
+      ${tr('삼양 프리미엄 · 할인', c => { const a = c[1](me), b = avg(c[1]); return c[3] && a != null && b ? `<em class="${a >= b ? 'up' : 'dn'}">${sgn(pr(a, b))}${Math.abs(pr(a, b)).toFixed(0)}%</em>` : ''; }, 'pm', '')}
+      </tbody></table></div></div>`;
+  }
   function tlTable(c, tb){
     const rows = c.d[tb.k] || [], NOWY = new Date().getFullYear();
     let lastY = null;
@@ -3470,7 +3511,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
       ${c.drivers ? `<section class="say">${GHOST}<div><div class="k">주가 Driver</div><p>${esc(c.name)}의 주가 Driver는 ${c.drivers.map(x => `<b class="dv-i">${esc(x)}</b>`).join(', ')}입니다.</p></div></section>` : ''}
       <div class="drv-kpi">${kpi}</div>
       <div class="drv-grid">${charts}</div>
-      ${(c.tables || []).map(tb => tb.kind === 'tl' ? tlTable(c, tb) : tb.kind === 'kv' ? kvTable(c, tb) : tb.kind === 'dval' ? dvalCard(tb) : pipeTable(c, tb)).join('')}
+      ${(c.tables || []).map(tb => tb.kind === 'tl' ? tlTable(c, tb) : tb.kind === 'kv' ? kvTable(c, tb) : tb.kind === 'dval' ? dvalCard(tb) : tb.kind === 'rval' ? rvalCard(tb) : pipeTable(c, tb)).join('')}
       <section class="drv-raw"><div class="hd"><h3>RAW DATA</h3><span class="chip">${c.unit}</span></div>
         <div class="sc"><table class="drt"><thead><tr><th>항목</th>${head}</tr></thead><tbody>${body}</tbody></table></div>${WM}</section>
       ${c.rawM ? `<section class="drv-raw"><div class="hd"><h3>${c.rawM.title || 'RAW DATA · Monthly'}</h3><span class="chip">${c.rawM.unit}</span></div>
@@ -3478,7 +3519,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     document.getElementById('drvBack').addEventListener('click', () => renderDrv(null));
     view.querySelectorAll('.drv-raw .sc').forEach(sc => { sc.scrollLeft = sc.scrollWidth; });
     if (typeof Chart !== 'undefined') CH.forEach((sp, n) => { const ch = drvChart(c, sp, document.getElementById('drvc' + n)); if (ch) drvCharts.push(ch); });
-    drawDval();
+    drawDval(); drawRval();
     addCopyBtns(view);
   }
   const CPY_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>';
