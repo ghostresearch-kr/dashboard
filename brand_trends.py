@@ -76,11 +76,12 @@ def api(path, req, **kw):
 
 
 def compare_kw(groups):
-    """검색어 후보끼리 검색량 비교 (묶음마다 같은 눈금, 5개까지). 브랜드를 추가할 때 kw 고르는 용도"""
+    """검색어 후보끼리 검색량 비교 (묶음마다 같은 눈금, 5개까지). 브랜드를 추가할 때 kw 고르는 용도. 국가는 kw@CN 처럼"""
     for i, g in enumerate(groups):
         if i:
             time.sleep(random.uniform(*GAP))
-        ex = api('explore', {'comparisonItem': [{'keyword': k, 'geo': '', 'time': 'today 5-y'} for k in g], 'category': 0, 'property': ''})
+        ex = api('explore', {'comparisonItem': [{'keyword': k.split('@')[0], 'geo': (k.split('@') + [''])[1], 'time': 'today 5-y'} for k in g],
+                             'category': 0, 'property': ''})
         w = next(x for x in ex['widgets'] if x['id'] == 'TIMESERIES')
         td = api('widgetdata/multiline', w['request'], token=w['token'])['default']['timelineData']
         print('묶음:', ' / '.join(g))
@@ -88,7 +89,7 @@ def compare_kw(groups):
             v = [x['value'][j] for x in td]
             yr = [statistics.fmean(v[max(0, len(v) - 52 * (n + 1)):len(v) - 52 * n]) for n in range(4, -1, -1)]
             c = season_score(v)
-            print(f"  {k:<24} 연평균 {' → '.join(f'{y:.1f}' for y in yr)} · 최근 4주 {v[-4:]} · 계절성 {'–' if c is None else f'{c:.2f}'}")
+            print(f"  {k:<24} 연평균 {' → '.join(f'{y:.1f}' for y in yr)} · 최근 4주 {v[-4:]} · 최근 1년 0인 주 {v[-52:].count(0)} · 계절성 {'–' if c is None else f'{c:.2f}'}")
 
 
 def fetch(kw):
