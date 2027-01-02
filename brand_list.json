@@ -4,6 +4,7 @@
   {"k": "d'Alba", "label": "d'Alba", "cat": "뷰티·스킨케어", "kw": "dalba", "season": true},
   {"k": "REEDLE SHOT", "label": "REEDLE SHOT", "cat": "뷰티·스킨케어", "kw": "REEDLE SHOT", "season": false},
   {"k": "Mighty Patch", "label": "Mighty Patch", "cat": "뷰티·스킨케어", "kw": "Mighty Patch", "season": false},
+  {"k": "Dr.Melaxin", "label": "Dr.Melaxin", "cat": "뷰티·스킨케어", "kw": "melaxin", "season": false},
   {"k": "EVERESSE", "label": "EVERESSE", "cat": "뷰티·스킨케어", "kw": "EVERESSE", "season": false},
   {"k": "Atopalm", "label": "Atopalm", "cat": "뷰티·스킨케어", "kw": "Atopalm", "season": false},
   {"k": "Realbarrier", "label": "Realbarrier", "cat": "뷰티·스킨케어", "kw": "Realbarrier", "season": false},
@@ -26,6 +27,8 @@
   {"k": "Arc'teryx", "label": "Arc'teryx", "cat": "패션·럭셔리", "kw": "arcteryx", "season": true},
   {"k": "Lululemon", "label": "Lululemon", "cat": "패션·럭셔리", "kw": "Lululemon", "season": true},
   {"k": "Birkenstock", "label": "Birkenstock", "cat": "패션·럭셔리", "kw": "birkenstock", "season": true},
+  {"k": "Levi's", "label": "Levi's", "cat": "패션·럭셔리", "kw": "levis", "season": true},
+  {"k": "Abercrombie", "label": "Abercrombie", "cat": "패션·럭셔리", "kw": "abercrombie", "season": false},
   {"k": "Pop Mart", "label": "Pop Mart", "cat": "리테일·식품", "kw": "Pop Mart", "season": false},
   {"k": "MINISO", "label": "MINISO", "cat": "리테일·식품", "kw": "MINISO", "season": true},
   {"k": "Buldak", "label": "Buldak", "cat": "리테일·식품", "kw": "buldak", "season": false}
