@@ -13,6 +13,9 @@ on:
         description: '시험 수집 (사이트에 반영하지 않고 지금 값과 비교만)'
         type: boolean
         default: false
+      kw:
+        description: '검색어 후보 비교만 (예: levis,levi''s;melaxin,dr melaxin)'
+        default: ''
   push:
     branches: [main]
     paths: ['brand_list.json']   # 브랜드를 추가하면 그 브랜드만 바로 수집
@@ -39,16 +42,21 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: 검색어 비교
+        if: ${{ inputs.kw }}
+        env:
+          KW: ${{ inputs.kw }}
+        run: python brand_trends.py --kw "$KW"
       - name: 시험 수집
-        if: inputs.test
+        if: ${{ inputs.test && !inputs.kw }}
         run: python brand_trends.py --out "$RUNNER_TEMP/trends"
       - name: 수집
         id: fetch
-        if: ${{ !inputs.test }}
+        if: ${{ !inputs.test && !inputs.kw }}
         continue-on-error: true   # 일부만 받아도 받은 것은 저장
         run: python brand_trends.py
       - name: 저장 · 새 값이 있으면 사이트 배포
-        if: ${{ !inputs.test }}
+        if: ${{ !inputs.test && !inputs.kw }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

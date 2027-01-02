@@ -10,6 +10,7 @@ season: true = 계절을 타는 브랜드 → 추세를 작년 같은 4주와 �
 
   python brand_trends.py                수집 + 저장
   python brand_trends.py --season       저장된 5년치로 계절성 점수 출력 (0.55 이상이면 계절 브랜드)
+  python brand_trends.py --kw "a,b;c,d"  검색어 후보끼리 검색량 비교 (세미콜론으로 묶음 구분)
   python brand_trends.py --out DIR      사이트 파일은 그대로 두고 DIR 에만 저장, 사이트 값과 비교 출력 (시험용)
 """
 import datetime as dt
@@ -72,6 +73,22 @@ def api(path, req, **kw):
     q = {'hl': 'en-US', 'tz': '0', 'req': json.dumps(req), **kw}
     txt = get(API + path + '?' + urllib.parse.urlencode(q))
     return json.loads(txt[txt.index('{'):])
+
+
+def compare_kw(groups):
+    """검색어 후보끼리 검색량 비교 (묶음마다 같은 눈금, 5개까지). 브랜드를 추가할 때 kw 고르는 용도"""
+    for i, g in enumerate(groups):
+        if i:
+            time.sleep(random.uniform(*GAP))
+        ex = api('explore', {'comparisonItem': [{'keyword': k, 'geo': '', 'time': 'today 5-y'} for k in g], 'category': 0, 'property': ''})
+        w = next(x for x in ex['widgets'] if x['id'] == 'TIMESERIES')
+        td = api('widgetdata/multiline', w['request'], token=w['token'])['default']['timelineData']
+        print('묶음:', ' / '.join(g))
+        for j, k in enumerate(g):
+            v = [x['value'][j] for x in td]
+            yr = [statistics.fmean(v[max(0, len(v) - 52 * (n + 1)):len(v) - 52 * n]) for n in range(4, -1, -1)]
+            c = season_score(v)
+            print(f"  {k:<24} 연평균 {' → '.join(f'{y:.1f}' for y in yr)} · 최근 4주 {v[-4:]} · 계절성 {'–' if c is None else f'{c:.2f}'}")
 
 
 def fetch(kw):
@@ -190,6 +207,9 @@ def compare(old, new):
 
 
 def main():
+    if '--kw' in sys.argv:
+        get('https://trends.google.com/trends/explore?hl=en-US')
+        return compare_kw([[k.strip() for k in g.split(',') if k.strip()][:5] for g in sys.argv[sys.argv.index('--kw') + 1].split(';')])
     if '--season' in sys.argv:
         raw = load(RAW, {})
         for b in load(LIST, []):
