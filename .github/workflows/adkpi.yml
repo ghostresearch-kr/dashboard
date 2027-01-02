@@ -1,0 +1,36 @@
+name: 알파벳 광고 지표 (SEC · Tinuiti)
+
+on:
+  workflow_dispatch:
+    inputs:
+      check:
+        description: '과거 분기 재확인만 (저장 안 함)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: adkpi-fetch
+  cancel-in-progress: false
+
+jobs:
+  adkpi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 수집
+        env:
+          CHECK: ${{ inputs.check }}
+        run: |
+          if [ "$CHECK" = "true" ]; then python ad_fetch.py --check; else python ad_fetch.py; fi
