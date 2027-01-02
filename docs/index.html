@@ -3000,9 +3000,53 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     d = D('211050.KQ'); d.ppA = d.mPrem.map((v, i) => v == null || !d.mAg[i] ? null : r(v * 10000 / d.mAg[i]));
     d.pp3 = d.ppA.map((v, i) => { const t = roll(d.ppA, i, 3); return t == null ? null : r(t / 3); });
     d.pp3Y = d.pp3.map((v, i) => v == null || i < 12 || !d.pp3[i - 12] ? null : r((v / d.pp3[i - 12] - 1) * 100));
-    d = D('260970.KQ'); const sy = D('003230.KS');
-    d.sy3Y = d.mx.map(m => { const i = sy.mx.indexOf(m), a = i < 0 ? null : roll(sy.syT, i, 3), b = i < 12 ? null : roll(sy.syT, i - 12, 3); return a == null || !b ? null : r((a / b - 1) * 100); });
+    exDerive();
   })();
+  // 라면·소스 수출 확정치: 관세청에서 매월 15일쯤 자동 수집한 값(data/ramen-export.json)을 위 원자료에 이어 붙인다
+  function exDerive(from){
+    const s = DRIVERS.find(x => x.t === '003230.KS').d, e = DRIVERS.find(x => x.t === '260970.KQ').d, r = v => Math.round(v * 10) / 10;
+    const g = (a, b) => a == null || !b ? null : r((a / b - 1) * 100), sh = (a, b) => a == null || !b ? null : r(a / b * 100);
+    const r3 = (a, i) => i < 2 || [a[i], a[i - 1], a[i - 2]].some(v => v == null) ? null : a[i] + a[i - 1] + a[i - 2];
+    if (from){
+      for (let i = s.mx.indexOf(from); i < s.mx.length; i++){
+        if (s.kxT[i] != null){
+          ['CN', 'US', 'EU', 'JP', 'SEA', 'ETC'].forEach(k => { s['kxs' + k][i] = sh(s['kx' + k][i], s.kxT[i]); });
+          s.kxTM[i] = g(s.kxT[i], s.kxT[i - 1]); s.ryC[i] = s.kxTY[i] = g(s.kxT[i], s.kxT[i - 12]); s.rcf[i] = r(s.kxT[i] / 1000); s.kxTP[i] = null;
+        }
+        if (s.syMY[i] != null){
+          s.syT[i] = s.syMY[i] + s.syWJ[i] + s.syIS[i] + s.sySB[i];
+          s.syTM[i] = g(s.syT[i], s.syT[i - 1]); s.syTY[i] = g(s.syT[i], s.syT[i - 12]); s.syMYsh[i] = sh(s.syMY[i], s.syT[i]); s.sySh[i] = sh(s.syT[i], s.kxT[i]);
+        }
+      }
+      for (let i = e.mx.indexOf(from); i < e.mx.length; i++) if (e.exWJ[i] != null){
+        e.exT[i] = e.exWJ[i] + e.exMJ[i]; e.exY[i] = g(e.exT[i], e.exT[i - 12]); e.mjSh[i] = sh(e.exMJ[i], e.exT[i]); e.ex3Y[i] = i < 14 ? null : g(r3(e.exT, i), r3(e.exT, i - 12));
+      }
+      // 잠정치가 확정되면 그 달의 잠정 막대·점선을 걷어낸다
+      s.kxTYE = s.kxTYE.map((v, i) => s.kxTP[i] != null ? v : s.kxTP[i + 1] != null ? s.kxTY[i] : null);
+      const c = DRIVERS.find(x => x.t === '003230.KS').charts.find(x => x.title === '한국 라면 수출 · 삼양 비중');
+      if (c.estFrom && s.kxTP.every(v => v == null)){
+        c.bars = c.bars.filter(b => !b.est); c.lines = c.lines.filter(l => !l.est); delete c.estFrom; delete c.nowAt;
+        c.now = [['kxT', 'kM'], ['kxTY', 'p', 'YoY '], ['sySh', 'pp', '삼양 비중 ']];
+      }
+    }
+    e.sy3Y = e.mx.map(m => { const i = s.mx.indexOf(m); return i < 0 ? null : g(r3(s.syT, i), i < 14 ? null : r3(s.syT, i - 12)); });
+  }
+  function exMerge(J){
+    const s = DRIVERS.find(x => x.t === '003230.KS').d, e = DRIVERS.find(x => x.t === '260970.KQ').d; let hit = 0;
+    const put = (d, P, key) => Object.keys(P || {}).sort().forEach(m => {
+      let i = d.mx.indexOf(m);
+      if (i < 0){
+        const [y, n] = d.mx[d.mx.length - 1].split('.').map(Number), L = d.mx.length;
+        if (m !== (n === 12 ? `${y + 1}.01` : `${y}.${String(n + 1).padStart(2, '0')}`)) return;
+        Object.values(d).forEach(a => { if (a !== d.mx && Array.isArray(a) && a.length === L) a.push(null); }); d.mx.push(m); i = L;
+      }
+      Object.entries(P[m]).forEach(([k, v]) => { const a = d[key(k)]; if (a[i] == null || Math.abs(a[i] - v) > 8) hit++; a[i] = v; });
+    });
+    put(s, J.kx, k => 'kx' + k); put(s, J.sy, k => 'sy' + k); put(e, J.sauce, k => k === 'MY' ? 'exMJ' : 'exWJ');
+    exDerive(Object.keys(J.kx)[0]);
+    return hit;
+  }
+  let exP = null;
   let drvSel = null, drvCharts = [];
   const GHOST = document.querySelector('section.say svg').outerHTML;
   const SIG = '<span class="sig"><span class="sl"><svg viewBox="-4 -4 128 148" width="11" height="13" aria-hidden="true"><path d="M10,60 A50,50 0 0 1 110,60 L110,120 A16.667,16.667 0 0 1 76.667,120 A16.667,16.667 0 0 1 43.333,120 A16.667,16.667 0 0 1 10,120 Z" fill="#F2F4F8"/><ellipse cx="40" cy="62" rx="7" ry="10" fill="#0D1117"/><line x1="87" y1="72" x2="102" y2="88" stroke="#FF8A3D" stroke-width="9" stroke-linecap="round"/><circle cx="77" cy="61" r="15" fill="#0D1117" stroke="#FF8A3D" stroke-width="6"/></svg></span>GhostResearch</span>';
@@ -3398,6 +3442,8 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
   }
   function renderDrv(t){
     const c = DRIVERS.find(x => x.t === t); drvSel = c ? t : null;
+    if (!exP) exP = fetch((window.STATIC ? 'data/ramen-export.json' : 'https://ghostresearch-kr.github.io/dashboard/data/ramen-export.json') + '?v=' + Math.floor(Date.now() / 300000), {cache:'no-store'})
+      .then(r => r.ok ? r.json() : null).then(j => { if (j && exMerge(j) && (!drvSel || ['003230.KS', '260970.KQ'].includes(drvSel))) renderDrv(drvSel); }).catch(() => {});
     if (c && c.gt && !GTD && !gtP) gtP = fetch(window.STATIC ? 'data/gtrends.json?v=' + Math.floor(Date.now() / 300000) : 'https://ghostresearch-kr.github.io/dashboard/data/gtrends.json?v=' + Math.floor(Date.now() / 300000), {cache:'no-store'})
       .then(r => r.ok ? r.json() : null).then(j => { GTD = j || {series:{}}; if (drvSel === t) renderDrv(t); }).catch(() => { GTD = {series:{}}; });
     if (c && (c.tables || []).some(tb => c.d[tb.k] && c.d[tb.k].dbase) && !DTO && !dtP) dtP = fetch((window.STATIC ? 'data/dart-orders.json' : 'https://ghostresearch-kr.github.io/dashboard/data/dart-orders.json') + '?v=' + Math.floor(Date.now() / 300000), {cache:'no-store'})
