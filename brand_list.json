@@ -30,6 +30,7 @@
   {"k": "Levi's", "label": "Levi's", "cat": "패션·럭셔리", "kw": "levis", "season": true},
   {"k": "Abercrombie", "label": "Abercrombie", "cat": "패션·럭셔리", "kw": "abercrombie", "season": false},
   {"k": "Pop Mart", "label": "Pop Mart", "cat": "리테일·식품", "kw": "Pop Mart", "season": false},
+  {"k": "Jellycat", "label": "Jellycat", "cat": "리테일·식품", "kw": "jellycat", "season": true},
   {"k": "MINISO", "label": "MINISO", "cat": "리테일·식품", "kw": "MINISO", "season": true},
   {"k": "CHAGEE", "label": "CHAGEE", "cat": "리테일·식품", "kw": "chagee", "season": false},
   {"k": "Buldak", "label": "Buldak", "cat": "리테일·식품", "kw": "buldak", "season": false}
