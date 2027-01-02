@@ -19,7 +19,7 @@ def call(path, **q):
     url = BASE + path + '?' + urllib.parse.urlencode({'serviceKey': KEY, **q})
     for i in range(3):
         try:
-            with urllib.request.urlopen(url, timeout=60) as r:
+            with urllib.request.urlopen(url, timeout=25) as r:
                 txt = r.read().decode('utf-8')
             break
         except urllib.error.HTTPError as e:
@@ -28,7 +28,7 @@ def call(path, **q):
                 break
         except (urllib.error.URLError, TimeoutError) as e:
             if i == 2:
-                raise RuntimeError(f'접속 실패 {type(e).__name__}') from None
+                raise RuntimeError(f"접속 실패 {type(e).__name__} {getattr(e, 'reason', '')}") from None
         time.sleep(5 * (i + 1))
     try:
         root = ET.fromstring(txt)
@@ -55,9 +55,12 @@ def probe(ym):
                 print(' / '.join('|'.join(v for v in x.values()) for x in it if any(w in ' '.join(x.values()) for w in ('원주', '밀양', '익산', '성북', '총계'))))
         except RuntimeError as e:
             print(f'== {name}: 실패 {e}')
+            if '접속 실패' in str(e):
+                print('접속이 안 돼 여기서 멈춤')
+                return 1
         time.sleep(1)
 
 
 if __name__ == '__main__':
     if '--probe' in sys.argv:
-        probe(sys.argv[sys.argv.index('--probe') + 1])
+        sys.exit(probe(sys.argv[sys.argv.index('--probe') + 1]))

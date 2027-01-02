@@ -29,6 +29,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: 접속 확인 (키 없이)
+        if: ${{ inputs.probe }}
+        run: |
+          for h in apis.data.go.kr www.data.go.kr; do
+            getent ahosts $h | awk '{print $1}' | sort -u | tr '\n' ' '; echo "<- $h"
+            for i in 1 2; do curl -sS -o /dev/null -m 20 -w "$h HTTP %{http_code} 연결 %{time_connect}s TLS %{time_appconnect}s 전체 %{time_total}s IP %{remote_ip}\n" "https://$h/1220000/nitemtrade/getNitemtradeList" || true; done
+          done
       - name: 시험 조회
         if: ${{ inputs.probe }}
         env:
