@@ -190,7 +190,7 @@ P_SPEND = [r"\bspending on Google (?:paid )?search ads\b(?:, including[^%]{0,90}
 
 def tin_parse(t):
     """본문에서 구글 검색 전체의 지출·클릭 증가율을 찾는다 (쇼핑·텍스트 광고만의 수치는 쓰지 않는다). 문장끼리 값이 다르면 Bad"""
-    ss = re.split(r'(?<=[.!?])\s+(?=[A-Z])', t)
+    ss = [x for b in t.split('¶') for x in re.split(r'(?<=[.!?])\s+(?=[A-Z])', b.strip())]
     last = lambda m: float([g for g in m.groups() if g is not None][-1])
     sp, ck = [], []
     for i, x in enumerate(ss):
@@ -222,7 +222,7 @@ def tinuiti(q):
     b = get(url)
     if not b:
         raise Later(f'Tinuiti {q} 공개 페이지 아직 없음')
-    r = tin_parse(text(b.decode('utf-8', 'replace')))
+    r = tin_parse(text(re.sub(r'(?i)</(?:p|h[1-6]|li|div|td|th|figcaption|section)>', ' ¶ ', b.decode('utf-8', 'replace'))))   # 제목과 본문이 한 문장으로 붙지 않게
     if 'clicks' not in r:
         raise Later(f'Tinuiti {q} 공개 페이지에 클릭 증가율이 없음')
     if len(r['_clicks']) > 1:
@@ -290,7 +290,7 @@ def run(now):
         raise SystemExit('확인 필요: ' + ' / '.join(bad))
 
 
-DAYS = {'4Q25': '2026-02-04', '1Q26': '2026-04-29', '2Q26': '2026-07-22', '3Q26': '2026-10-28'}
+DAYS = {'1Q25': '2025-04-24', '2Q25': '2025-07-23', '3Q25': '2025-10-29', '4Q25': '2026-02-04', '1Q26': '2026-04-29', '2Q26': '2026-07-22', '3Q26': '2026-10-28'}
 
 
 def check():
