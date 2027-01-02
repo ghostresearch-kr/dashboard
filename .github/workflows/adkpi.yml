@@ -29,6 +29,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: PDF 읽는 도구
+        run: command -v pdftotext || { sudo apt-get update -qq; sudo apt-get install -y -qq poppler-utils; } > /dev/null
       - name: 수집
         env:
           CHECK: ${{ inputs.check }}
