@@ -247,6 +247,8 @@ button{font-family:inherit}
 .dv-r .b u{position:absolute;top:-5px;bottom:-5px;border-left:2px dashed #5B6472}
 .dv-r.me .n{font-weight:800;color:#B4470E}
 .dv-r .v{text-align:right;font-weight:800}.dv-r em{text-align:right;font-size:12.5px;white-space:nowrap}
+.ad-in{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 32px;padding:4px 20px 18px}.ad-in label{display:grid;grid-template-columns:104px minmax(0,1fr) 58px;gap:12px;align-items:center;font-size:13px;font-weight:700}.ad-in input{-webkit-appearance:none;appearance:none;width:100%;height:24px;margin:0;background:none;cursor:pointer}.ad-in input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#FF8A3D var(--p,50%),#E3E7ED var(--p,50%))}.ad-in input::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#FF8A3D var(--p,50%),#E3E7ED var(--p,50%))}.ad-in input::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6px;border-radius:50%;background:#FF8A3D;border:3px solid #fff;box-shadow:0 0 0 1px #FF8A3D}.ad-in input::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#FF8A3D;border:3px solid #fff;box-shadow:0 0 0 1px #FF8A3D}.ad-in b{text-align:right;font-weight:800}
+.ad-tb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;padding:0 20px 40px;align-items:start}.ad-tb .sc{padding:0}.ad-tb .plt{min-width:0}.ad-tb .plt td,.ad-tb .plt th{padding-left:10px;padding-right:10px}@media(max-width:900px){.ad-in,.ad-tb{grid-template-columns:minmax(0,1fr)}}@media(max-width:600px){.ad-tb .plt td,.ad-tb .plt th{padding-left:6px;padding-right:6px;font-size:12px}.ad-tb .plt td.w{white-space:normal}}
 .rval .dv-ts{grid-template-columns:repeat(3,minmax(0,1fr))}.rval .sc{padding:0}.rv-t{width:100%}.rv-t td,.rv-t th{white-space:nowrap}.rv-t td{font-weight:700}.rv-t .r{text-align:right}
 .rv-t tr.me td{font-weight:800;color:#B4470E;background:#FFF7F1}.rv-t tr.avg td,.rv-t tr.pm td{border-top:1px solid var(--line)}.rv-t em{font-weight:800;font-style:normal}
 @media(max-width:1100px){.dv-ts{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:760px){.rval .dv-ts{grid-template-columns:1fr}}
@@ -1809,12 +1811,18 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
   const DRV_PEER = [['SY', '삼양식품', '#FF8A3D', 3], ['NI', '닛신', '#0D1117', 2], ['TO', '도요스이산', '#2563D9', 2], ['NS', '농심', '#9AA3B2', 2]];
   const DRIVERS = [{
     t:'GOOG', code:'GOOG', drivers:['GCP Growth 가속', 'Gemini 프론티어 지위 유지', 'FCF 흑자전환', '광고 성장률 +10% YoY 유지'], name:'Alphabet', domain:'google.com', unit:'$M',
-    d: {"agX":["26.02","26.07","26.12"],"agWau":[150,240,500],"agG":[null,60.0,108.3],"agX0":[null,1.6,3.33],"q":["1Q23","2Q23","3Q23","4Q23","1Q24","2Q24","3Q24","4Q24","1Q25","2Q25","3Q25","4Q25","1Q26","2Q26","3Q26"],"rev":[69787,74604,76693,86310,80539,84742,88268,96469,90234,96428,102346,113828,109896,119796,127577],"op":[17415,21838,21343,23697,25472,27425,28521,30972,30606,31271,31228,35934,39696,40770,40576],"search":[40359,42628,44026,48020,46156,48509,49385,54034,50702,54190,56567,63073,60399,63271,63350],"yt":[6693,7665,7952,9200,8090,8663,8921,10473,8927,9796,10261,11383,9883,11055,11207],"network":[7496,7850,7669,8297,7413,7444,7548,7954,7256,7354,7354,7828,6971,7303,7455],"subs":[7413,8142,8339,10794,8739,9312,10656,11633,10379,11203,12870,13758,12384,12911,14289],"cloud":[7454,8031,8411,9192,9574,10347,11353,11955,12260,13624,15157,17664,20028,24768,30709],"svcOp":[21737,23454,23937,26730,27897,29674,30856,32836,32682,33063,33527,40132,40589,39544,39157],"cloudOp":[191,395,266,864,900,1172,1947,2093,2177,2826,3594,5313,6598,8814,11121],"ocf":[23509,28666,30656,18915,28848,26640,30698,39113,36150,27747,48414,52402,42790,39069,42290],"capex":[6289,6888,8055,11019,12012,13186,13061,14276,17197,22466,23953,27851,35674,45439,51355],"fcf":[17220,21778,22601,7896,16836,13454,17637,24837,18953,5281,24461,24551,7116,-6370,-9065],"rpo":[61.7,60.6,64.9,74.1,72.5,78.8,86.8,93.2,92.4,108.2,157.7,242.8,460,514,561],"revY":[2.6,7.1,11.0,13.5,15.4,13.6,15.1,11.8,12.0,13.8,15.9,18.0,21.8,24.2,24.7],"opY":[-13.3,12.3,24.6,30.5,46.3,25.6,33.6,30.7,20.2,14.0,9.5,16.0,29.7,30.4,29.9],"opm":[25.0,29.3,27.8,27.5,31.6,32.4,32.3,32.1,33.9,32.4,30.5,31.6,36.1,34.0,31.8],"cloudY":[28.1,28.0,22.5,25.7,28.4,28.8,35.0,30.1,28.1,31.7,33.5,47.8,63.4,81.8,102.6],"cloudOpm":[2.6,4.9,3.2,9.4,9.4,11.3,17.1,17.5,17.8,20.7,23.7,30.1,32.9,35.6,36.2],"cloudSh":[0.9,1.7,1.1,3.1,3.1,3.8,5.9,6.0,6.2,7.9,9.7,11.7,14.0,18.2,22.1],"rpoQ":[-4.0,-1.8,7.1,14.2,-2.2,8.7,10.2,7.4,-0.9,17.1,45.7,54.0,89.5,11.7,9.1],"rpoY":[22.2,18.4,23.9,15.2,17.5,30.0,33.7,25.8,27.4,37.3,81.7,160.5,397.8,375.0,255.7],"gmX":["24.10","25.03","25.05","25.07","25.10","26.02","26.05","26.07","26.08","26.10"],"gm":[90,350,400,450,650,750,900,950,1000,1000],"gmG":[null,288.9,14.3,12.5,44.4,15.4,20.0,5.6,5.3,0.0],"gtX":["24.05","25.05","25.07","25.10","26.05"],"gtk":[9.7,480,980,1300,3200],"gtG":[null,4848.5,104.2,32.7,146.2],"gaX":["25.10","26.02","26.04","26.05","26.07","26.10"],"ga":[70,100,160,190,220,320],"gaG":[null,42.9,60.0,18.8,15.8,45.5]},
-    hl: [['매출 YoY', 'revY', 'p'], ['영업이익 YoY', 'opY', 'p'], ['GCP YoY', 'cloudY', 'p'], ['GCP 이익 비중', 'cloudSh', 'pp'],
+    d: {"pre":{"q":["1Q22","2Q22","3Q22","4Q22"],"search":[39618,40689,39539,42604],"yt":[6869,7340,7071,7963],"network":[8174,8259,7872,8475]},"pc":[8,8,7,null,5,6,4,null,2,4,7,null,13,13,8],"cpc":[-7,-3,4,null,8,7,8,null,7,8,7,null,5,3,4],"tcl":[null,null,null,null,null,3,3,3,4,7,11,13,14,13,9],"adExt":{"q":"4Q26","rows":[["Bernstein (26.10.29)",10]]},"adk":[["전년 기저","+11.7% → +14.5%","부담","4Q25 +16.7%"],["환율 효과","+1%p → 0%p","부담","역풍 소폭 확대 (회사)"],["유료 클릭","+13% → +8%","확인 필요","미국 광고주 클릭 +13% → +9% (Tinuiti)"],["클릭당 단가","+3% → +4%","소폭 우호","Amazon 쇼핑 광고 이탈 영향 소멸 (Tinuiti)"],["AI Mode 수익화","–","점진 개선","광고 해외 확대 · 수익화율은 기존 검색보다 낮음"]],"agX":["26.02","26.07","26.12"],"agWau":[150,240,500],"agG":[null,60.0,108.3],"agX0":[null,1.6,3.33],"q":["1Q23","2Q23","3Q23","4Q23","1Q24","2Q24","3Q24","4Q24","1Q25","2Q25","3Q25","4Q25","1Q26","2Q26","3Q26"],"rev":[69787,74604,76693,86310,80539,84742,88268,96469,90234,96428,102346,113828,109896,119796,127577],"op":[17415,21838,21343,23697,25472,27425,28521,30972,30606,31271,31228,35934,39696,40770,40576],"search":[40359,42628,44026,48020,46156,48509,49385,54034,50702,54190,56567,63073,60399,63271,63350],"yt":[6693,7665,7952,9200,8090,8663,8921,10473,8927,9796,10261,11383,9883,11055,11207],"network":[7496,7850,7669,8297,7413,7444,7548,7954,7256,7354,7354,7828,6971,7303,7455],"subs":[7413,8142,8339,10794,8739,9312,10656,11633,10379,11203,12870,13758,12384,12911,14289],"cloud":[7454,8031,8411,9192,9574,10347,11353,11955,12260,13624,15157,17664,20028,24768,30709],"svcOp":[21737,23454,23937,26730,27897,29674,30856,32836,32682,33063,33527,40132,40589,39544,39157],"cloudOp":[191,395,266,864,900,1172,1947,2093,2177,2826,3594,5313,6598,8814,11121],"ocf":[23509,28666,30656,18915,28848,26640,30698,39113,36150,27747,48414,52402,42790,39069,42290],"capex":[6289,6888,8055,11019,12012,13186,13061,14276,17197,22466,23953,27851,35674,45439,51355],"fcf":[17220,21778,22601,7896,16836,13454,17637,24837,18953,5281,24461,24551,7116,-6370,-9065],"rpo":[61.7,60.6,64.9,74.1,72.5,78.8,86.8,93.2,92.4,108.2,157.7,242.8,460,514,561],"revY":[2.6,7.1,11.0,13.5,15.4,13.6,15.1,11.8,12.0,13.8,15.9,18.0,21.8,24.2,24.7],"opY":[-13.3,12.3,24.6,30.5,46.3,25.6,33.6,30.7,20.2,14.0,9.5,16.0,29.7,30.4,29.9],"opm":[25.0,29.3,27.8,27.5,31.6,32.4,32.3,32.1,33.9,32.4,30.5,31.6,36.1,34.0,31.8],"cloudY":[28.1,28.0,22.5,25.7,28.4,28.8,35.0,30.1,28.1,31.7,33.5,47.8,63.4,81.8,102.6],"cloudOpm":[2.6,4.9,3.2,9.4,9.4,11.3,17.1,17.5,17.8,20.7,23.7,30.1,32.9,35.6,36.2],"cloudSh":[0.9,1.7,1.1,3.1,3.1,3.8,5.9,6.0,6.2,7.9,9.7,11.7,14.0,18.2,22.1],"rpoQ":[-4.0,-1.8,7.1,14.2,-2.2,8.7,10.2,7.4,-0.9,17.1,45.7,54.0,89.5,11.7,9.1],"rpoY":[22.2,18.4,23.9,15.2,17.5,30.0,33.7,25.8,27.4,37.3,81.7,160.5,397.8,375.0,255.7],"gmX":["24.10","25.03","25.05","25.07","25.10","26.02","26.05","26.07","26.08","26.10"],"gm":[90,350,400,450,650,750,900,950,1000,1000],"gmG":[null,288.9,14.3,12.5,44.4,15.4,20.0,5.6,5.3,0.0],"gtX":["24.05","25.05","25.07","25.10","26.05"],"gtk":[9.7,480,980,1300,3200],"gtG":[null,4848.5,104.2,32.7,146.2],"gaX":["25.10","26.02","26.04","26.05","26.07","26.10"],"ga":[70,100,160,190,220,320],"gaG":[null,42.9,60.0,18.8,15.8,45.5]},
+    hl: [['매출 YoY', 'revY', 'p'], ['영업이익 YoY', 'opY', 'p'], ['검색 광고 YoY', 'searchY', 'p'], ['GCP YoY', 'cloudY', 'p'], ['GCP 이익 비중', 'cloudSh', 'pp'],
          ['FCF', 'fcf', 'mB'], ['RPO', 'rpo', 'b'], ['API 토큰/분', 'ga', 'eok', 'gaX'], ['Gemini 앱 MAU', 'gm', 'mu', 'gmX']],
     charts: [
       {title:'매출액 성장률', bars:[{k:'rev', nm:'매출액 ($B)', div:1000, hi:true}], lines:[{k:'revY', nm:'YoY', c:'#FF8A3D'}], now:[['rev', 'mB'], ['revY', 'p']]},
       {title:'영업이익 성장률', bars:[{k:'op', nm:'영업이익 ($B)', div:1000, hi:true}], lines:[{k:'opY', nm:'YoY', c:'#FF8A3D'}, {k:'opm', nm:'OPM', c:'#9AA3B2', dash:true}], now:[['op', 'mB'], ['opY', 'p']]},
+      {title:'광고 매출 성장률', bars:[{k:'ads', nm:'광고 매출 ($B)', div:1000, hi:true}], lines:[{k:'adsY', nm:'YoY', c:'#FF8A3D'}], now:[['ads', 'mB'], ['adsY', 'p']]},
+      {title:'광고 부문별 성장률', bars:[], pctL:true, lines:[{k:'searchY', nm:'검색', c:'#FF8A3D', ax:'y', w:3, f:'p'}, {k:'ytY', nm:'YouTube', c:'#0D1117', ax:'y', f:'p'}, {k:'networkY', nm:'네트워크', c:'#9AA3B2', ax:'y', f:'p'}], now:[['searchY', 'p', '검색 '], ['ytY', 'p', 'YouTube '], ['networkY', 'p', '네트워크 ']]},
+      {title:'검색 광고 성장률 = 유료 클릭 × 단가', stack:true, pctL:true, bars:[{k:'pc', nm:'유료 클릭', c:'#FF8A3D', f:'p'}, {k:'cpc', nm:'클릭당 단가', c:'#C9CED6', f:'p'}], lines:[{k:'searchY', nm:'검색 광고 YoY', c:'#0D1117', ax:'y', f:'p'}], now:[['pc', 'p', '클릭 '], ['cpc', 'p', '단가 '], ['searchY', 'p', '검색 ']]},
+      {title:'유료 클릭 선행지표', from:'2Q24', pctL:true, bars:[{k:'pc', nm:'Alphabet 유료 클릭', hi:true, f:'p'}], lines:[{k:'tcl', nm:'미국 광고주 클릭 (Tinuiti)', c:'#FF8A3D', ax:'y', w:3, f:'p'}], now:[['tcl', 'p', 'Tinuiti '], ['pc', 'p', 'Alphabet ']]},
+      {title:'검색 광고 2년 누적 성장률', from:'1Q24', pctL:true, bars:[{k:'s2', nm:'2년 누적', hi:true, f:'p'}], lines:[{k:'searchY', nm:'YoY', c:'#FF8A3D', ax:'y', w:3, f:'p'}], now:[['s2', 'p', '2년 누적 '], ['searchY', 'p', 'YoY ']]},
+      {title:'검색 광고 매출 추정', xk:'adX', from:'1Q25', bars:[{k:'adA', nm:'검색 광고 매출 ($B)', div:1000, hi:true}, {k:'adE', nm:'추정', est:true, div:1000}], lines:[{k:'adG', nm:'YoY', c:'#FF8A3D'}], now:[['adE', 'mB'], ['adG', 'p', 'YoY ']]},
       {title:'GCP 성장률', bars:[{k:'cloud', nm:'GCP 매출 ($B)', div:1000, hi:true}], lines:[{k:'cloudY', nm:'YoY', c:'#FF8A3D'}], now:[['cloud', 'mB'], ['cloudY', 'p']]},
       {title:'GCP 영업이익 기여비중', stack:true, bars:[{k:'svcOp', nm:'Services 영업이익 ($B)', div:1000, c:'#D5DAE1'}, {k:'cloudOp', nm:'Cloud 영업이익 ($B)', div:1000, c:'#FF8A3D'}],
         lines:[{k:'cloudSh', nm:'Cloud 비중', c:'#0D1117'}], now:[['cloudOp', 'mB'], ['cloudSh', 'pp']]},
@@ -1827,9 +1835,11 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
       {title:'Antigravity 주간 활성 사용자 (WAU)', xk:'agX', bars:[{k:'agWau', nm:'WAU (만 명)', hi:true, f:'man'}], lines:[{k:'agG', nm:'직전 공개 대비', c:'#FF8A3D'}],
         now:[['agWau', 'man'], ['agX0', 'x', '26.02 대비 ']]}
     ],
+    tables: [{kind:'adest', title:'광고 매출 추정'}, {kind:'kv', k:'adk', title:'4Q26 검색 광고 성장률 변수', cols:['변수', '2Q26 → 3Q26', '4Q26 방향', '내용']}],
     raw: [
       ['손익', [['매출액', 'rev', 'm'], ['YoY', 'revY', 'p', 1], ['영업이익', 'op', 'm'], ['YoY', 'opY', 'p', 1], ['OPM', 'opm', 'pp', 1]]],
-      ['부문 매출', [['Google Search', 'search', 'm'], ['YouTube 광고', 'yt', 'm'], ['Google Network', 'network', 'm'], ['구독·플랫폼·기기', 'subs', 'm'], ['Google Cloud', 'cloud', 'm'], ['YoY', 'cloudY', 'p', 1]]],
+      ['부문 매출', [['Google Search', 'search', 'm'], ['YoY', 'searchY', 'p', 1], ['YouTube 광고', 'yt', 'm'], ['YoY', 'ytY', 'p', 1], ['Google Network', 'network', 'm'], ['YoY', 'networkY', 'p', 1], ['광고 합계', 'ads', 'm'], ['YoY', 'adsY', 'p', 1], ['구독·플랫폼·기기', 'subs', 'm'], ['Google Cloud', 'cloud', 'm'], ['YoY', 'cloudY', 'p', 1]]],
+      ['검색 광고 지표', [['유료 클릭', 'pc', 'p'], ['클릭당 단가', 'cpc', 'p'], ['2년 누적 성장률', 's2', 'p'], ['미국 광고주 클릭 (Tinuiti)', 'tcl', 'p']]],
       ['부문 영업이익', [['Google Services', 'svcOp', 'm'], ['Google Cloud', 'cloudOp', 'm'], ['Cloud OPM', 'cloudOpm', 'pp', 1], ['Cloud 기여비중', 'cloudSh', 'pp', 1]]],
       ['현금흐름', [['영업현금흐름', 'ocf', 'm'], ['CAPEX', 'capex', 'm'], ['FCF', 'fcf', 'm']]],
       ['RPO ($B)', [['RPO', 'rpo', 'b1'], ['QoQ', 'rpoQ', 'p', 1], ['YoY', 'rpoY', 'p', 1]]]
@@ -3042,8 +3052,31 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     d = D('211050.KQ'); d.ppA = d.mPrem.map((v, i) => v == null || !d.mAg[i] ? null : r(v * 10000 / d.mAg[i]));
     d.pp3 = d.ppA.map((v, i) => { const t = roll(d.ppA, i, 3); return t == null ? null : r(t / 3); });
     d.pp3Y = d.pp3.map((v, i) => v == null || i < 12 || !d.pp3[i - 12] ? null : r((v / d.pp3[i - 12] - 1) * 100));
-    exDerive();
+    exDerive(); adDerive();
   })();
+  // 알파벳 광고: 직전 분기 매출에 최근 2년 같은 분기의 전분기 대비 평균을 곱해 다음 분기를 추정한다 (새 실적을 넣으면 한 분기씩 밀린다)
+  var AD;
+  function adDerive(){
+    const li = a => { let i = a.length - 1; while (i >= 0 && a[i] == null) i--; return i; };
+    const c = DRIVERS.find(x => x.t === 'GOOG'), d = c.d, r = v => Math.round(v * 10) / 10, KS = ['search', 'yt', 'network'];
+    const Q = d.pre.q.concat(d.q), T = li(d.search) + d.pre.q.length + 1, g = (a, i) => (a[i] / a[i - 4] - 1) * 100;
+    const nx = q => { const n = +q[0], y = +q.slice(2); return n === 4 ? `1Q${y + 1}` : `${n + 1}Q${y}`; };
+    const M = {sea:(a, i) => a[i - 1] * (a[i - 4] / a[i - 5] + a[i - 8] / a[i - 9]) / 2, stk:(a, i) => a[i - 4] * (1 + (g(a, i - 1) + g(a, i - 5) - g(a, i - 4)) / 100), per:(a, i) => a[i - 4] * (1 + g(a, i - 1) / 100)};
+    const F = {}; KS.forEach(k => { F[k] = d.pre[k].concat(d[k]).slice(0, T); }); F.ads = F.search.map((v, i) => v + F.yt[i] + F.network[i]);
+    const L = {}, ix = []; for (let i = 9; i < T; i++) ix.push(i);
+    const mean = a => a.reduce((x, y) => x + y, 0) / a.length, gr = (v, a, i) => (v / a[i - 4] - 1) * 100;
+    KS.forEach(k => { const a = F[k], o = L[k] = {base:a[T - 4], last:g(a, T - 1), est:{}, mae:{}};
+      Object.keys(M).forEach(m => { o.est[m] = gr(M[m](a, T), a, T); o.mae[m] = mean(ix.map(i => Math.abs(gr(M[m](a, i), a, i) - g(a, i)))); }); });
+    L.ads = {base:F.ads[T - 4], last:g(F.ads, T - 1), mae:{sea:mean(ix.map(i => Math.abs(gr(KS.reduce((s, k) => s + M.sea(F[k], i), 0), F.ads, i) - g(F.ads, i))))}};
+    AD = {next:nx(Q[T - 1]), L, n:ix.length, cpc:d.cpc[li(d.cpc)], bt:ix.slice(-6).reverse().map(i => [Q[i], gr(M.sea(F.search, i), F.search, i), g(F.search, i)])};
+    const n0 = d.pre.q.length; KS.concat('ads').forEach(k => { d[k + 'Y'] = d.q.map((q, i) => i + n0 < T ? r(g(F[k], i + n0)) : null); });
+    d.ads = d.q.map((q, i) => i + n0 < T ? F.ads[i + n0] : null);
+    d.s2 = d.q.map((q, i) => i < 4 || i + n0 >= T ? null : r(g(F.search, i + n0) + g(F.search, i + n0 - 4)));
+    const a = F.search.slice(), X = Q.slice(0, T), fw = 2;
+    for (let j = 0; j < fw; j++){ a.push(M.sea(a, a.length)); X.push(nx(X[X.length - 1])); }
+    d.adX = X.map((q, i) => i < T ? q : q + 'E'); d.adA = a.map((v, i) => i < T ? v : null); d.adE = a.map((v, i) => i < T ? null : Math.round(v)); d.adG = a.map((v, i) => i < 4 ? null : r(g(a, i)));
+    const sp = c.charts.find(x => x.title === '검색 광고 매출 추정'); sp.estFrom = sp.nowAt = AD.next + 'E';
+  }
   // 라면·소스 수출 확정치: 관세청에서 매월 15일쯤 자동 수집한 값(data/ramen-export.json)을 위 원자료에 이어 붙인다
   function exDerive(from){
     const s = DRIVERS.find(x => x.t === '003230.KS').d, e = DRIVERS.find(x => x.t === '260970.KQ').d, r = v => Math.round(v * 10) / 10;
@@ -3394,6 +3427,32 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
   }
   // 라면 밸류에이션: 삼양식품을 도요스이산·닛신과 비교 (일본 2사는 수집할 때 12월 기준으로 환산)
   let RVAL = null, rvP = null, rvY = null;
+  const adP = v => sgn(v) + Math.abs(v).toFixed(1) + '%', adB = v => '$' + (v / 1000).toFixed(1) + 'B';
+  const AD_IN = [['pc', '유료 클릭', -5, 20], ['cpc', '클릭당 단가', -10, 15], ['yt', 'YouTube 광고', -5, 25], ['network', '네트워크 광고', -15, 15]];
+  function adCard(tb){
+    const S = AD.L.search, ext = ((DRIVERS.find(x => x.t === 'GOOG').d.adExt || {}).q === AD.next ? DRIVERS.find(x => x.t === 'GOOG').d.adExt.rows : []);
+    const mt = [['최근 2년 계절성', 'sea'], ['2년 누적 성장률 유지', 'stk'], ['직전 분기 성장률 유지', 'per']].map(([nm, m]) => `<tr class="${m === 'sea' ? 'me' : ''}"><td class="w">${nm}</td><td class="r">${adP(S.est[m])}</td><td class="r">${adB(S.base * (1 + S.est[m] / 100))}</td><td class="r">±${S.mae[m].toFixed(1)}%p</td></tr>`)
+      .concat(ext.map(([nm, v]) => `<tr><td class="w">${esc(nm)}</td><td class="r">${adP(v)}</td><td class="r">${adB(S.base * (1 + v / 100))}</td><td class="r">–</td></tr>`)).join('');
+    const bt = AD.bt.map(([q, e, a]) => `<tr><td class="w">${q}</td><td class="r">${adP(e)}</td><td class="r">${adP(a)}</td><td class="r"><em class="${a >= e ? 'up' : 'dn'}">${sgn(a - e)}${Math.abs(a - e).toFixed(1)}%p</em></td></tr>`).join('');
+    return `<section class="drv-pl dval adest"><div class="hd"><h3>${tb.title}</h3><div class="r"><span class="chip">${AD.next}E</span><button type="button" class="btn" id="adR">기본값</button></div></div>
+      <div class="dv-ts" id="adT"></div>
+      <div class="ad-in">${AD_IN.map(([k, nm, lo, hi]) => `<label><span>${nm}</span><input type="range" min="${lo}" max="${hi}" step="0.01" data-k="${k}" aria-label="${nm} 성장률"><b></b></label>`).join('')}</div>
+      <div class="ad-tb"><div class="sc"><table class="plt rv-t"><thead><tr><th>검색 광고 추정 방식</th><th class="r">${AD.next}E</th><th class="r">매출</th><th class="r">평균 오차</th></tr></thead><tbody>${mt}</tbody></table></div>
+      <div class="sc"><table class="plt rv-t"><thead><tr><th>과거 검증</th><th class="r">추정</th><th class="r">실제</th><th class="r">차이</th></tr></thead><tbody>${bt}</tbody></table></div></div>${WM}</section>`;
+  }
+  function drawAd(){
+    const box = document.getElementById('adT'); if (!box) return;
+    const L = AD.L, ins = [...document.querySelectorAll('.ad-in input')], r = v => Math.round(v * 100) / 100;
+    const def = {cpc:AD.cpc, pc:r(((1 + L.search.est.sea / 100) / (1 + AD.cpc / 100) - 1) * 100), yt:r(L.yt.est.sea), network:r(L.network.est.sea)};
+    const draw = () => {
+      const v = {}; ins.forEach(x => { v[x.dataset.k] = +x.value; x.style.setProperty('--p', ((x.value - x.min) / (x.max - x.min) * 100).toFixed(1) + '%'); x.nextElementSibling.textContent = adP(+x.value); });
+      const G = {search:((1 + v.pc / 100) * (1 + v.cpc / 100) - 1) * 100, yt:v.yt, network:v.network}, R = {}; let t = 0;
+      Object.keys(G).forEach(k => { R[k] = L[k].base * (1 + G[k] / 100); t += R[k]; }); G.ads = (t / L.ads.base - 1) * 100; R.ads = t;
+      box.innerHTML = [['ads', '광고 합계'], ['search', '검색'], ['yt', 'YouTube'], ['network', '네트워크']].map(([k, nm], i) => `<div class="dv-t${i ? '' : ' hi'}"><span>${nm}</span><b><em class="${G[k] >= 0 ? 'up' : 'dn'}">${adP(G[k])}</em></b><small>${adB(R[k])} · 직전 ${adP(L[k].last)} · 오차 ±${L[k].mae.sea.toFixed(1)}%p</small></div>`).join('');
+    };
+    const set = () => { ins.forEach(x => { x.value = def[x.dataset.k]; }); draw(); };
+    ins.forEach(x => x.addEventListener('input', draw)); document.getElementById('adR').addEventListener('click', set); set();
+  }
   function rvalCard(tb){
     return `<section class="drv-pl dval rval"><div class="hd"><h3>${tb.title}</h3><div class="r"><span class="chip" id="rvAs">불러오는 중…</span><div class="seg" id="rvSeg" role="group" aria-label="연도 선택"></div></div></div><div id="rvBody"></div>${WM}</section>`;
   }
@@ -3550,7 +3609,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
       ${c.drivers ? `<section class="say">${GHOST}<div><div class="k">주가 Driver</div><p>${esc(c.name)}의 주가 Driver는 ${c.drivers.map(x => `<b class="dv-i">${esc(x)}</b>`).join(', ')}입니다.</p></div></section>` : ''}
       <div class="drv-kpi${c.hl.length === 3 ? ' n3' : ''}">${kpi}</div>
       <div class="drv-grid">${charts}</div>
-      ${(c.tables || []).map(tb => tb.kind === 'tl' ? tlTable(c, tb) : tb.kind === 'kv' ? kvTable(c, tb) : tb.kind === 'dval' ? dvalCard(tb) : tb.kind === 'rval' ? rvalCard(tb) : pipeTable(c, tb)).join('')}
+      ${(c.tables || []).map(tb => tb.kind === 'tl' ? tlTable(c, tb) : tb.kind === 'kv' ? kvTable(c, tb) : tb.kind === 'dval' ? dvalCard(tb) : tb.kind === 'rval' ? rvalCard(tb) : tb.kind === 'adest' ? adCard(tb) : pipeTable(c, tb)).join('')}
       <section class="drv-raw"><div class="hd"><h3>RAW DATA</h3><span class="chip">${c.unit}</span></div>
         <div class="sc"><table class="drt"><thead><tr><th>항목</th>${head}</tr></thead><tbody>${body}</tbody></table></div>${WM}</section>
       ${c.rawM ? `<section class="drv-raw"><div class="hd"><h3>${c.rawM.title || 'RAW DATA · Monthly'}</h3><span class="chip">${c.rawM.unit}</span></div>
@@ -3558,7 +3617,7 @@ td .c{font-size:12px;margin-left:6px;font-weight:600}
     document.getElementById('drvBack').addEventListener('click', () => renderDrv(null));
     view.querySelectorAll('.drv-raw .sc').forEach(sc => { sc.scrollLeft = sc.scrollWidth; });
     if (typeof Chart !== 'undefined') CH.forEach((sp, n) => { const ch = drvChart(c, sp, document.getElementById('drvc' + n)); if (ch) drvCharts.push(ch); });
-    drawDval(); drawRval();
+    drawDval(); drawRval(); drawAd();
     addCopyBtns(view);
   }
   const CPY_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>';
