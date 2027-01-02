@@ -1,6 +1,10 @@
 name: 알파벳 광고 지표 (SEC · Tinuiti)
 
 on:
+  schedule:
+    # UTC 기준. 이미 받은 분기는 바로 끝남. 실적 발표문은 미국 장 마감 직후(21시대), 10-Q 는 다음 날 12시에 올라온다
+    - cron: '17 13,21,23 16-31 1,4,7,10 *'   # 22:17 · 06:17 · 08:17 KST
+    - cron: '17 13,21 1-20 2,5,8,11 *'       # 22:17 · 06:17 KST
   workflow_dispatch:
     inputs:
       check:
@@ -36,3 +40,20 @@ jobs:
           CHECK: ${{ inputs.check }}
         run: |
           if [ "$CHECK" = "true" ]; then python ad_fetch.py --check; else python ad_fetch.py; fi
+      - name: 저장 · 새 값이 있으면 사이트 배포
+        if: ${{ !cancelled() && inputs.check != true }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "ghost-data-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          [ -f docs/data/goog-ads.json ] || exit 0
+          git add docs/data/goog-ads.json
+          git diff --cached --quiet && { echo '바뀐 값 없음'; exit 0; }
+          git commit -m "알파벳 광고 지표 $(TZ=Asia/Seoul date '+%m/%d %H:%M')"
+          for i in 1 2 3; do
+            git pull --rebase -X theirs --autostash && git push && break
+            [ $i = 3 ] && exit 1
+            sleep 5
+          done
+          gh workflow run update.yml --ref main

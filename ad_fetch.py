@@ -244,7 +244,7 @@ def run(now):
     today = now.date()
     if known(d, J, q, 'rev') is None and today > q_end(q) + dt.timedelta(days=15):
         try:
-            days = [x for x in (today - dt.timedelta(days=i) for i in range(4)) if x.weekday() < 5]
+            days = [x for x in (today - dt.timedelta(days=i) for i in range(6)) if x.weekday() < 5]
             v, ago, fx, day = release(q, days)
             old = back(q, 4)
             dif = {k: (ago[k], known(d, J, old, k)) for k in MONEY if known(d, J, old, k) is not None and abs(ago[k] - known(d, J, old, k)) > 2}
@@ -308,8 +308,10 @@ def check():
                 ok = c == (d['pc'][i], d['cpc'][i])
                 print(q, '10-Q', c, '일치' if ok else '불일치')
                 ng += not ok
-        except (Later, Bad) as e:
-            print(q, type(e).__name__, e)
+        except Later as e:
+            print(q, e)
+        except Bad as e:
+            print(q, 'Bad', e)
             ng += 1
     for q in d['q'][5:]:
         try:
