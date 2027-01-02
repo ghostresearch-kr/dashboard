@@ -223,7 +223,7 @@ def main():
     status['valuation'] = bool(val and val.get('indices'))
 
     # 5-3) 밸류에이션 비교 (방산 13개사, 라면 3사). 이번에 못 받은 회사는 지난 값을 유지
-    sy = (((val or {}).get('stocks') or {}).get('003230.KS') or {}).get('eps')
+    sy = ((val or {}).get('stocks') or {}).get('003230.KS')
     for name, fn, peers in (('defense-val', dash.fetch_defense_valuation, dash.DEFENSE_PEERS),
                             ('ramen-val', lambda: dash.fetch_ramen_valuation(sy), dash.RAMEN_PEERS)):
         dv = step(name, fn, 120)

@@ -4703,9 +4703,22 @@ def _to_dec(eps):
     return out
 
 
-def fetch_ramen_valuation(kr_eps=None):
+def _annual_eps(sym):
+    """결산이 끝난 회계연도의 실제 EPS {'2026-03': 157.3, ...} (재무제표 기준. 추정치 쪽 '작년 EPS'는 틀린 값이 섞여 있음)"""
+    now = int(time.time())
+    j = yahoo.fetch(f'https://query2.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/{urllib.parse.quote(sym)}'
+                    f'?type=annualBasicEPS&period1={now - 4 * 365 * 86400}&period2={now}')
+    for x in (j.get('timeseries') or {}).get('result') or []:
+        v = [(a.get('asOfDate'), ((a.get('reportedValue') or {}).get('raw'))) for a in x.get('annualBasicEPS') or [] if a]
+        if v:
+            return {d[:7]: e for d, e in v if d and e is not None}
+    return {}
+
+
+def fetch_ramen_valuation(kr=None):
     """삼양식품·도요스이산·닛신의 주가·시총(조원)·12월 기준 PER·EV/EBITDA·PBR·ROE (Yahoo)
-    kr_eps: 밸류에이션 탭과 같은 삼양식품 컨센서스(FnGuide)가 있으면 그것을 쓴다"""
+    kr: 밸류에이션 탭의 삼양식품 값(FnGuide 컨센서스 EPS, PBR)이 있으면 그것을 쓴다"""
+    kr = kr or {}
     global yahoo
     if yahoo is None:
         yahoo = YahooSession()
@@ -4717,19 +4730,24 @@ def fetch_ramen_valuation(kr_eps=None):
         g = lambda m, k: ((r.get(m) or {}).get(k) or {}).get('raw')
         px, cap, cur = g('price', 'regularMarketPrice'), g('price', 'marketCap'), (r.get('price') or {}).get('currency')
         fy = _eps_from_yahoo(r)
-        eps = _to_dec(fy) if p[2] == 'JP' else {y: {'eps': e['eps'], 'n': e['n']} for y, e in ((kr_eps or {}) or fy).items()}
+        if p[2] == 'JP':
+            act = _annual_eps(p[0])
+            for y in [y for y, e in fy.items() if e.get('act')]:
+                if act.get(fy[y]['fe']):
+                    fy[y]['eps'] = act[fy[y]['fe']]
+                else:
+                    del fy[y]                 # 확인된 실적이 없으면 쓰지 않는다
+            eps = _to_dec(fy)
+        else:
+            eps = {y: {'eps': e['eps'], 'n': e['n']} for y, e in (kr.get('eps') or fy).items()}
         if not px or not eps:
             return None
-        cash, debt, ebitda = g('financialData', 'totalCash'), g('financialData', 'totalDebt'), g('financialData', 'ebitda')
-        bps, roe = g('defaultKeyStatistics', 'bookValue'), g('financialData', 'returnOnEquity')
-        ev = cap + debt - cash if None not in (cap, debt, cash) else None
-        print('   ', p[1], {'px': px, 'cap': cap, 'cash': cash, 'debt': debt, 'ebitda': ebitda, 'bps': bps, 'roe': roe,
-                            'yEV': g('defaultKeyStatistics', 'enterpriseValue'), 'yEVx': g('defaultKeyStatistics', 'enterpriseToEbitda'),
-                            'fy': {y: (e['eps'], e['n'], e['fe']) for y, e in fy.items()}})
+        bps, roe, evx = g('defaultKeyStatistics', 'bookValue'), g('financialData', 'returnOnEquity'), g('defaultKeyStatistics', 'enterpriseToEbitda')
+        print('   ', p[1], {'px': px, 'bps': bps, 'fy': {e['fe']: (e['eps'], e['n']) for e in fy.values()}})
         return {'t': p[0], 'name': p[1], 'rg': p[2], 'px': px, 'cur': cur,
                 'cap': round(cap * _fx_rate(cur, 'KRW') / 1e12, 2) if cap else None,
-                'eveb': round(ev / ebitda, 2) if ev and ebitda and ebitda > 0 else None,
-                'pbr': round(px / bps, 2) if bps and bps > 0 else None,
+                'eveb': round(evx, 2) if evx and evx > 0 else None,
+                'pbr': round(px / bps, 2) if bps and bps > 0 else kr.get('pbr') if p[2] == 'KR' else None,
                 'roe': round(roe * 100, 1) if roe is not None else None,
                 'eps': {y: {**e, 'per': round(px / e['eps'], 2) if e['eps'] > 0 else None} for y, e in eps.items()}}
     res = _parallel(one, RAMEN_PEERS, 3, 60)
