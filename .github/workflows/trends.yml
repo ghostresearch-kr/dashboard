@@ -1,0 +1,74 @@
+name: 브랜드 트렌드 주간 수집
+
+on:
+  schedule:
+    # UTC 기준. 다 받은 회차는 바로 끝나고, 못 받은 브랜드가 있으면 뒤 시간대가 이어 받음
+    - cron: '17 22 * * 4'     # 금 07:17 KST  이번 주 집계 중
+    - cron: '17 4,22 * * 5'   # 금 13:17 · 토 07:17
+    - cron: '17 22 * * 0'     # 월 07:17 KST  지난주 확정
+    - cron: '17 4,22 * * 1'   # 월 13:17 · 화 07:17
+  workflow_dispatch:
+    inputs:
+      test:
+        description: '시험 수집 (사이트에 반영하지 않음)'
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths: ['brand_list.json']   # 브랜드를 추가하면 그 브랜드만 바로 수집
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: brand-trends
+  cancel-in-progress: false
+
+jobs:
+  trends:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TZ: Asia/Seoul
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 시험 수집
+        if: inputs.test
+        run: python brand_trends.py --out "$RUNNER_TEMP/trends"
+      - uses: actions/upload-artifact@v4
+        if: inputs.test
+        with:
+          name: trends
+          path: ${{ runner.temp }}/trends
+      - name: 수집
+        id: fetch
+        if: ${{ !inputs.test }}
+        continue-on-error: true   # 일부만 받아도 받은 것은 저장
+        run: python brand_trends.py
+      - name: 저장 · 새 값이 있으면 사이트 배포
+        if: ${{ !inputs.test }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "ghost-data-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          [ -d trends ] && git add -A trends docs/data/brand-trends.json
+          git diff --cached --quiet && { echo '바뀐 값 없음'; exit 0; }
+          NEW=$(git diff --cached --name-only -- docs/data/brand-trends.json)
+          git commit -m "브랜드 트렌드 $(date '+%m/%d %H:%M')"
+          for i in 1 2 3; do
+            git pull --rebase -X theirs --autostash && git push && break
+            [ $i = 3 ] && exit 1
+            sleep 5
+          done
+          [ -z "$NEW" ] || gh workflow run update.yml --ref main
+      - name: 수집 실패 알림
+        if: steps.fetch.outcome == 'failure'
+        run: exit 1
