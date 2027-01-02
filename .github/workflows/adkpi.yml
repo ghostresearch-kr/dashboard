@@ -33,4 +33,4 @@ jobs:
         env:
           CHECK: ${{ inputs.check }}
         run: |
-          python probe_tmp.py
+          if [ "$CHECK" = "true" ]; then python ad_fetch.py --check; else python ad_fetch.py; fi
